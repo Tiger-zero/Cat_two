@@ -104,3 +104,4 @@ Cat_two 是单账户、自托管的个人笔记应用。新实例首次设置时
 - **2026-11-29 09:45**　已保存的笔记支持批注，保存时继承来源标签并记录关联。蓝色箭头可回看同标签笔记，原卡片上的批注数可打开直接批注。真实 Chromium 在浅色、深色及窄屏验证了连续写两条批注、刷新回读、切换范围与即时退出后的草稿恢复。SQLite 验证了独立回收与恢复，ZIP 往返验证了来源关联。 [产品说明](../cat-two-product-development/references/product-guide.md#用批注持续记录一个目标)
 - **2026-11-29 09:55**　发布支持笔记批注与标签回看的 Docker Hub 镜像 `0.23`。核对三个标签及两种架构的源码提交，AMD64 和 ARM64 均通过 SQLite 新装和同卷重建验证。 [发布记录](references/development-log.md#镜像-023)
 - **2026-11-29 10:59**　浅色笔记操作菜单、复制子菜单、批注弹窗和输入区统一使用纯白画布。Chromium 实测四处均为 `#FFFFFF`，并核对深色与纸张主题。102 项相关测试、前端静态检查和生产构建通过。 [桌面配色](../cat-two-ui-development/references/desktop-visual-design.md#cat_two-主题)
+- **2026-11-29 12:57**　笔记输入工具栏可直接创建待办清单，也可将已有段落转换为待办。Chromium 验证了富文本、Markdown 及手机宽度下连续输入、保存、勾选和刷新回读。1377 项前端测试、静态检查和生产构建通过。 [笔记输入](../cat-two-product-development/references/product-guide.md#网页里的功能)

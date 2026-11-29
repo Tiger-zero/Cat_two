@@ -105,7 +105,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
           />
           <Tooltip.Popup>{t("editor.insert-menu.insert-tag")}</Tooltip.Popup>
         </Tooltip.Root>
-        <FormattingControls editorRef={editorRef} disabled={isSaving} sourceMode={sourceMode.isSourceMode} />
+        <FormattingControls editorRef={editorRef} disabled={isSaving || isRestoringDraft} sourceMode={sourceMode.isSourceMode} />
       </div>
 
       <div className="ms-auto flex shrink-0 items-center gap-1">

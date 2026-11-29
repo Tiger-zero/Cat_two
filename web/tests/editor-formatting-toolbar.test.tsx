@@ -248,7 +248,6 @@ describe("composer formatting toolbar", () => {
     it.each([
       { name: "Heading 2", first: "## One", second: "## Two" },
       { name: "Quote", first: "> One", second: "> Two" },
-      { name: "To-do list", first: "- [ ] One", second: "- [ ] Two" },
     ])("applies $name across two selected paragraphs", async ({ name, first, second }) => {
       const { editor, chooseFormat } = setup(isSourceMode ? "Intro\n\nOne\nTwo\n\nOutro" : "Intro\n\nOne\n\nTwo\n\nOutro", isSourceMode);
       if (isSourceMode) {
@@ -333,7 +332,7 @@ describe("composer formatting toolbar", () => {
   it.each([
     { isSourceMode: false, value: "Intro\n\nOne\n\nTwo\n\nOutro", anchor: { block: 1, offset: 0 }, focus: { block: 2, offset: 3 } },
     { isSourceMode: true, value: "Intro\n\nOne\nTwo\n\nOutro", anchor: { block: 0, offset: 7 }, focus: { block: 0, offset: 14 } },
-  ])("switches selected paragraphs between numbered and bullet lists (source: $isSourceMode)", ({ isSourceMode, value, anchor, focus }) => {
+  ])("switches selected paragraphs between list formats (source: $isSourceMode)", ({ isSourceMode, value, anchor, focus }) => {
     const { editor, button } = setup(value, isSourceMode);
     act(() => {
       editor.focus();
@@ -344,6 +343,9 @@ describe("composer formatting toolbar", () => {
     expect(editor.getMarkdown()).toBe("Intro\n\n1. One\n2. Two\n\nOutro");
     fireEvent.click(button("Bullet list"));
     expect(editor.getMarkdown()).toBe("Intro\n\n- One\n- Two\n\nOutro");
+    fireEvent.click(button("To-do list"));
+    expect(editor.getMarkdown()).toBe("Intro\n\n- [ ] One\n- [ ] Two\n\nOutro");
+    expect(editor.hasFocus()).toBe(true);
   });
 
   it.each([false, true])("creates a fenced code block using the current block (source: %s)", (isSourceMode) => {

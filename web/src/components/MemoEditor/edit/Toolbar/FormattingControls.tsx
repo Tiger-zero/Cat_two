@@ -30,6 +30,7 @@ const formats = [
   { format: "italic", label: "editor.format.italic", icon: ItalicIcon, shortcut: "I" },
   { format: "bulletList", label: "editor.format.bullet-list", icon: ListIcon, shortcut: undefined },
   { format: "orderedList", label: "editor.format.ordered-list", icon: ListOrderedIcon, shortcut: undefined },
+  { format: "taskList", label: "editor.format.task-list", icon: ListTodoIcon, shortcut: undefined },
   { format: "codeBlock", label: "editor.format.code-block", icon: SquareCodeIcon, shortcut: undefined },
 ] as const;
 
@@ -41,7 +42,6 @@ const moreFormats = [
   { format: "strike", label: "editor.format.strikethrough", icon: StrikethroughIcon },
   { format: "inlineCode", label: "editor.format.inline-code", icon: CodeXmlIcon },
   { format: "blockquote", label: "editor.blocks.quote", icon: QuoteIcon },
-  { format: "taskList", label: "editor.format.task-list", icon: ListTodoIcon },
   { format: "table", label: "editor.blocks.table", icon: Table2Icon },
   { format: "divider", label: "editor.blocks.divider", icon: MinusIcon },
 ] as const;

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { MemoEditor, preloadMemoEditing } from "@/components/MemoEditor";
 import { draftKeyFor } from "@/components/MemoEditor/edit/draftKey";
@@ -197,6 +197,30 @@ describe("MemoEditor source mode", () => {
     expect(sourceLines(container)).toBe(markdown);
   });
 
+  it.each(["rich", "source"])("toggles the current line from the toolbar in %s mode", async (mode) => {
+    editorSetting.set({ sourceMode: mode === "source" });
+    cacheService.saveNow(cacheService.key("users/1", draftKeyFor({ kind: "new", scope: CACHE_KEY })), {
+      content: "Groceries",
+      attachments: [],
+    });
+    const { container } = mount();
+    const toolbar = within(screen.getByRole("group", { name: "editor.format.label" }));
+    const toggle = toolbar.getByRole("button", { name: "editor.format.task-list" });
+    fireEvent.click(toggle);
+    if (mode === "source") expect(sourceLines(container)).toBe("- [ ] Groceries");
+    else {
+      expect(container.querySelector(".memo-editor-root input[type=checkbox]")).not.toBeChecked();
+      await waitFor(() => expect(toggle).toHaveAttribute("aria-pressed", "true"));
+    }
+    fireEvent.click(toggle);
+    if (mode === "source") expect(sourceLines(container)).toBe("Groceries");
+    else {
+      expect(container.querySelector(".memo-editor-root input[type=checkbox]")).toBeNull();
+      expect(screen.getByRole("textbox")).toHaveTextContent("Groceries");
+      await waitFor(() => expect(toggle).toHaveAttribute("aria-pressed", "false"));
+    }
+  });
+
   it.each(["rich", "source"])("offers the checklist suggestion in %s mode and applies it there", async (mode) => {
     editorSetting.set({ sourceMode: mode === "source" });
     cacheService.saveNow(cacheService.key("users/1", draftKeyFor({ kind: "new", scope: CACHE_KEY })), {
@@ -209,10 +233,11 @@ describe("MemoEditor source mode", () => {
     ]);
 
     await waitFor(() => expect(screen.getByRole("button", { name: "common.add #food" })).toBeInTheDocument());
-    fireEvent.click(screen.getByRole("button", { name: "editor.format.task-list" }));
+    const suggestions = within(screen.getByRole("group", { name: "editor.suggestions" }));
+    fireEvent.click(suggestions.getByRole("button", { name: "editor.format.task-list" }));
 
     // In source mode the chip is a text edit; in rich mode it changes the block. Both save the same Markdown.
-    await waitFor(() => expect(screen.queryByRole("button", { name: "editor.format.task-list" })).not.toBeInTheDocument());
+    await waitFor(() => expect(suggestions.queryByRole("button", { name: "editor.format.task-list" })).not.toBeInTheDocument());
     if (mode === "source") expect(sourceLines(container)).toBe("- [ ] Groceries");
     else expect(container.querySelector(".memo-editor-root input[type=checkbox]")).not.toBeNull();
   });

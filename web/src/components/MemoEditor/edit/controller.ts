@@ -92,6 +92,8 @@ const insertSourceBlock = (editor: Editor, block: Block): boolean => {
   return editor.commands.insertMarkdown(markdown, { at: { ...focus, offset } });
 };
 
+const listFormats = { bullet: "bulletList", ordered: "orderedList", task: "taskList" } as const;
+
 const formatCommands: Record<EditorFormat, (editor: Editor) => boolean> = {
   bold: (editor) => editor.commands.toggleBold(),
   italic: (editor) => editor.commands.toggleItalic(),
@@ -262,12 +264,8 @@ export function createController(
       // Block commands toggle off only when every convertible block already has the format.
       const blocks = commands.convertibleBlocks(editor.state);
       const first = blocks[0];
-      if (
-        first?.type === "listItem" &&
-        first.listType !== "task" &&
-        blocks.every((block) => block.type === "listItem" && block.listType === first.listType)
-      ) {
-        active.push(first.listType === "bullet" ? "bulletList" : "orderedList");
+      if (first?.type === "listItem" && blocks.every((block) => block.type === "listItem" && block.listType === first.listType)) {
+        active.push(listFormats[first.listType]);
       }
       if (first?.type === "code" && blocks.every((block) => block.type === "code")) active.push("codeBlock");
       return active;
