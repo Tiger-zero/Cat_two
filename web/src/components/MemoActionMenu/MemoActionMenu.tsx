@@ -75,7 +75,7 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
   const copySubmenu = (
     <Menu.SubmenuRoot>
       <Menu.SubmenuTrigger icon={<CopyIcon />}>{t("common.copy")}</Menu.SubmenuTrigger>
-      <Menu.Popup>
+      <Menu.Popup className="light:bg-mu-canvas">
         <Menu.Item onClick={handleCopyLink} icon={<LinkIcon />}>
           {t("memo.copy-link")}
         </Menu.Item>
@@ -155,7 +155,9 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
         />
         <Tooltip.Popup>{t("common.more")}</Tooltip.Popup>
       </Tooltip.Root>
-      <Menu.Popup align="end">{renderItems()}</Menu.Popup>
+      <Menu.Popup align="end" className="light:bg-mu-canvas">
+        {renderItems()}
+      </Menu.Popup>
       {annotationOpen && !readonly && !isComment && (
         <AnnotationEditorDialog
           memo={memo}

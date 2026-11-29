@@ -21,7 +21,12 @@ export default function AnnotationEditorDialog({ memo, hideSourcePreview, trigge
         if (!open) (cancelEditor.current ?? onClose)();
       }}
     >
-      <Dialog.Popup sheet={false} closeLabel={t("common.close")} finalFocus={triggerRef} className="w-2xl max-w-[calc(100vw-2rem)]">
+      <Dialog.Popup
+        sheet={false}
+        closeLabel={t("common.close")}
+        finalFocus={triggerRef}
+        className="w-2xl max-w-[calc(100vw-2rem)] light:bg-mu-canvas"
+      >
         <Dialog.Title className="px-6 text-center">{t("memo.annotation.annotate")}</Dialog.Title>
         <Dialog.Description className="truncate">
           {t("memo.annotation.from")} · {hideSourcePreview ? memo.name : memo.snippet || memo.name}
@@ -30,7 +35,7 @@ export default function AnnotationEditorDialog({ memo, hideSourcePreview, trigge
           draft={{ annotationOf: memo.name }}
           frameless
           autoFocus
-          className="rounded-mu-lg border border-mu-line bg-mu-surface p-3 focus-within:border-mu-accent sm:p-4 [&_.memo-editor-root]:min-h-32"
+          className="rounded-mu-lg border border-mu-line bg-mu-surface p-3 light:bg-mu-canvas focus-within:border-mu-accent sm:p-4 [&_.memo-editor-root]:min-h-32"
           placeholder={t("memo.annotation.placeholder")}
           onCancel={onClose}
           onConfirm={onClose}
