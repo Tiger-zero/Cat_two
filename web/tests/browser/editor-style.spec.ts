@@ -26,3 +26,57 @@ for (const theme of ["light", "dark", "paper"]) {
     await page.locator("main").screenshot({ path: testInfo.outputPath(`${theme}.png`) });
   });
 }
+
+for (const id of ["reading-tasks", "editing-tasks"]) {
+  test(`${id}: centers the checkbox on the first wrapped line and strikes only while checked`, async ({ page }) => {
+    await page.goto("/tests/browser/editor-style.html");
+    const rows = page.locator(`#${id} [data-list-type=task]`);
+    const row = rows.first();
+    const checkbox = row.getByRole("checkbox");
+    const label = row.locator(".mbe-content");
+    const childLabel = rows.nth(1).locator(".mbe-content");
+    await expect(label.locator("strong")).toHaveText("Prepare");
+
+    const { checkboxCenter, firstLineCenter, wrapped } = await row.evaluate((element) => {
+      const content = element.querySelector<HTMLElement>(".mbe-content")!;
+      const box = element.querySelector("input")!.getBoundingClientRect();
+      const lineHeight = Number.parseFloat(getComputedStyle(content).lineHeight);
+      const text = content.getBoundingClientRect();
+      return {
+        checkboxCenter: box.top + box.height / 2,
+        firstLineCenter: text.top + lineHeight / 2,
+        wrapped: text.height > lineHeight,
+      };
+    });
+    expect(wrapped).toBe(true);
+    expect(Math.abs(checkboxCenter - firstLineCenter)).toBeLessThan(1);
+
+    await expect(label).toHaveCSS("text-decoration-line", "none");
+    await checkbox.click();
+    await expect(checkbox).toBeChecked();
+    await expect(label).toHaveCSS("text-decoration-line", "line-through");
+    await expect(childLabel).toHaveCSS("text-decoration-line", "none");
+    await rows.nth(1).getByRole("checkbox").click();
+    await expect(childLabel).toHaveCSS("text-decoration-line", "line-through");
+    await checkbox.click();
+    await expect(checkbox).not.toBeChecked();
+    await expect(label).toHaveCSS("text-decoration-line", "none");
+    await expect(childLabel).toHaveCSS("text-decoration-line", "line-through");
+  });
+}
+
+test("a completed multi-paragraph task leaves its nested task independent", async ({ page }) => {
+  await page.goto("/tests/browser/editor-style.html");
+  const tasks = page.locator("#nested-tasks");
+  const parentText = tasks.getByText("Parent task", { exact: true });
+  const secondParagraph = tasks.getByText("Second paragraph", { exact: true });
+  const childText = tasks.getByText("Nested task", { exact: true });
+  await expect(parentText).toHaveCSS("text-decoration-line", "line-through");
+  await expect(secondParagraph).toHaveCSS("text-decoration-line", "line-through");
+  await expect(childText).toHaveCSS("text-decoration-line", "none");
+  // A decoration on their common ancestor would still draw a line through the child.
+  await expect(tasks.locator(".mbe-content").first()).toHaveCSS("text-decoration-line", "none");
+
+  await expect(tasks.getByRole("checkbox").first()).toBeChecked();
+  await expect(tasks.getByRole("checkbox").nth(1)).not.toBeChecked();
+});

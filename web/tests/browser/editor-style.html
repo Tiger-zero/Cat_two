@@ -16,10 +16,16 @@
         <div id="rich-code"></div>
       </section>
     </main>
+    <section class="mx-auto max-w-64">
+      <div id="reading-tasks"></div>
+      <div id="editing-tasks"></div>
+      <div id="nested-tasks"></div>
+    </section>
     <script type="module">
       import { Editor } from "@usememos/editor";
       import "@usememos/editor/style.css";
       import "/src/index.css";
+      import "/src/components/MemoEditor/memo-markdown.css";
       import { MEMO_EDITOR_THEME } from "/src/lib/memo-markdown.ts";
 
       for (const [id, mode, content] of [
@@ -32,6 +38,21 @@
           mode,
           content,
           placeholder: "Any thoughts...",
+          theme: MEMO_EDITOR_THEME,
+        });
+      }
+
+      const tasks = "- [ ] **Prepare** the presentation and review all the notes with the team before the meeting.\n  - [ ] Nested task";
+      for (const [id, content] of [
+        ["reading-tasks", tasks],
+        ["editing-tasks", tasks],
+        ["nested-tasks", "- [x] Parent task\n\n  Second paragraph\n\n  - [ ] Nested task"],
+      ]) {
+        new Editor({
+          element: document.getElementById(id),
+          content,
+          editable: id === "editing-tasks",
+          taskToggle: true,
           theme: MEMO_EDITOR_THEME,
         });
       }

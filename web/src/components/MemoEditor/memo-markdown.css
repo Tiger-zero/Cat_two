@@ -1,0 +1,19 @@
+.mbe-root .mbe-list-item[data-list-type="task"] {
+  /* Keep the checkbox centered on the first line even when the text wraps. */
+  & > .mbe-marker {
+    block-size: 1lh;
+    align-items: center;
+  }
+
+  & > .mbe-marker > .mbe-checkbox {
+    margin: 0;
+  }
+
+  /* Multi-paragraph items can contain other tasks with their own checked state. */
+  &:has(> .mbe-marker > .mbe-checkbox:checked) > .mbe-content {
+    &:not(:has(> .mbe-flow)),
+    & > .mbe-flow > .mbe-block:not(.mbe-list-item, :has(.mbe-list-item)) {
+      text-decoration-line: line-through;
+    }
+  }
+}

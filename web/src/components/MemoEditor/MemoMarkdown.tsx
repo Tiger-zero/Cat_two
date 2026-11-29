@@ -7,6 +7,7 @@ import { MEMO_EDITOR_THEME, memoEditorLabels, memoExtensions, memoResolveUrl, me
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { useMemoDecorations } from "./useMemoDecorations";
+import "./memo-markdown.css";
 
 export interface MemoMarkdownProps {
   /** The Markdown. Applied only when it is not a value the editor emitted itself. */
