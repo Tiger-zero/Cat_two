@@ -1,5 +1,13 @@
 # Cat_two 开发记录
 
+## 2026-11-29（上海时间）
+
+### 镜像 0.22
+
+09:29 发布 Docker Hub `0.22`。本版将浅色设置窗口的标题栏、导航和内容区改为纯白。网络设置支持查看输入的代理地址，保存后回显协议、主机和端口。 [桌面配色](../../cat-two-ui-development/references/desktop-visual-design.md#cat_two-主题) · [网络代理](../../cat-two-product-development/references/deployment.md#telegram-网络代理)
+
+`0.22`、`latest` 和提交标签均指向 `sha256:bebe91c2bcb475211b42d66aba2fa71a531b932a93bb7ca7ce09a35e9558a76d`。Linux AMD64 与 ARM64 镜像的源码提交均为 `6c11b0e53`，两种架构的新装和同卷重建验证通过。 [发布工作流](https://github.com/Tiger-zero/Cat_two/actions/runs/46210907987) · [Docker Hub](https://hub.docker.com/r/tiger2896/cat_two/tags?name=0.22)
+
 ## 2026-11-26（上海时间）
 
 ### 镜像 0.21

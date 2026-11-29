@@ -100,3 +100,4 @@ Cat_two 是单账户、自托管的个人笔记应用。新实例首次设置时
 - **2026-11-26 22:32**　发布首页输入框滚动修复镜像 `0.21`，核对 Docker Hub 三个标签的摘要及两种架构的源码提交。 [发布记录](references/development-log.md#镜像-021)
 - **2026-11-29 09:10**　浅色设置窗口的标题栏、左侧导航与内容区统一使用首页的纯白画布色。133 项设置、主题及布局测试，前端静态检查和生产构建均通过。 [桌面配色](../cat-two-ui-development/references/desktop-visual-design.md#cat_two-主题)
 - **2026-11-29 09:21**　网络设置支持明文输入代理地址，保存后回显协议、主机和端口。Chromium 核对了旧配置回显、整页刷新和启停代理，管理员接口测试核对了凭据保护与重启读回。20 项前端定向测试、静态检查及生产构建通过。 [网络设置](../cat-two-product-development/references/deployment.md#telegram-网络代理)
+- **2026-11-29 09:29**　发布设置界面与代理地址更新 `0.22`，验证 Docker Hub 三个标签摘要一致，AMD64 与 ARM64 镜像均对应此次发布提交。 [发布记录](references/development-log.md#镜像-022)
