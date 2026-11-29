@@ -121,3 +121,4 @@ Cat_two 是单账户、自托管的个人笔记应用。新实例首次设置时
 - **2026-11-29 18:32**　镜像发布增加 SQLite 上游稳定版核对，在当前发布对话和 GitHub Actions 中提醒新系列及值得关注的修复。已核对真实官网的 3.54.1 和历史补丁，使用模拟响应验证常规补丁、重要补丁、页面异常和离线处理。 [检查说明](references/container-release.md#检查-sqlite-更新)
 - **2026-11-29 18:46**　根据 0.26 和 0.27 的发布记录，将前端单测与生产网页的 Chromium 验证并行。后端三个测试作业覆盖全部 Go 包；SQLite 版本工具单独变更时按包验证。普通容器冒烟按 Web 输入复用产物，独立写入 AMD64 缓存；正式镜像使用本次浏览器验证过的网页。 [构建与发布](references/container-release.md)
 - **2026-11-29 18:56**　同一提交在 GitHub 的 AMD64 容器检查首次用时 100 秒，复跑命中网页和镜像缓存后用时 32 秒。根据 Chromium 日志将系统依赖安装改为按需执行，启动浏览器并核对中文字体。 [容器实测](https://github.com/Tiger-zero/Cat_two/actions/runs/46254164096) · [浏览器检查](../../../.github/workflows/frontend-browser-tests.yml)
+- **2026-11-29 19:13**　Docker Hub 发布 `0.28`，正式双架构流程用时 5 分 58 秒。核对三个标签、两个平台的镜像来源和 SQLite 版本，在独立卷验证了 `0.27` 升级及重启后的笔记和附件。 [发布记录](references/development-log.md#镜像-028)

@@ -2,6 +2,12 @@
 
 ## 2026-11-29（上海时间）
 
+### 镜像 0.28
+
+正式发布用时 5 分 58 秒，前端静态检查及单测与生产网页 Chromium 验证并行，用时约 2 分 04 秒。0.27 的对应时长为 8 分 15 秒和 4 分 20 秒。两次发布的构建输入和缓存状态不同。发布前核对内置 SQLite 和官方稳定版均为 3.54.1。 [本次发布](https://github.com/Tiger-zero/Cat_two/actions/runs/46255595813) · [上次发布](https://github.com/Tiger-zero/Cat_two/actions/runs/46251947128)
+
+`0.28`、`latest` 和提交标签均指向 `sha256:8f08ccf18e332ab027c2b841446a11fcba3b657fedd9fc412dbe2a7e179815e3`。AMD64、ARM64 均来自提交 `701fe0d2c`，两个平台的新装与同卷重建通过，已核对各自的 SPDX 清单和构建来源。另在独立 AMD64 数据卷实测从正式 `0.27` 升级，分别在升级前后写入笔记和附件，重启后全部读回，附件字节一致。 [Docker Hub](https://hub.docker.com/r/tiger2896/cat_two/tags?name=0.28)
+
 ### 镜像 0.27
 
 18:31 核对 Docker Hub `0.27`。正式 AMD64 镜像的应用连接执行 `sqlite_version()` 返回 3.54.1，源码标识与 SQLite 官方发布相符。AMD64 和 ARM64 均通过 SQLite 新装与同卷重建，各自的 SPDX 清单均包含 `modernc.org/sqlite v1.63.0`。 [SQLite 发布说明](https://sqlite.org/releaselog/3_54_1.html)

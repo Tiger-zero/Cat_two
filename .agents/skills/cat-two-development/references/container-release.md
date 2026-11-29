@@ -6,7 +6,7 @@
 
 发布流程核对同一提交的后端、前端和 Proto 检查，数据库验证统一使用 SQLite。按镜像摘要分别在 Linux AMD64 和 ARM64 上使用全新数据卷验证候选镜像，随后用同一镜像和数据卷重建容器。通过后才更新发布标签。Docker Hub 版本从 `0.01` 起递增，提供编号、`latest` 和 `sha-<完整提交 SHA>` 三种标签。GHCR 提供 `latest` 和提交标签。部署时可把 `compose.yaml` 中的 `image` 改为 `docker.io/tiger2896/cat_two:<版本号>` 来固定镜像。 [Docker Hub](https://hub.docker.com/r/tiger2896/cat_two) · [版本编号脚本](../../../../scripts/cat_two_docker_release.py)
 
-2026-11-29 发布的 Docker Hub `0.27` 内置 SQLite 3.54.1。发布时核对 `latest` 与 `0.27` 均对应提交 `49c9dd277`。 [0.27 发布记录](development-log.md#镜像-027)
+2026-11-29 发布的 Docker Hub `0.28` 内置 SQLite 3.54.1。发布时核对 `latest` 与 `0.28` 均对应提交 `701fe0d2c`。 [0.28 发布记录](development-log.md#镜像-028)
 
 发布候选会扫描 Go 服务实际调用的已知漏洞，并检查 Web 生产依赖的高严重度公告。前端静态检查和单元测试与 Chromium 并行执行。Chromium 使用本次提交的生产网页验证登录、草稿恢复和 MCP 连接等流程，成功后上传这份产物供双架构候选使用。构建作业使用固定提交的 Action，双架构候选随镜像生成 SBOM。Docker Hub 写令牌请限定至本项目需要的仓库和操作。 [后端检查](../../../../.github/workflows/backend-tests.yml) · [Web 检查](../../../../.github/workflows/frontend-tests.yml) · [Chromium 检查](../../../../.github/workflows/frontend-browser-tests.yml) · [发布工作流](../../../../.github/workflows/cat-two-container.yml)
 
