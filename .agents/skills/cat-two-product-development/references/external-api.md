@@ -1,12 +1,12 @@
 # Cat_two 外部接口
 
-AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 和企业微信用于收取消息。附件传输、回收站、ZIP 导入和导出由网页登录会话完成。升级后旧通用 REST 路径 `/api` 和 `/api/*` 返回 `404`，旧个人访问令牌（PAT）失效。旧镜像仍以其版本及发现结果为准。 [API 变更记录](../../../../proto/api/CHANGELOG.md) · [版本与部署](deployment.md#备份和升级)
+AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 和企业微信用于收取消息。附件传输、回收站、ZIP 导入和导出由网页登录会话完成。升级后旧通用 REST 路径 `/api` 和 `/api/*` 返回 `404`，旧个人访问令牌（PAT）失效。开发新工具时，用已部署实例的 `tools/list` 确认工具名称和参数。 [API 变更记录](../../../../proto/api/CHANGELOG.md) · [版本与部署](deployment.md#备份和升级)
 
 ## 凭据和可见性
 
 - **登录防护** 同一 IP 连续 6 次密码验证失败会被禁止发起新的登录。第 6 次及之后的登录请求返回 `403` 和 `LOGIN_IP_BLOCKED`。登录和续期用标准 `Set-Cookie` 和 `Cookie` 处理刷新令牌。每次登录有独立会话 ID，退出或撤销该会话后，后续请求会拒绝其访问和刷新凭据。黑名单由管理员会话在网页中维护。 [解封说明](deployment.md#登录防护和-ip-解封)
 - **MCP** 连接到 `/mcp`，使用 Streamable HTTP，在每次请求发送 `Authorization: Bearer <MCP 连接令牌>`。在「设置 → MCP」创建，支持 7 天（默认）、14 天、1 个日历年或永久。创建时可选 `read_only` 或 `read_write`，默认和旧连接为读写。到期或删除后下一次请求会被拒绝。给各个客户端分别创建连接，可单独删除。 [连接说明](../../../../server/mcp/README.md#connecting-a-client) · [管理权限](../../../../server/api/mcp_connection_handler.go)
-- **数据** 仅活跃的笔记作者可读写其笔记。网页和 MCP 提供当前账户的私有笔记。详情链接也需要登录和作者权限。网页登录前使用 Connect 实例概况等白名单方法。 [笔记权限](../../../../core/access/memo.go) · [匿名路由](../../../../server/api/acl_config.go)
+- **数据** 仅活跃的笔记作者可读写其笔记。网页和 MCP 提供当前账户的私有笔记。详情链接也需要登录和作者权限。网页登录前可读取实例概况及渲染登录页所需的常规设置。首次注册完成后，服务端关闭新账号注册。 [笔记权限](../../../../core/access/memo.go) · [匿名路由](../../../../server/api/acl_config.go)
 
 网页通过 Connect `AuthService` 登录、刷新及退出。查看部署的 `version` 和 `commit` 时，在浏览器开发者工具的网络请求中读取 `InstanceService.GetInstanceProfile` 的响应。 [认证协议](../../../../proto/api/auth_service.proto) · [Connect 入口](../../../../server/api/connect_services.go) · [会话实现](../../../../server/api/auth_service_session.go)
 
@@ -14,13 +14,13 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 
 ## MCP 查找与共同创作
 
-用 `tools/list` 发现实际工具及 JSON Schema，以 `auth_get_current_user` 核对账号。服务器仅提供工具能力。工具返回 `isError` 时按失败处理，成功时读取 `structuredContent`。 [服务实现](../../../../server/mcp/service.go) · [工具说明](../../../../server/mcp/README.md#tool-surface)
+用 `tools/list` 发现实际工具及 JSON Schema，以 `auth_get_current_user` 核对账号。只读连接可发现并调用 7 个查询工具。读写连接另提供 `memo_create_memo` 和 `memo_update_memo`。这 9 个工具由服务端显式注册，内置 OpenAPI 文档为部分工具提供参数和返回值定义。工具返回 `isError` 时按失败处理，成功时读取 `structuredContent`。 [服务实现](../../../../server/mcp/service.go) · [工具说明](../../../../server/mcp/README.md#tool-surface)
 
 | 工具 | 参数和范围 |
 | --- | --- |
 | `auth_get_current_user` | 空对象 `{}`。 |
 | `memo_search` | 搜索回收站以外的主笔记。`query` 是忽略大小写的字面子串，`tag` 含下级标签。`hasTags` 按有无标签筛选。可同时传 `startDate`、`endDate`（上海时区创建日期，`YYYY-MM-DD`，含当天）、`hasIncompleteTasks`、`hasAttachments`、`pinned`（布尔值）及 `creationChannel`（`web`、`telegram`、`browser_extension`、`wechat`、`unknown`）。`orderBy` 支持 `create_time` 或 `update_time` 加 `asc` 或 `desc`，默认 `create_time desc`。每页 1 至 50 条，默认 20。 |
-| `memo_list_memos` | 按 `filter`、`orderBy`、`pageSize`、`pageToken` 查询。`filter` 接受 CEL。返回当前账户的笔记。 |
+| `memo_list_memos` | 按 `filter`、`orderBy`、`pageSize`、`pageToken` 查询当前账户在回收站以外的主笔记。`filter` 接受 CEL。查询直接批注时传 `annotationOf: "memos/<uid>"`。 |
 | `memo_batch_get` | `names` 接受 1 至 50 个 `memos/<uid>` 字符串。返回 `memos`（含修订号）和 `unavailable`。每批正文合计最多 4 MiB，超出时拆分请求。找不到的、其他人所有的和回收站里的名称都会进入 `unavailable`。 |
 | `memo_get_memo` | 传 `{"memo":"memos/<uid>"}` 读取正文和附件元数据。也可用于旧镜像逐条读取。 |
 | `tag_tree` / `tag_search` | 读取回收站以外主笔记的标签路径与含下级路径的笔记数。用整数 `offset` 和 `pageSize` 翻页，默认 0 和 50，每页最多 200。从 `nextOffset` 继续。`tag_search` 另需非空字符串 `query`。 |
@@ -48,20 +48,22 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 | 附件上传与绑定 | Connect `AttachmentService` 和 `MemoService`。分块上传用 `UploadAttachment`，绑定提交完整附件集合。 |
 | ZIP 导出与导入 | `GET` 或 `HEAD /file/users/{username}/export`，选导时用重复的 `memo` 参数，最多 100 条。ZIP 分块导入用 Connect `UserService.ImportMemos`，可先预演。 |
 | 两步验证与登录封禁 | `GET /internal/auth/totp`，`POST /internal/auth/totp/{setup,enable,disable}`。`GET /internal/auth/loginBlocklist`，`DELETE /internal/auth/loginBlocklist/{ip}`。 |
-| MCP 连接设置 | `GET`、`POST /internal/mcpConnections`，`DELETE /internal/mcpConnections/{id}`。 |
+| MCP 连接设置 | `GET`、`POST /internal/mcpConnections` 查询或创建，`POST /internal/mcpConnections/{id}/decision` 提交 `{"action":"revoke"}` 撤销，`DELETE /internal/mcpConnections/{id}` 删除记录。 |
+| 设置登录页壁纸 | 管理员通过 Connect `InstanceService.UpdateInstanceSetting` 更新 `instance/settings/GENERAL` 的 `disableLoginWallpaper`。网页只提交该字段的掩码。登录页通过 `GET /auth/wallpaper` 获取可用图片地址。 |
+| 设置个人主页壁纸 | 在有效网页会话中访问 `/internal/home-wallpaper`。用 `GET` 读取，`PUT` 上传图片，`PATCH` 修改不透明度，`DELETE` 恢复默认。 |
 
 个人 MCP 可以返回附件元数据。上传、下载附件正文、删除笔记、回收站和 ZIP 操作在网页登录后完成。[附件协议](../../../../proto/api/attachment_service.proto) · [回收站实现](../../../../server/api/memo_trash_handler.go) · [ZIP 导出](../../../../server/fileserver/memo_export.go) · [导入协议](../../../../proto/api/user_service.proto)
 
 ## 统计和标签
 
-- 日历与侧栏使用 Connect `UserService.ListUserStats` 取得当前账号的日期与标签统计，在网页按 `Asia/Shanghai` 显示。 [统计协议](../../../../proto/api/user_service.proto) · [权限与查询](../../../../server/api/user_service_stats.go) · [日期聚合](../../../../web/src/hooks/useFilteredMemoStats.ts)
+- 登录后的首页侧栏与编辑器标签建议共用当前账户的 `UserService.GetUserStats` 查询。首页请求带 `activityByDay: true`，服务端按 `Asia/Shanghai` 聚合日期，网页由同一份结果生成日历和标签计数。 [统计协议](../../../../proto/api/user_service.proto) · [权限与查询](../../../../server/api/user_service_stats.go) · [日期聚合](../../../../web/src/hooks/useFilteredMemoStats.ts)
 - 网页通过 `POST /internal/tags/{rename,delete,normalize}` 移动标签分支、从正文移除标签、将匹配笔记移入回收站或整理斜杠两侧的空格。操作限定当前账户。 [标签写入](../../../../server/api/memo_tag_routes.go)
 - 网页和 MCP 的分支统计对每篇笔记只计一次，并兼容缺少父路径的旧索引。网页可用「无标签」筛选，MCP `memo_search` 可传 `hasTags: false`。 [分支计数](../../../../core/memopayload/tags.go) · [MCP 标签工具](#mcp-查找与共同创作)
 
 ## 变更通知和收件
 
 - 网页连接 `GET /internal/sse` 接收变更通知。收到 `{"type":"memo.changed"}` 后重新读取列表或详情。通知只包含事件类型。SSE 只发送连接期间的事件，断线重连后重新查询。 [SSE 路由](../../../../server/api/sse_handler.go) · [事件定义](../../../../server/api/sse_hub.go)
-- Telegram Bot 私聊通过长轮询主动接收消息。企业微信自建应用走 `/integrations/wecom` 的 `GET` 验证及 `POST` 回调，校验签名并解密消息。启用前按部署说明配置发件人。接入只保存纯文本，由唯一活跃管理员持有，加入渠道标签，按消息 ID 去重，成功后回复 `Yes!`。 [收件配置](deployment.md#telegram-和企业微信收件) · [写入与去重](../../../../server/api/memo_capture.go)
+- Telegram Bot 私聊通过长轮询主动接收消息。企业微信自建应用走 `/integrations/wecom` 的 `GET` 验证及 `POST` 回调，校验签名并解密消息。启用前按部署说明配置发件人。接入只保存纯文本，由唯一活跃管理员持有，加入渠道标签，按消息 ID 去重，保存后尝试回复 `Yes!`。 [收件配置](deployment.md#telegram-和企业微信收件) · [写入与去重](../../../../server/api/memo_capture.go)
 - 「通知」和「网络」使用 `/internal/notificationSettings` 和 `/internal/networkSettings` 的 `GET` 与 `PATCH`，要求活跃的管理员网页登录会话。读取返回启用状态、来源、渠道标识及凭据是否已设置。网络设置通过 `proxyAddress` 返回已保存代理的协议、主机和端口。完整代理 URL 通过 `proxyUrl` 写入，代理认证信息和渠道密钥只写，更新时留空保留旧值。 [设置接口](../../../../server/api/capture_settings.go)
 - 企业微信配置中的 `wecom.callbackUrl` 是可读的手动公网地址。`PATCH` 省略该字段时保留原值，传空字符串时清除。`wecomDefaultCallbackUrl` 来自符合格式的实例公网域名。两者都支持 HTTP 或 HTTPS 和显式端口，填写裸域名时默认使用 HTTPS。保存只校验格式，公网连通性以企业微信后台的 GET 验证为准。 [地址格式](../../../../core/messagecapture/wecom_callback.go) · [接收消息与事件](https://developer.work.weixin.qq.com/document/path/90238)
 - 通知更新提交一条渠道，`telegram` 用 `enabled`、`userId` 和 `botToken`，`wecom` 用 `enabled`、`corpId`、`agentId`、`userId`、`callbackToken` 和 `encodingAesKey`。首次保存前各渠道读取容器环境，手动启停按保存值生效。企业微信回调路径由通知设置返回。 [通知配置](../../../../core/messagecapture/configuration.go)

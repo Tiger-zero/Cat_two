@@ -23,7 +23,7 @@ Cat_two 是单账户、自托管的个人笔记应用。新实例首次设置时
 | 本地构建、镜像发布和验收 | [构建与发布](references/container-release.md) |
 | 各阶段改动、测试与镜像发布证据 | [开发复盘](references/development-log.md) |
 | 后续方向、优先级和验收标准 | [优化方案](references/optimization-plan.md) |
-| 登录、笔记写入、MCP 和内部实现的审计 | [2026-11-22 代码审计](references/code-audit-2026-11-22.md) |
+| 历史审计，核对当前行为时以对应提交和实测为准 | [2026-11-22 代码审计](references/code-audit-2026-11-22.md) |
 | 历史设计和 ZIP JSON Schema | [设计归档](references/design/README.md) |
 
 ## 开发规范
@@ -108,3 +108,4 @@ Cat_two 是单账户、自托管的个人笔记应用。新实例首次设置时
 - **2026-11-29 13:04**　富文本与阅读卡片共用待办样式。勾选后正文显示删除线，勾选框与首行居中。Chromium 验证了深浅主题下勾选、取消、刷新和嵌套待办的独立显示。1377 项前端测试和生产构建通过。 [待办清单](../cat-two-product-development/references/product-guide.md#网页里的功能)
 - **2026-11-29 13:14**　发布待办清单与浅色笔记菜单更新 `0.24`。核对三个标签及两种架构的源码提交，验证了正式镜像的待办输入、勾选和容器重启后回读。 [发布记录](references/development-log.md#镜像-024)
 - **2026-11-29 13:34**　外观设置支持账户主页壁纸、不透明度、浅深色预览及实例登录页必应壁纸开关。设置边框使用中性灰色。在隔离实例验证桌面、手机、重启回读、断网使用缓存及到期后联网换图。Go 全量测试、壁纸竞态测试、1388 项前端测试和生产构建通过。 [外观设置](../cat-two-product-development/references/product-guide.md#设置主页和登录页壁纸)
+- **2026-11-29 13:48**　核对单账户 SQLite 的产品与界面入口、MCP 工具、备份恢复和公网部署，修订项目及插件 Skill。用独立实例验证 JPEG 的 ZIP 往返结果，并核对 Docker Hub 双架构 `0.24` 与壁纸源码提交。 [部署与备份](../cat-two-product-development/references/deployment.md#备份和升级) · [发布核对](references/container-release.md)

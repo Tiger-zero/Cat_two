@@ -1,6 +1,6 @@
 # Cat_two 功能与实现
 
-Cat_two 是面向单账户使用的自托管笔记应用，通过 Docker 部署，在桌面浏览器中使用，数据保存在 SQLite。当前版本启动时拒绝不兼容的旧库。核对在用镜像时，读取网页 Connect `InstanceService.GetInstanceProfile` 的 `version` 和 `commit`。 [部署与维护](deployment.md)
+Cat_two 是面向单账户使用的自托管笔记应用，通过 Docker 部署，在桌面浏览器中使用。SQLite 保存笔记索引和账户设置，Markdown 正文和上传的附件保存在实例数据目录。当前版本启动时拒绝不兼容的旧库。核对在用镜像时，读取网页 Connect `InstanceService.GetInstanceProfile` 的 `version` 和 `commit`。 [部署与维护](deployment.md)
 
 ## 网页里的功能
 
@@ -8,12 +8,12 @@ Cat_two 是面向单账户使用的自托管笔记应用，通过 Docker 部署�
 
 | 功能 | 当前用法 | 代码入口 |
 | --- | --- | --- |
-| 登录和安全 | 首次启动按页面引导创建管理员，随后关闭网页注册。管理员可在「设置 → 系统」编辑服务器名称、选择每周起始日或修改密码。在「我的账户」可启用验证器两步验证。丢失验证器时可从运行中的容器恢复。 | [登录与会话](external-api.md#凭据和可见性) · [账户服务](../../../../server/api/user_service.go) · [恢复步骤](deployment.md#重置两步验证) |
+| 登录和安全 | 首次启动按页面引导创建管理员，随后关闭网页注册。管理员可在「设置 → 系统」编辑服务器名称、选择每周起始日或修改密码。在「我的账户」可启用验证器两步验证。服务端会拒绝删除唯一管理员，并保留账户及其笔记。丢失验证器时可从运行中的容器恢复。 | [登录与会话](external-api.md#凭据和可见性) · [账户服务](../../../../server/api/user_service.go) · [恢复步骤](deployment.md#重置两步验证) |
 | 日历和笔记列表 | 「日历」打开笔记列表。点侧栏日期只筛选当天的笔记，点筛选标签的「×」清除。例如，选中昨天并在今天首次保存网页草稿，笔记的创建日期仍是今天。日历、时间显示和日期筛选用 `Asia/Shanghai`。旧按日链接会转到当前列表。 | [首页](../../../../web/src/pages/Home.tsx) · [日期工具](../../../../web/src/lib/calendar-utils.ts) · [旧日历链接](../../../../web/src/router/LegacyCalendarRedirect.tsx) |
 | 笔记时间 | 网页笔记在服务端首次成功保存时取得创建时间。即使稍后编辑或切换排序，阅读卡片右下角始终显示这次保存的上海时间，格式为 `YYYY-MM-DD HH:mm`。点击时间可打开笔记详情。编辑已有笔记时可查看创建时间并调整更新时间。 | [卡片时间](../../../../web/src/components/MemoView/components/MemoTimestamp.tsx) · [编辑器时间控件](../../../../web/src/components/MemoEditor/edit/components/TimestampPopover.tsx) |
 | 待办清单 | 点击笔记输入框底部的「待办清单」，输入第一项，按 Enter 继续添加下一项。也可选中已有段落再转换。编辑时和保存后都可以直接勾选事项。完成项的文字会出现删除线，取消勾选即可恢复。 | [编辑器工具栏](../../../../web/src/components/MemoEditor/edit/Toolbar/FormattingControls.tsx) |
 | 侧栏统计 | 首页日历上方显示当前账户的回收站以外的主笔记数、不同的标签路径数和记录天数。记录天数按上海时区的笔记创建日期去重。统计复用侧栏查询，随笔记变更更新，独立于当前筛选和日历排序设置。 | [统计查询](../../../../web/src/hooks/useFilteredMemoStats.ts) · [统计接口](external-api.md#统计和标签) |
-| 搜索和筛选 | 直接输入文字或 CEL 表达式，也可选择标签或「无标签」。主页内搜索可叠加已有的日期、标签等筛选；从回收站或详情搜索时，结果在主页显示。旧的 `/archived` 链接指向主页。「全部笔记」可按创建时间或更新时间排序、筛选来源及多选导出。网页创建记为「网页端」，旧笔记缺少来源时显示「未记录」。旧 `/views` 链接会打开笔记列表。 | [搜索](../../../../web/src/components/AppSidebar/QuickFindDialog.tsx) · [列表菜单](../../../../web/src/components/MemoFeedMenu.tsx) · [CEL](../../../../filter/README.md) |
+| 搜索和筛选 | 直接输入文字或 CEL 表达式，也可选择标签或「无标签」。主页内搜索可叠加已有的日期、标签等筛选；从回收站或详情搜索时，结果在主页显示。搜索范围是回收站以外的笔记。旧的 `/archived` 链接打开同一份主页列表。「全部笔记」可按创建时间或更新时间排序、筛选来源及多选导出。网页创建记为「网页端」，旧笔记缺少来源时显示「未记录」。旧 `/views` 链接会打开笔记列表。 | [搜索](../../../../web/src/components/AppSidebar/QuickFindDialog.tsx) · [列表菜单](../../../../web/src/components/MemoFeedMenu.tsx) · [CEL](../../../../filter/README.md) |
 | 标签 | 侧栏按名称展示标签，选中父标签会包含下级路径。同一笔记在一个分支只计一次。重命名可移动整个分支，目标已存在时合并。删除可仅移除分支标签，或把匹配笔记移入回收站。置顶按账户在当前浏览器保存。「设置 → 标签」可整理斜杠两侧的空格。 | [标签侧栏](../../../../web/src/components/AppSidebar/TagsSection.tsx) · [标签接口](external-api.md#统计和标签) |
 | 编辑和草稿 | 从首页右侧输入框新建笔记。双击已有卡片的正文或其边框内的留白即可就地编辑这张笔记，也可从卡片菜单选择「编辑」。双击编辑默认开启，可在「设置 → 偏好设置」中按设备调整。富文本和 Markdown 源码共用格式操作，从「＋ → Markdown 模式」切换。草稿和待上传附件保存在当前浏览器。重新打开首页且首页草稿为空时，可恢复同一账号在旧侧栏入口留下的草稿。打开已有笔记时，符合当前版本的编辑草稿可恢复。遇到版本冲突，编辑器会提示。 | [首页](../../../../web/src/pages/Home.tsx) · [编辑器与格式](../../../../web/src/components/MemoEditor/README.md) · [保存逻辑](../../../../web/src/components/MemoEditor/edit/hooks/useMemoSave.ts) |
 | 附件 | 用回形针添加图片、PDF、Word、Excel 等文件。可以只添加附件并保存。保存后可预览图片或下载文档，部分图片可涂画。站内下载使用当前网页会话，遇到错误时页面会显示状态。 | [附件组件](../../../../web/src/components/MemoMetadata/Attachment/) · [上传](../../../../server/api/attachment_upload.go) · [下载](../../../../web/src/lib/attachment-download.ts) |
@@ -72,15 +72,15 @@ flowchart LR
 
 - MCP 工具参数、凭据的权限、分页、写回 Markdown 和消息收件的约定集中维护在外部接口参考。 [外部接口](external-api.md) · [公网部署](deployment.md#在公网部署)
 - 用 MCP 新建的笔记带有 `#MCP连接`，可从侧栏选择该标签查找。这个正文标签可像其他标签一样编辑和移除。 [令牌创建笔记](external-api.md#令牌创建笔记)
-- 「设置 → 通知」可分别启用 Telegram Bot 私聊和企业微信自建应用，接收指定发件人的文本。消息写成管理员的私有笔记并自动标记 `#Telegram` 或 `#微信`，保存成功后原会话收到 `Yes!`。通过「设置 → 网络」可为 Telegram 轮询和回复指定代理。保存设置后立即生效，配置随数据卷保留。 [配置说明](deployment.md#telegram-和企业微信收件) · [代理说明](deployment.md#telegram-网络代理) · [笔记写入](../../../../server/api/memo_capture.go)
+- 「设置 → 通知」可分别启用 Telegram Bot 私聊和企业微信自建应用，接收指定发件人的文本。消息写成管理员的私有笔记并自动标记 `#Telegram` 或 `#微信`，保存后尝试在原会话回复 `Yes!`。如果没有收到回执，可先在首页按渠道标签查找这条笔记。通过「设置 → 网络」可为 Telegram 轮询和回复指定代理。保存设置后立即生效，配置随数据卷保留。 [配置说明](deployment.md#telegram-和企业微信收件) · [代理说明](deployment.md#telegram-网络代理) · [笔记写入](../../../../server/api/memo_capture.go)
 
-在「设置 → MCP」管理连接。专用 MCP 令牌创建后可通过 Streamable HTTP 调用 `/mcp`，有效期为 7 天（默认）、14 天、1 个日历年或永久。令牌可选只读或读写，默认读写。到期或删除连接后，下一次请求被拒绝。设置会显示权限、首次连接的客户端 IP 和令牌到期时间。 [API](../../../../proto/api/README.md) · [接入 Codex](../../../../plugins/cat-two-notes/README.md#连接-nas)
+在「设置 → MCP」为每个外部客户端分别创建连接，停用某个客户端时可删除它的连接。专用 MCP 令牌创建后可通过 Streamable HTTP 调用 `/mcp`，有效期为 7 天（默认）、14 天、1 个日历年或永久。令牌可选只读或读写，默认读写。到期或删除连接后，下一次请求被拒绝。设置会显示权限、首次连接的客户端 IP 和令牌到期时间。 [API](../../../../proto/api/README.md) · [接入 Codex](../../../../plugins/cat-two-notes/README.md#连接-nas)
 
 | MCP 工作流 | 工具 |
 | --- | --- |
 | 核对账户 | `auth_get_current_user` |
 | 查询笔记 | `memo_search` 按字面关键词、标签、创建日、是否置顶等条件筛选活跃笔记。日期用上海时区并包含首尾。按 CEL 查询可用 `memo_list_memos`。 |
-| 读取正文和附件 | `memo_batch_get` 可按名称读取多条自己的笔记正文。附件详情可用 `memo_get_memo`。 |
+| 读取正文和附件信息 | `memo_batch_get` 按名称批量读取笔记正文。`memo_get_memo` 返回单条笔记及其附件元数据。附件文件在网页中下载。 |
 | 发现标签 | `tag_tree` 和 `tag_search` 按路径返回本人活跃笔记的标签，父路径的数量包含下级笔记。 |
 | 创建或更新 | 用 `memo_create_memo` 或 `memo_update_memo` 写 Markdown。笔记插件在保存前预览并等用户确认。 |
 

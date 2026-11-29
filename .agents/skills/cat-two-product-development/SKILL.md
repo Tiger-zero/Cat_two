@@ -5,7 +5,7 @@ description: 开发 Cat_two 单账户笔记的功能和业务逻辑。用于笔�
 
 # Cat_two 产品与业务开发
 
-Cat_two 是单账户自托管笔记应用，用于记录、整理与同步笔记。正文使用 Markdown，笔记和附件按账户鉴权。核对部署实例时，从网页 Connect `InstanceService.GetInstanceProfile` 获取 `version` 和 `commit`。 [功能与实现](references/product-guide.md) · [外部接口](references/external-api.md)
+Cat_two 是单账户自托管笔记应用，用于记录、整理与同步笔记。首次设置创建唯一管理员。日常使用同一账户的私有笔记列表，回收站单独管理已删除的卡片。正文使用 Markdown。核对部署实例时，从网页 Connect `InstanceService.GetInstanceProfile` 获取 `version` 和 `commit`。 [功能与实现](references/product-guide.md) · [外部接口](references/external-api.md)
 
 Cat_two 的唯一数据库是 SQLite。仓库开发流程、验证和镜像交付使用总体开发 Skill。部署、升级和恢复见部署指南。桌面布局、颜色、字体、编辑器控件和交互视觉验收使用 UI 开发 Skill。操作部署中的笔记或配置 Codex 时使用 MCP Skill。 [总体开发](../cat-two-development/SKILL.md) · [部署与维护](references/deployment.md) · [桌面 UI 开发](../cat-two-ui-development/SKILL.md) · [MCP 使用](../cat-two-mcp/SKILL.md)
 
@@ -17,12 +17,14 @@ Cat_two 的唯一数据库是 SQLite。仓库开发流程、验证和镜像交�
 - 更新使用读取时的 `revision` 作为 `expectedRevision`。`updateMask` 明确选中的字段，更新 `content` 时提交完整 Markdown。版本冲突时保留草稿和待上传附件，重新取回服务端内容后核对。局部修改继续尊重其他字段已有状态。 [更新协议](../../../proto/api/memo_service.proto) · [MCP 示例](references/external-api.md#mcp-查找与共同创作)
 - 网页草稿首次成功保存时，由服务端记录笔记的 `createTime`。已有笔记在网页编辑器内的创建时间为只读，更新时间可调整。日期筛选、按日统计与 MCP 日期使用 `Asia/Shanghai`。侧栏日历仅筛选列表。标签路径用 `/` 分层，选父标签时纳入子路径。笔记列表支持关键词、CEL、来源筛选和排序，使用稳定分页参数。 [日期工具](../../../web/src/lib/calendar-utils.ts) · [统计和标签接口](references/external-api.md#统计和标签) · [CEL](../../../filter/README.md)
 
-## 标签
+## 批注
 
 批注复用普通笔记创建。网页以 `memo.annotationOf` 指定原笔记，服务端在同一次创建中写入来源关联，并把原笔记当前的标签补入批注正文。原笔记和批注分别编辑、回收和恢复。通过 `ListMemos.annotationOf` 按页读取直接批注，按标签回看则走现有笔记筛选。ZIP 1.1 记录来源关系。 [批注用法](references/product-guide.md#用批注持续记录一个目标) · [笔记协议](../../../proto/api/memo_service.proto)
 
+## 标签
+
 - `#标签` 可以写在正文任意位置，多个标签用空格分开。斜杠分隔层级，`#读书/散文` 也会出现在「读书」分支。输入框的 `#` 按钮和键入 `#` 共用标签建议。 [多级标签参考](https://help.flomoapp.com/basic/tag.html)
-- 侧栏树形和平铺都按名称排序，数字前缀可用于安排顺序。父标签筛选包含下级路径，统计对同一篇笔记只计一次。网页和 MCP 都可查找无标签笔记，正文的代码和链接内的 `#` 不构成标签。 [接口与计数](references/external-api.md#统计和标签)
+- 侧栏树形和平铺都按名称排序，数字前缀可用于安排顺序。父标签筛选包含下级路径，统计对同一篇笔记只计一次。网页标签的配色和内容模糊规则保存在当前账户的标签设置中。网页和 MCP 都可查找无标签笔记，正文的代码和链接内的 `#` 不构成标签。 [接口与计数](references/external-api.md#统计和标签)
 - 标签菜单的重命名接受完整目标路径。删除分支时可移除标签并保留笔记，或将匹配笔记移入可恢复的回收站。操作包含下级标签。移动笔记保留原标签和关联内容。 [标签操作](../../../server/api/memo_tag_routes.go)
 
 ## 附件、回收站和 ZIP
@@ -37,16 +39,16 @@ Cat_two 的唯一数据库是 SQLite。仓库开发流程、验证和镜像交�
 
 ## 账户与集成
 
-- 首次设置创建唯一管理员，随后关闭网页注册。笔记和统计只对作者开放，旧资源按原所有者校验。网页登录、两步验证、Cookie 续期和退出以独立会话处理，同 IP 连续 6 次密码失败会持久封禁该地址。管理员可在「设置 → 安全」解封。 [登录与解封](references/deployment.md#登录防护和-ip-解封) · [账户与可见性](references/external-api.md#凭据和可见性)
+- 网页用管理员密码登录，可开启验证器两步验证。服务端保护唯一活跃管理员，删除或停用这个账号的请求会被拒绝。笔记和统计按作者校验。每次登录建立独立会话，同 IP 连续 6 次密码失败会持久封禁该地址。管理员可在「设置 → 安全」解封。 [登录与解封](references/deployment.md#登录防护和-ip-解封) · [账户与可见性](references/external-api.md#凭据和可见性)
 - 网页登录会话以登录或最近一次笔记编辑为起点。满 45 分钟未编辑后，浏览器提示重新登录，服务端拒绝旧会话的访问和续期。浏览、搜索、滚动、同步和令牌轮换均不延长此期限。 [会话记录](../../../store/user_session.go) · [网页续期](references/external-api.md#凭据和可见性)
 - 网页通过 Connect、`/internal/` 和 `/file/` 完成会话、笔记、设置和文件操作。`/mcp` 使用专用令牌，校验有效期、撤销及读写范围。设置和管理接口按网页会话校验对应权限。扩展 MCP 时核对已启用的工具、数据归属、分页、写入重试、限流和令牌撤销。网页实时更新用 SSE，断线后重新读取。 [外部接口](references/external-api.md) · [MCP 协议](../../../server/mcp/README.md) · [公网部署](references/deployment.md#在公网部署)
-- Telegram 私聊和企业微信自建应用只接收授权发件人的文本，通过消息 ID 去重，保存成管理员的私有笔记并添加 `#Telegram` 或 `#微信`。保存成功后在原会话回复 `Yes!`。企业微信走签名加密的 `/integrations/wecom` 回调，Telegram 主动轮询。 [收件部署](references/deployment.md#telegram-和企业微信收件) · [写入和去重](../../../server/api/memo_capture.go)
+- Telegram 私聊和企业微信自建应用只接收授权发件人的文本，通过消息 ID 去重，保存成管理员的私有笔记并添加 `#Telegram` 或 `#微信`。保存后尝试在原会话回复 `Yes!`。企业微信走签名加密的 `/integrations/wecom` 回调，Telegram 主动轮询。 [收件部署](references/deployment.md#telegram-和企业微信收件) · [写入和去重](../../../server/api/memo_capture.go)
 - 企业微信公网回调可在「设置 → 通知」单独保存。域名可带端口，默认用 HTTPS 并补齐 `/integrations/wecom`。已明确填写的 HTTP 或 HTTPS URL 保留协议与端口，公网入口把请求转发给固定回调路由。企业微信保存配置时发出验签解密的 GET 请求，之后用 POST 推送消息。 [部署示例](references/deployment.md#企业微信自建应用) · [企业微信回调配置](https://developer.work.weixin.qq.com/document/path/90930)
 - 「设置 → 通知」可分别启停两条收件渠道。首次保存前各自沿用容器配置，保存后按渠道即时生效。令牌和密钥留空保留原值。「设置 → 网络」配置 Telegram 轮询和回复的出站代理，首次保存前遵循 `HTTPS_PROXY` 和 `NO_PROXY`，手动关闭后直连。渠道密钥和代理 URL 加密存入实例数据库，查询返回状态、渠道标识、凭据配置状态和已保存代理的协议、主机及端口。 [设置接口](../../../server/api/capture_settings.go) · [加密持久化](../../../core/messagecapture/repository.go) · [网络代理](references/deployment.md#telegram-网络代理)
 
 ## 支持的内容格式
 
-富文本和 Markdown 模式编辑同一份正文，从创建区的「＋ → Markdown 模式」切换。API 和 MCP 将完整 Markdown 放入 `content`。在 Markdown 模式用纯文本粘贴可保留原写法，富文本粘贴会转换标记。 [编辑器说明](../../../web/src/components/MemoEditor/README.md#formatting-and-source-mode)
+富文本和 Markdown 模式编辑同一份正文，从创建区的「＋ → Markdown 模式」切换。网页 Connect 和 MCP 写入工具都把完整 Markdown 放入 `content`。在 Markdown 模式用纯文本粘贴可保留原写法，富文本粘贴会转换标记。 [编辑器说明](../../../web/src/components/MemoEditor/README.md#formatting-and-source-mode)
 
 | 入口 | 可用格式 |
 | --- | --- |

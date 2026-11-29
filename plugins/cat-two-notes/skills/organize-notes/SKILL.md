@@ -21,7 +21,7 @@ description: 使用 Cat_two MCP 查询个人笔记、按标签或项目分组、
 | 查找标签 | `tag_search` | `{"query":"Cat_two"}` |
 | 按 CEL 表达式查询 | `memo_list_memos` | `{"pageSize":50,"filter":"has_incomplete_tasks","orderBy":"update_time desc"}` |
 | 保存汇总或新笔记 | `memo_create_memo` | `{"body":{"content":"# 任务汇总\n\n- [ ] 跟进事项\n\n#项目/Cat_two"}}` |
-| 更新笔记正文 | `memo_update_memo` | `{"memo":"memos/MEMO_UID","updateMask":"content","body":{"content":"已确认的完整正文"}}` |
+| 更新笔记正文 | `memo_update_memo` | `{"memo":"memos/MEMO_UID","updateMask":"content","expectedRevision":"读取时的修订号","body":{"content":"已确认的完整正文"}}` |
 
 ## 查询和整理笔记
 
