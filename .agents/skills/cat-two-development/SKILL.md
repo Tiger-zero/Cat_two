@@ -50,6 +50,7 @@ Cat_two 是单账户、自托管的个人笔记应用。新实例首次设置时
 ## 部署、镜像和交付
 
 - 用统一的 `compose.yaml` 验证默认命名卷、NAS 目录绑定、运行身份、`/healthz` 和重建后的笔记及附件。从 `0.17`、`0.18` 升级时复用原卷；更早的不兼容数据库保留原卷，通过独立卷安装当前版本。 [备份与升级](../cat-two-product-development/references/deployment.md#备份和升级) · [Compose](../../../compose.yaml)
+- 在对话中准备发布镜像时，从待发布提交运行 `go run -mod=readonly ./scripts/checksqlite`。如发现 SQLite 重大更新，在当前对话中告知内置版本、上游稳定版本、推荐原因和官方说明。检查未完成时说明原因。GitHub 镜像发布检查也会记录这一结果。 [SQLite 发布检查](references/container-release.md#检查-sqlite-更新)
 - 日常修改验证后同步到 `main`，允许直接推送。普通提交按路径运行 CI 与容器检查。镜像发布使用 Cat_two Container 工作流。 [构建与发布](references/container-release.md)
 - Docker Hub 版本号按 `0.01` 递增，核对编号、`latest`、`sha-<完整提交 SHA>`，以及 AMD64、ARM64 两种平台。分别以 Git、Actions、注册表和 NAS 实例核实源码、构建、发布及部署状态。 [版本编号](../../../scripts/cat_two_docker_release.py) · [发布复盘](references/development-log.md)
 - 冒烟脚本在独立数据卷覆盖 Cat_two 新装、容器重建和数据回读。 [冒烟脚本](../../../scripts/release_smoke_test.sh)
@@ -116,3 +117,5 @@ Cat_two 是单账户、自托管的个人笔记应用。新实例首次设置时
 - **2026-11-29 18:05**　根据标注将侧栏的实色区域收窄到月份标题和日期网格。Chromium 在 0%、45% 和 100% 三档壁纸下验证，账号、统计及标签区随壁纸变化，日历在浅色下始终为 `#FFFFFF`、深色下为 `#121212`。浅色已保存笔记保持 1px `#D6D6D6` 边框。 [壁纸说明](../cat-two-product-development/references/product-guide.md#设置主页和登录页壁纸)
 - **2026-11-29 18:16**　发布 Docker Hub `0.26`。核对三个镜像标签和双架构构建来源，验证正式 AMD64 镜像从 `0.25` 同卷升级后的登录、笔记和附件回读。 [发布记录](references/development-log.md#镜像-026)
 - **2026-11-29 18:21**　将 SQLite 引擎从 3.53.3 升至 3.54.1，Go 驱动更新为 `modernc.org/sqlite v1.63.0`。使用锁定的驱动执行 `sqlite_version()` 和 `sqlite_source_id()`，版本和源码标识均与官方发布一致。全量 Go 测试和构建通过。 [SQLite 发布记录](https://sqlite.org/releaselog/3_54_1.html) · [部署与升级](../cat-two-product-development/references/deployment.md#备份和升级)
+- **2026-11-29 18:31**　发布 Docker Hub `0.27`。核对三个标签和双平台软件物料清单，正式 AMD64 应用查询返回 SQLite 3.54.1，复用 `0.26` 数据卷通过读写、附件和重启验证。 [发布记录](references/development-log.md#镜像-027)
+- **2026-11-29 18:32**　镜像发布增加 SQLite 上游稳定版核对，在当前发布对话和 GitHub Actions 中提醒新系列及值得关注的修复。已核对真实官网的 3.54.1 和历史补丁，使用模拟响应验证常规补丁、重要补丁、页面异常和离线处理。 [检查说明](references/container-release.md#检查-sqlite-更新)

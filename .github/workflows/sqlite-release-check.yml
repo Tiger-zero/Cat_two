@@ -1,0 +1,22 @@
+name: SQLite Release Check
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Compare the embedded engine with SQLite.org
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-go
+
+      - name: Check for significant SQLite updates
+        run: go run -mod=readonly ./scripts/checksqlite

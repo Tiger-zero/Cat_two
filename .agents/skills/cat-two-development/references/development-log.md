@@ -2,6 +2,12 @@
 
 ## 2026-11-29（上海时间）
 
+### 镜像 0.27
+
+18:31 核对 Docker Hub `0.27`。正式 AMD64 镜像的应用连接执行 `sqlite_version()` 返回 3.54.1，源码标识与 SQLite 官方发布相符。AMD64 和 ARM64 均通过 SQLite 新装与同卷重建，各自的 SPDX 清单均包含 `modernc.org/sqlite v1.63.0`。 [SQLite 发布说明](https://sqlite.org/releaselog/3_54_1.html)
+
+`0.27`、`latest` 和提交标签指向索引 `sha256:93ab5d87c9022609af714989915681fef583f82eed35bc4a0176e667328bbc71`，两种架构均来自提交 `49c9dd277`。从正式 AMD64 `0.26` 沿用原卷升级后，旧账号、笔记、创建时间和附件内容均核对通过。升级后的新笔记在重启后可读，SQLite 完整性和外键检查通过。 [发布工作流](https://github.com/Tiger-zero/Cat_two/actions/runs/46251947128) · [Docker Hub](https://hub.docker.com/r/tiger2896/cat_two/tags?name=0.27)
+
 ### 镜像 0.26
 
 18:16 核对 Docker Hub `0.26` 发布。桌面首页日历使用不透明主题底色，账号、统计和标签区域随壁纸透明度变化。浅色首页已保存笔记使用 1px 淡灰色边框（`#D6D6D6`）。 [桌面配色](../../cat-two-ui-development/references/desktop-visual-design.md#cat_two-主题)

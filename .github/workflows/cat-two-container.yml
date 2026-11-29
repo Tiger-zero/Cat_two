@@ -8,6 +8,7 @@ on:
     paths:
       - '**/*.go'
       - '!**/*_test.go'
+      - '!scripts/checksqlite/**'
       - 'go.mod'
       - 'go.sum'
       - 'web/**'
@@ -54,6 +55,11 @@ env:
   IMAGE_REPOSITORY: ${{ inputs.registry == 'ghcr' && 'ghcr.io/tiger-zero/cat_two' || 'docker.io/tiger2896/cat_two' }}
 
 jobs:
+  sqlite-update:
+    name: SQLite release advisory
+    if: github.repository == 'Tiger-zero/Cat_two' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish dockerhub]')))
+    uses: ./.github/workflows/sqlite-release-check.yml
+
   backend:
     if: github.repository == 'Tiger-zero/Cat_two' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish dockerhub]')))
     uses: ./.github/workflows/backend-tests.yml
@@ -98,7 +104,7 @@ jobs:
               def container_input:
                 (test("^(web/(docs|tests)/|web/src/(.*/)?README[.]md$)") | not)
                 and (
-                  (endswith(".go") and (endswith("_test.go") | not))
+                  (endswith(".go") and (endswith("_test.go") | not) and (startswith("scripts/checksqlite/") | not))
                   or test("^(web/|server/frontend/dist/|store/(migration|seed)/|[.]github/actions/setup-web/)")
                   or IN(
                     "go.mod", "go.sum", "proto/gen/openapi.yaml", "compose.yaml",
