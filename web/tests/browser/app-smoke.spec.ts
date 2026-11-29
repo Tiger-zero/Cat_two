@@ -110,7 +110,9 @@ test("sets up the instance, writes notes with attachments, and manages MCP witho
     await card.getByRole("button", { name: "恢复", exact: true }).click();
     await expect(card).toHaveCount(0);
 
+    const restoredFeed = page.waitForResponse((response) => new URL(response.url()).pathname === "/memos.api.MemoService/ListMemos");
     await page.goto("/");
+    expect((await restoredFeed).ok()).toBe(true);
     await expect(card).toBeVisible();
     const pendingDownload = page.waitForEvent("download");
     await card.getByRole("link").filter({ hasText: filename }).click();
