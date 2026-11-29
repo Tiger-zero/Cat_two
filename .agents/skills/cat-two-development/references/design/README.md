@@ -26,7 +26,7 @@ Implemented and frozen:
 - [API abuse controls](api-abuse-controls.md)
 - [Declarative configuration](declarative-configuration.md)
 - [Memo attachment and image filters](memo-attachment-filters.md)
-- [Memos Export Format](memos-export-format.md), including the schemas under `memo-export/1.0/`
+- [Memos Export Format](memos-export-format.md), including the versioned schemas under `memo-export/`
 - [Multi-Spaces](multi-spaces.md)
 - [Unique email](unique-email.md)
 - [User usage limits](user-usage-limits.md)

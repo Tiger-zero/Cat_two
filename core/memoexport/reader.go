@@ -34,8 +34,8 @@ const (
 	maxExpansionSlack = 64 << 20
 )
 
-// File is a validated, opened Memos export file. Memos are ordered so that a
-// parent precedes its comments, then by createTime, then by UID.
+// File is a validated, opened Memos export file. A source memo precedes its
+// annotations and comments, with createTime and UID breaking ties.
 type File struct {
 	Manifest *Manifest
 	Memos    []*Memo
@@ -196,9 +196,8 @@ func (a *File) readMemos() error {
 	return nil
 }
 
-// orderMemos returns records with every parent ahead of its comments, then by
-// createTime, then by UID. A parent that is not in the archive, or a cycle,
-// leaves the record where the time order put it.
+// orderMemos places each available source ahead of its annotations or comments.
+// Missing sources and cycles retain a deterministic order.
 func orderMemos(records map[string]*Memo) []*Memo {
 	createTimes := make(map[string]int64, len(records))
 	memos := make([]*Memo, 0, len(records))
@@ -223,8 +222,8 @@ func orderMemos(records map[string]*Memo) []*Memo {
 			return
 		}
 		visiting[memo.UID] = struct{}{}
-		if parent, ok := records[memo.Parent]; ok {
-			place(parent)
+		if source, ok := records[cmp.Or(memo.Parent, memo.AnnotationOf)]; ok {
+			place(source)
 		}
 		delete(visiting, memo.UID)
 		placed[memo.UID] = struct{}{}

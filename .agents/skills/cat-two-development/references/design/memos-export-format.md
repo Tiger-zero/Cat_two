@@ -8,7 +8,7 @@ Existing domain language: [Memos context](../../../../../CONTEXT.md)
 
 Related: [Multi-Spaces Design](multi-spaces.md)
 
-Normative schemas: [`memo-export/1.0/manifest.schema.json`](memo-export/1.0/manifest.schema.json), [`memo-export/1.0/memo.schema.json`](memo-export/1.0/memo.schema.json)
+Version 1.1 defines a [manifest schema](memo-export/1.1/manifest.schema.json) and a [memo schema](memo-export/1.1/memo.schema.json).
 
 ## Summary
 
@@ -100,7 +100,7 @@ Readers ignore unknown members in any object. This is what lets a minor version 
 ```json
 {
   "format": "memos-export",
-  "formatVersion": "1.0",
+  "formatVersion": "1.1",
   "generator": { "name": "memos", "version": "0.31.0" },
   "exportTime": "2026-09-16T08:30:00Z",
   "scope": {
@@ -181,6 +181,7 @@ The manifest carries no per-memo index. The `memos/` directory is the index, whi
 | `location` | no | yes | Mirrors the API `Location` message. `latitude` and `longitude` are WGS 84 decimal degrees. |
 | `space` | no | best effort | Matched by `uid`, then by `title` among Spaces the importer is a member of, else the memo is imported Unassigned. |
 | `parent` | no | yes | UID of the memo this one comments on. A record with `parent` is a comment. This is the archive's representation of the API's immutable `COMMENT` relation. |
+| `annotationOf` | no | yes | UID of the original memo for an annotation. A record can carry one of `parent` and `annotationOf`. Introduced in 1.1. |
 | `relations` | no | yes | Outgoing `REFERENCE` relations only. |
 | `attachments` | no | yes | Presentation order. See the attachment entry below. |
 | `reactions` | no | no in 1.0 | Informational. Mirrors the API `Reaction` message with `creator` as a username. |
@@ -253,7 +254,7 @@ The product actions are **Export memos** and **Import memos**. **Memos Export Fo
 
 Before 0.31.0 stable, this format was named Memo Archive. New exports use `format: "memos-export"`, the media type `application/vnd.usememos.export+zip`, and the filename prefix `memos-export-`. Readers continue accepting `format: "memos-archive"`; the file picker also accepts the old `application/vnd.usememos.archive+zip` media type. Import validates the manifest and does not depend on the filename or media type.
 
-The ZIP layout and record semantics are unchanged, so `formatVersion` remains `1.0`. This is a prerelease identifier transition: older prerelease readers that only accept `memos-archive` cannot read new exports. The original prerelease fixture remains in `testdata/1.0/legacy.zip` and is tested alongside the current fixture.
+The rename preserved the ZIP layout and record semantics at version `1.0`. The original prerelease fixture remains in `testdata/1.0/legacy.zip` and is tested alongside the current fixture.
 
 ### Versioning and evolution
 
@@ -333,3 +334,11 @@ archive still stores the original content bytes.
 ### 2026-11-25 — Note state in v1 ZIPs
 
 Cat_two writes `NORMAL` to the v1 ZIP metadata. Imports restore notes and comments from older ZIPs, including records marked `ARCHIVED`, into the same personal collection.
+
+### 2026-11-29 — Annotation sources in version 1.1
+
+An annotation record may carry `annotationOf`, the UID of its source memo. A selected export can include this UID
+when its source belongs to the exporting account and is active. Exporting an annotation alone includes its own
+content. The importer resolves the source using the same account's visible notes and the UID mapping for the import,
+creating the source before its annotations. If the source is unavailable, it imports the annotation as a standalone
+note and records a warning. Replacing an existing note preserves its original annotation relationship.

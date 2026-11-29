@@ -53,16 +53,17 @@ func newGoldenFixture() goldenFixture {
 				Tags:       []string{"work"},
 			},
 			{
-				UID:        "Ab3kZ9q2",
-				Creator:    "steven",
-				CreateTime: "2026-03-02T14:05:11Z",
-				UpdateTime: "2026-03-02T14:20:47Z",
-				State:      "NORMAL",
-				Visibility: "SPACE",
-				Pinned:     true,
-				Tags:       []string{"work", "work/q3"},
-				Location:   &Location{Placeholder: "Office", Latitude: 52.52, Longitude: 13.405},
-				Relations:  []Relation{{Type: RelationReference, Memo: "Xy7LmN01"}},
+				UID:          "Ab3kZ9q2",
+				AnnotationOf: "Xy7LmN01",
+				Creator:      "steven",
+				CreateTime:   "2026-03-02T14:05:11Z",
+				UpdateTime:   "2026-03-02T14:20:47Z",
+				State:        "NORMAL",
+				Visibility:   "SPACE",
+				Pinned:       true,
+				Tags:         []string{"work", "work/q3"},
+				Location:     &Location{Placeholder: "Office", Latitude: 52.52, Longitude: 13.405},
+				Relations:    []Relation{{Type: RelationReference, Memo: "Xy7LmN01"}},
 				Attachments: []Attachment{{
 					UID:           "att1c9d",
 					Filename:      "whiteboard photo.jpg",
@@ -132,7 +133,7 @@ func readArchive(t *testing.T, data []byte) *File {
 func requireFixtureRoundTrip(t *testing.T, fixture goldenFixture, archive *File) {
 	t.Helper()
 	require.Equal(t, fixture.manifest.Format, archive.Manifest.Format)
-	require.Equal(t, FormatVersion, archive.Manifest.FormatVersion)
+	require.Equal(t, fixture.manifest.FormatVersion, archive.Manifest.FormatVersion)
 	require.Equal(t, fixture.manifest.Scope, archive.Manifest.Scope)
 	require.Empty(t, archive.Warnings)
 
@@ -170,6 +171,7 @@ func requireFixtureRoundTrip(t *testing.T, fixture goldenFixture, archive *File)
 
 func TestRoundTrip(t *testing.T) {
 	fixture := newGoldenFixture()
+	fixture.manifest.FormatVersion = FormatVersion
 	data := writeFixture(t, fixture)
 
 	reader, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
@@ -190,7 +192,7 @@ func TestRoundTrip(t *testing.T) {
 // change that breaks an older archive fails here.
 func TestGoldenArchives(t *testing.T) {
 	fixture := newGoldenFixture()
-	goldenPath := filepath.Join("testdata", "1.0", "golden.zip")
+	goldenPath := filepath.Join("testdata", FormatVersion, "golden.zip")
 	if *updateGolden {
 		require.NoError(t, os.MkdirAll(filepath.Dir(goldenPath), 0o755))
 		require.NoError(t, os.WriteFile(goldenPath, writeFixture(t, fixture), 0o644))
@@ -203,13 +205,15 @@ func TestGoldenArchives(t *testing.T) {
 			data, err := os.ReadFile(path)
 			require.NoError(t, err)
 			archive := readArchive(t, data)
-			if filepath.Base(filepath.Dir(path)) == FormatVersion {
-				fixture := newGoldenFixture()
-				if filepath.Base(path) == "legacy.zip" {
-					fixture.manifest.Format = legacyFormat
-				}
-				requireFixtureRoundTrip(t, fixture, archive)
+			fixture := newGoldenFixture()
+			fixture.manifest.FormatVersion = filepath.Base(filepath.Dir(path))
+			if fixture.manifest.FormatVersion == "1.0" {
+				fixture.memos[1].AnnotationOf = ""
 			}
+			if filepath.Base(path) == "legacy.zip" {
+				fixture.manifest.Format = legacyFormat
+			}
+			requireFixtureRoundTrip(t, fixture, archive)
 		})
 	}
 }
@@ -345,7 +349,7 @@ func TestReaderRejectsUnsafeArchives(t *testing.T) {
 					return false
 				}
 				entry, _ := w.Create(ManifestEntry)
-				_, _ = entry.Write(bytes.ReplaceAll(content, []byte(`"formatVersion":"1.0"`), []byte(`"formatVersion":"2.0"`)))
+				_, _ = entry.Write(bytes.ReplaceAll(content, []byte(`"formatVersion":"`+FormatVersion+`"`), []byte(`"formatVersion":"2.0"`)))
 				return true
 			},
 			want: "format version 2.0 is not supported",

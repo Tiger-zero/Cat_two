@@ -1,5 +1,5 @@
 import copy from "copy-to-clipboard";
-import { type FocusEvent, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { type FocusEvent, Suspense, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { DrawingSheet } from "@/components/DrawingSheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSourceMode } from "@/hooks/useSourceMode";
@@ -48,9 +48,11 @@ export const EditSession: React.FC<EditSessionProps> = ({
   timestampLead,
   memo,
   parentMemoName,
+  annotationOf,
   suggestions = [],
   autoFocus,
   onFocusModeChange,
+  cancelRef,
   placeholder,
   onConfirm,
   onCancel,
@@ -246,15 +248,22 @@ export const EditSession: React.FC<EditSessionProps> = ({
   };
 
   const handleCancel = useCallback(async () => {
+    if (getState().ui.isLoading.saving) return;
     if (memoName) {
       if (hasEditConflict.current || reviewDraftRevision) {
         if (!flushDraft()) return;
       } else {
         await discardDraft();
       }
-    } else rememberCursor();
+    } else {
+      rememberCursor();
+      // The rich editor publishes Markdown on the next animation frame. An
+      // immediate Escape can dismiss the dialog before that frame is delivered.
+      if (annotationOf) flushDraft(editorRef.current?.getMarkdown());
+    }
     onCancel?.();
-  }, [discardDraft, flushDraft, memoName, onCancel, rememberCursor, reviewDraftRevision]);
+  }, [annotationOf, discardDraft, flushDraft, getState, memoName, onCancel, rememberCursor, reviewDraftRevision]);
+  useImperativeHandle(cancelRef, () => handleCancel, [handleCancel]);
 
   const handleEditConflict = useCallback(() => {
     hasEditConflict.current = true;
@@ -314,6 +323,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const handleSave = useMemoSave({
     memoName,
     parentMemoName,
+    annotationOf,
     discardDraft,
     flushDraft,
     getBaseRevision,
@@ -406,7 +416,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
             memoName={memoName}
             parentMemoName={parentMemoName}
             onAudioRecorderClick={handleAudioRecorderClick}
-            onToggleFocusMode={handleToggleFocusMode}
+            onToggleFocusMode={annotationOf ? undefined : handleToggleFocusMode}
             sourceMode={sourceMode}
             onInsertImages={handleInsertImages}
             onDrawingClick={drawing.openNew}

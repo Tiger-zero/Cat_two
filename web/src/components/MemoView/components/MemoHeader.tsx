@@ -11,7 +11,7 @@ import type { MemoHeaderProps } from "../types";
 
 const MemoHeader: React.FC<MemoHeaderProps> = ({ showCreator }) => {
   const t = useTranslate();
-  const { memo, creator, currentUser, parentPage, readonly, isEditing, openEditor } = useMemoViewContext();
+  const { memo, creator, currentUser, parentPage, readonly, blurred, showBlurredContent, isEditing, openEditor } = useMemoViewContext();
   const { newMemoName } = useNewMemo();
 
   if (isEditing) return null;
@@ -37,7 +37,13 @@ const MemoHeader: React.FC<MemoHeaderProps> = ({ showCreator }) => {
           </span>
         )}
 
-        <MemoActionMenu memo={memo} parentPage={parentPage} readonly={readonly} onEdit={openEditor} />
+        <MemoActionMenu
+          memo={memo}
+          parentPage={parentPage}
+          readonly={readonly}
+          hideSourcePreview={blurred && !showBlurredContent}
+          onEdit={openEditor}
+        />
       </div>
     </>
   );

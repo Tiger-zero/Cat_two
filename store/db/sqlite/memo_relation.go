@@ -49,6 +49,10 @@ func (d *DB) ListMemoRelations(ctx context.Context, find *store.FindMemoRelation
 	if find.Type != nil {
 		where, args = append(where, "type = ?"), append(args, *find.Type)
 	}
+	if find.ExcludeAnnotations {
+		// Equality lookups on (related_memo_id, type) skip even a large annotation set.
+		where = append(where, "type IN ('REFERENCE', 'COMMENT')")
+	}
 	if len(find.MemoIDList) > 0 {
 		placeholders := make([]string, len(find.MemoIDList))
 		for i, id := range find.MemoIDList {
@@ -92,6 +96,12 @@ func (d *DB) ListMemoRelations(ctx context.Context, find *store.FindMemoRelation
 			args = append(args, append(stmt.Args, stmt.Args...)...)
 		}
 	}
+	if find.Access != nil {
+		for _, column := range []string{"memo_id", "related_memo_id"} {
+			canRead := sqliteMemoAccessPredicate(find.Access, "endpoint", &args)
+			where = append(where, "EXISTS (SELECT 1 FROM memo AS endpoint WHERE endpoint.id = memo_relation."+column+" AND "+canRead+")")
+		}
+	}
 
 	query := `
 		SELECT
@@ -100,7 +110,7 @@ func (d *DB) ListMemoRelations(ctx context.Context, find *store.FindMemoRelation
 			type
 		FROM memo_relation
 		WHERE ` + strings.Join(where, " AND ") + `
-		ORDER BY memo_id DESC`
+		ORDER BY memo_id DESC, related_memo_id, type`
 	if find.Limit != nil {
 		query = fmt.Sprintf("%s LIMIT %d", query, *find.Limit)
 		if find.Offset != nil {

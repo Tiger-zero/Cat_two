@@ -23,6 +23,7 @@ import { renameUploadedKeys } from "../utils/attachmentOrder";
 interface UseMemoSaveOptions {
   memoName?: string;
   parentMemoName?: string;
+  annotationOf?: string;
   discardDraft: () => void | Promise<void>;
   flushDraft?: () => boolean;
   getBaseRevision?: () => string | undefined;
@@ -46,6 +47,7 @@ class DraftSubmissionStorageError extends Error {}
 export function useMemoSave({
   memoName,
   parentMemoName,
+  annotationOf,
   discardDraft,
   flushDraft,
   getBaseRevision,
@@ -141,6 +143,7 @@ export function useMemoSave({
         {
           memoName,
           parentMemoName,
+          annotationOf,
           onFileUploaded: (file, attachment) => {
             uploaded.set(file.previewUrl, attachment);
             if (file.replaces) dispatch(actions.setDrawingMemoUpdate(true));
@@ -217,6 +220,7 @@ export function useMemoSave({
     }
   }, [
     actions,
+    annotationOf,
     createMemo,
     discardDraft,
     dispatch,

@@ -18,7 +18,16 @@ const memo = create(MemoSchema, {
 });
 const origin = "/?filter=tagSearch%3Awork";
 
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ currentUser: { name: "users/alice" } }) }));
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ currentUser: { name: "users/alice" }, userTagsSetting: { tags: { private: { blurContent: true } } } }),
+}));
+vi.mock("@/components/AnnotationReviewDialog", () => ({
+  AnnotationReviewDialog: ({ originalName, direct }: { originalName: string; direct: boolean }) => (
+    <div role="dialog">
+      {originalName} {direct ? "direct" : "tag"}
+    </div>
+  ),
+}));
 vi.mock("@/contexts/MentionResolutionContext", () => ({
   useResolvedUser: () => ({ username: "alice", displayName: "Alice", avatarUrl: "" }),
 }));
@@ -66,6 +75,35 @@ function renderCard(note = memo, path = origin) {
 beforeEach(() => localStorage.clear());
 
 describe("memo card header and timestamp", () => {
+  it("opens the source note's tag history from the blue arrow without disclosing a blurred source excerpt", async () => {
+    const card = renderCard(
+      create(MemoSchema, {
+        ...memo,
+        relations: [
+          create(MemoRelationSchema, {
+            type: MemoRelation_Type.ANNOTATION,
+            memo: { name: memo.name },
+            relatedMemo: { name: "memos/original", tags: ["private"], snippet: "Hidden original" },
+          }),
+        ],
+      }),
+    );
+    expect(within(card).queryByText("Hidden original")).not.toBeInTheDocument();
+    fireEvent.click(within(card).getByRole("button", { name: "memo.annotation.review" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("memos/original tag");
+  });
+
+  it("opens only direct annotations from the original card's count", async () => {
+    const card = renderCard(
+      create(MemoSchema, {
+        ...memo,
+        annotationCount: 2,
+      }),
+    );
+    fireEvent.click(within(card).getByRole("button", { name: "memo.annotation.count" }));
+    expect(await screen.findByRole("dialog")).toHaveTextContent("memos/123 direct");
+  });
+
   it("keeps the creator, new badge and actions above the note, with the Shanghai date and time below", () => {
     const card = renderCard(
       create(MemoSchema, {

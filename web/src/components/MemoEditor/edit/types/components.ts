@@ -1,4 +1,4 @@
-import type { ReactNode, RefObject } from "react";
+import type { ReactNode, Ref, RefObject } from "react";
 import type { MemoSuggestion } from "@/lib/memo-suggestions";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
@@ -27,6 +27,8 @@ export interface EditSessionProps {
   /** Existing memo to edit; the session restores drafts for its current revision. */
   memo?: Memo;
   parentMemoName?: string;
+  /** The source of a new independent annotation. */
+  annotationOf?: string;
   /** Context-derived suggestions for a new top-level memo. */
   suggestions?: readonly MemoSuggestion[];
   /** A callback can decide whether focus is still appropriate after draft restoration. */
@@ -37,6 +39,7 @@ export interface EditSessionProps {
    * surface is not contained by a transformed ancestor.
    */
   onFocusModeChange?: (isFocusMode: boolean) => void;
+  cancelRef?: Ref<() => void>;
   onConfirm?: (memoName: string) => void;
   onCancel?: () => void;
 }
@@ -63,7 +66,7 @@ export interface EditorToolbarProps {
   /** Set when the editor composes a comment on this memo; picks the commit verb. */
   parentMemoName?: string;
   onAudioRecorderClick: () => void;
-  onToggleFocusMode: () => void;
+  onToggleFocusMode?: () => void;
   sourceMode: EditorSourceModeToggle;
   onInsertImages: (files: File[]) => void;
   /** Opens the drawing sheet for a new drawing. */
@@ -103,7 +106,7 @@ export interface InsertMenuProps {
   isSaving?: boolean;
   memoName?: string;
   onAudioRecorderClick?: () => void;
-  onToggleFocusMode: () => void;
+  onToggleFocusMode?: () => void;
   sourceMode: EditorSourceModeToggle;
   onInsertImages: (files: File[]) => void;
   onDrawingClick?: () => void;

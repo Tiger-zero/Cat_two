@@ -74,6 +74,20 @@ func TestMemoMutationRejectsInvalidInputBeforeWriting(t *testing.T) {
 			m.CommentContextMemoID = new(int32(0))
 			return m
 		}, "valid context memo"},
+		{"annotation on existing memo", func() *store.MemoMutation {
+			return &store.MemoMutation{MemoID: 1, AnnotationTargetID: new(int32(2))}
+		}, "new top-level memo"},
+		{"annotation on comment creation", func() *store.MemoMutation {
+			m := creation()
+			m.CommentContextMemoID = new(int32(1))
+			m.AnnotationTargetID = new(int32(2))
+			return m
+		}, "new top-level memo"},
+		{"annotation revision without target", func() *store.MemoMutation {
+			m := creation()
+			m.AnnotationTargetRevision = new(int64(1))
+			return m
+		}, "requires a target"},
 		{"missing policy actor", func() *store.MemoMutation {
 			return &store.MemoMutation{Policy: &store.MemoWritePolicy{}}
 		}, "write policy requires actor"},

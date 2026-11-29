@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, Suspense, useCallback, useEffect, useState } from "react";
+import { type ReactNode, type Ref, Suspense, useCallback, useEffect, useState } from "react";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { memoDetailQueryOptions, useMemoByName, useUpdateMemo } from "@/hooks/useMemoQueries";
 import { recordMemoEditingActivity } from "@/lib/memo-editing-activity";
@@ -30,16 +30,11 @@ export interface MemoEditorViewProps {
   onClick?: (event: React.MouseEvent) => void;
 }
 
-/** What a new memo or comment starts from. */
-export interface MemoDraftSeed {
-  /** The memo this draft comments on. A comment has no scope or timestamps of its own. */
-  parent?: string;
-  /**
-   * Where a new memo is composed, such as `home` or `global`.
-   * Each scope keeps its own draft.
-   */
-  scope?: string;
-}
+/** Each composer, comment thread, and annotated note keeps its own draft. */
+export type MemoDraftSeed =
+  | { scope?: string; parent?: never; annotationOf?: never }
+  | { parent: string; scope?: never; annotationOf?: never }
+  | { annotationOf: string; scope?: never; parent?: never };
 
 export interface MemoEditingProps {
   /** A callback can decide whether focus is still appropriate after the draft is restored. */
@@ -54,6 +49,8 @@ export interface MemoEditingProps {
   timestampLead?: ReactNode;
   /** Reports inline focus-mode changes, for a host whose layout must let the editor take the viewport. */
   onFocusModeChange?: (isFocusMode: boolean) => void;
+  /** Let a dialog dismiss through the same handler as the editor's Cancel button. */
+  cancelRef?: Ref<() => void>;
   onConfirm?: (memoName: string) => void;
   /** Offers Cancel; without it the session has no way out but saving, as the Home composer. */
   onCancel?: () => void;
@@ -137,9 +134,11 @@ const MemoEditorEdit = ({ name, ...editing }: MemoEditorEditProps) => {
 };
 
 const MemoEditorDraft = ({ draft, ...editing }: MemoEditorDraftProps) => {
-  const identity: MemoEditIdentity = draft.parent
-    ? { kind: "comment", parent: draft.parent }
-    : { kind: "new", scope: draft.scope ?? "default" };
+  const identity: MemoEditIdentity = draft.annotationOf
+    ? { kind: "annotation", source: draft.annotationOf }
+    : draft.parent
+      ? { kind: "comment", parent: draft.parent }
+      : { kind: "new", scope: draft.scope ?? "default" };
   // While the session's code loads, a still of the empty composer: the same frame, the
   // placeholder line and the toolbar's height, so the page below does not move when the
   // session takes its place.
@@ -246,6 +245,7 @@ const DraftEditingSession = ({ identity, memo, parentMemoName, draftKey, usernam
       <EditSession
         memo={seed.reviewed?.memo ?? memo}
         parentMemoName={parentMemoName}
+        annotationOf={identity.kind === "annotation" ? identity.source : undefined}
         draftKey={draftKey}
         initialDraftRaw={seed.initialDraftRaw}
         reviewDraftRevision={seed.reviewed?.filesRevision}

@@ -45,7 +45,7 @@ const createMemo = (parent = ""): Memo =>
     parent,
   }) as Memo;
 
-const renderActions = (parent = "", parentPage?: string) => {
+const renderActions = (parent = "", parentPage?: string, annotationOf = "") => {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const invalidateQueries = vi.spyOn(queryClient, "invalidateQueries");
   const wrapper = ({ children }: { children: ReactNode }) => (
@@ -58,7 +58,7 @@ const renderActions = (parent = "", parentPage?: string) => {
     () => {
       const location = useLocation();
       const handlers = useMemoActionHandlers({
-        memo: createMemo(parent),
+        memo: { ...createMemo(parent), annotationOf },
         parentPage,
         setDeleteDialogOpen: vi.fn(),
       });
@@ -102,6 +102,12 @@ describe("Memo detail mutation navigation", () => {
 
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["memos", "memos/parent", "comments"] });
     expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["memos", "memos/parent", "detail"] });
+  });
+
+  it("refreshes the original note's annotation count after removing an annotation", async () => {
+    const { result, invalidateQueries } = renderActions("", undefined, "memos/original");
+    await act(() => result.current.handlers.confirmDeleteMemo());
+    expect(invalidateQueries).toHaveBeenCalledWith({ queryKey: ["memos", "memos/original", "detail"] });
   });
 
   it.each([

@@ -122,8 +122,7 @@ type MemoServiceClient interface {
 	// Requires read access to the memo.
 	ListMemoRelations(context.Context, *connect.Request[api.ListMemoRelationsRequest]) (*connect.Response[api.ListMemoRelationsResponse], error)
 	// SetMemoRelations replaces the full set of mutable REFERENCE relations on a
-	// memo. COMMENT relations are immutable creation context and are rejected by
-	// this RPC. An empty list clears references without changing COMMENT.
+	// memo. COMMENT and ANNOTATION relations are immutable creation context.
 	// Requires the memo creator or an instance administrator.
 	SetMemoRelations(context.Context, *connect.Request[api.SetMemoRelationsRequest]) (*connect.Response[emptypb.Empty], error)
 	// ListMemoComments lists the active comments on a memo that the caller can
@@ -450,8 +449,7 @@ type MemoServiceHandler interface {
 	// Requires read access to the memo.
 	ListMemoRelations(context.Context, *connect.Request[api.ListMemoRelationsRequest]) (*connect.Response[api.ListMemoRelationsResponse], error)
 	// SetMemoRelations replaces the full set of mutable REFERENCE relations on a
-	// memo. COMMENT relations are immutable creation context and are rejected by
-	// this RPC. An empty list clears references without changing COMMENT.
+	// memo. COMMENT and ANNOTATION relations are immutable creation context.
 	// Requires the memo creator or an instance administrator.
 	SetMemoRelations(context.Context, *connect.Request[api.SetMemoRelationsRequest]) (*connect.Response[emptypb.Empty], error)
 	// ListMemoComments lists the active comments on a memo that the caller can

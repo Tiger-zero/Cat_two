@@ -86,8 +86,7 @@ service MemoService {
   }
 
   // SetMemoRelations replaces the full set of mutable REFERENCE relations on a
-  // memo. COMMENT relations are immutable creation context and are rejected by
-  // this RPC. An empty list clears references without changing COMMENT.
+  // memo. COMMENT and ANNOTATION relations are immutable creation context.
   // Requires the memo creator or an instance administrator.
   rpc SetMemoRelations(SetMemoRelationsRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
@@ -243,8 +242,9 @@ message Memo {
   // Optional. The attachments of the memo. Setting it replaces the full set.
   repeated Attachment attachments = 9 [(google.api.field_behavior) = OPTIONAL];
 
-  // Optional. The relations of the memo in both directions. Only REFERENCE
-  // relations can be set; COMMENT relations are output only.
+  // Optional. References and comments in both directions and the outgoing
+  // annotation. Incoming annotations can be paged with ListMemos.annotation_of.
+  // Only REFERENCE relations can be set directly.
   repeated MemoRelation relations = 10 [(google.api.field_behavior) = OPTIONAL];
 
   // Output only. The reactions to the memo.
@@ -287,6 +287,17 @@ message Memo {
   // Output only. Opaque revision of the writable memo state. Pass it as
   // UpdateMemoRequest.expected_revision when saving changes based on this read.
   string revision = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Optional. The source note of this annotation. Set on creation to inherit
+  // the source's tags. Returned only while the caller can read the source.
+  string annotation_of = 20 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE,
+    (google.api.resource_reference) = {type: "memos.api/Memo"}
+  ];
+
+  // Output only. Number of current, readable annotations directly on this note.
+  int32 annotation_count = 21 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Property holds properties computed from the memo content.
   message Property {
@@ -350,6 +361,12 @@ message ListMemosRequest {
 
   reserved 5, 6;
   reserved "show_deleted", "state";
+
+  // Optional. List only the direct annotations of this readable source note.
+  string annotation_of = 7 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.resource_reference) = {type: "memos.api/Memo"}
+  ];
 }
 
 // Response message for MemoService.ListMemos.
@@ -485,6 +502,8 @@ message MemoRelation {
     REFERENCE = 1;
     // The source memo is a comment on the target memo. Output only.
     COMMENT = 2;
+    // The source is an independent annotation of the target. Output only.
+    ANNOTATION = 3;
   }
 
   // MemoRef identifies a memo in a relation.
@@ -496,9 +515,15 @@ message MemoRelation {
       (google.api.resource_reference) = {type: "memos.api/Memo"}
     ];
 
-    // Output only. A plain-text snippet of the memo content. Empty in
-    // ListMemos and ListMemoComments responses.
+    // Output only. A plain-text snippet of the memo content. List responses
+    // provide snippets for the original notes of displayed annotations.
     string snippet = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Output only. The source note's creation time in an ANNOTATION relation.
+    google.protobuf.Timestamp create_time = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Output only. The source note's current tags in an ANNOTATION relation.
+    repeated string tags = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
   }
 }
 

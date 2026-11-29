@@ -11,7 +11,7 @@ const (
 	// legacyFormat identifies exports written before the format was renamed.
 	legacyFormat = "memos-archive"
 	// FormatVersion is the newest version this package writes.
-	FormatVersion = "1.0"
+	FormatVersion = "1.1"
 	// FormatMajor is the major version this package reads.
 	FormatMajor = 1
 	// MediaType is the HTTP Content-Type of an export. It is deliberately not
@@ -82,6 +82,7 @@ type Memo struct {
 	Tags            []string     `json:"tags,omitempty"`
 	Location        *Location    `json:"location,omitempty"`
 	Parent          string       `json:"parent,omitempty"`
+	AnnotationOf    string       `json:"annotationOf,omitempty"`
 	Relations       []Relation   `json:"relations,omitempty"`
 	Attachments     []Attachment `json:"attachments,omitempty"`
 	Reactions       []Reaction   `json:"reactions,omitempty"`

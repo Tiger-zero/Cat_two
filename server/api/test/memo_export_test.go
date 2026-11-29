@@ -103,7 +103,10 @@ func buildArchiveFixture(t *testing.T, ts *TestService, username string) *archiv
 	const extraUID = "extra000001"
 	_, err = ts.Service.CreateMemo(userCtx, &apipb.CreateMemoRequest{
 		MemoId: extraUID,
-		Memo:   &apipb.Memo{Content: "An independent note"},
+		Memo: &apipb.Memo{
+			Content: "An independent note", AnnotationOf: parent.Name,
+			CreateTime: timestamppb.New(mustTime(t, "2026-01-01T00:00:00Z")),
+		},
 	})
 	require.NoError(t, err)
 
@@ -223,6 +226,10 @@ func TestWriteMemoExport(t *testing.T) {
 	require.Equal(t, "2026-02-28T08:00:00Z", comment.CreateTime)
 	// The comment is older than its parent but must still follow it.
 	require.Less(t, indexOfMemo(archive, "parent00001"), indexOfMemo(archive, "comment0001"))
+	require.Equal(t, parentUID, byUID["extra000001"].AnnotationOf)
+	require.Empty(t, byUID["extra000001"].Parent)
+	require.Empty(t, byUID["extra000001"].Relations)
+	require.Less(t, indexOfMemo(archive, parentUID), indexOfMemo(archive, "extra000001"))
 
 	require.Equal(t, "NORMAL", byUID["oldernote01"].State)
 	require.Equal(t, "PRIVATE", byUID["oldernote01"].Visibility)
@@ -233,6 +240,22 @@ func TestWriteMemoExport(t *testing.T) {
 	selectedArchive := readArchive(t, selected.Bytes())
 	require.Len(t, selectedArchive.Memos, 1)
 	require.Equal(t, parentUID, selectedArchive.Memos[0].Parent, "an unselected parent owned by the author stays linked")
+
+	selected.Reset()
+	require.NoError(t, ts.Service.WriteMemoExport(ctx, fixture.user, &selected, time.Now(), "extra000001"))
+	annotationOnly := readArchive(t, selected.Bytes())
+	require.Len(t, annotationOnly.Memos, 1)
+	require.Equal(t, parentUID, annotationOnly.Memos[0].AnnotationOf)
+	// An unavailable source cannot discard the restored note or expose another account's memo.
+	otherCtx := ts.CreateUserContext(ctx, other.ID)
+	report, err := ts.Service.ImportMemoExport(otherCtx, other, annotationOnly, apipb.ImportMemosRequest_SKIP)
+	require.NoError(t, err)
+	require.EqualValues(t, 1, report.Created)
+	require.Len(t, report.Warnings, 1)
+	restored, err := ts.Service.ListMemos(otherCtx, &apipb.ListMemosRequest{Filter: `content.contains("An independent note")`})
+	require.NoError(t, err)
+	require.Len(t, restored.Memos, 1)
+	require.Empty(t, restored.Memos[0].AnnotationOf)
 }
 
 func indexOfMemo(archive *memoexport.File, uid string) int {
@@ -242,6 +265,41 @@ func indexOfMemo(archive *memoexport.File, uid string) int {
 		}
 	}
 	return -1
+}
+
+func TestImportMemoExportAnnotationOfComment(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	ctx := context.Background()
+	user, err := ts.CreateRegularUser(ctx, "reader")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+
+	const timestamp = "2026-04-01T00:00:00Z"
+	var buf bytes.Buffer
+	writer := memoexport.NewWriter(&buf, mustTime(t, timestamp))
+	require.NoError(t, writer.WriteManifest(&memoexport.Manifest{
+		Format: memoexport.Format, FormatVersion: memoexport.FormatVersion,
+		Generator: memoexport.Generator{Name: "test", Version: "1"}, ExportTime: timestamp,
+		Scope: memoexport.Scope{Kind: memoexport.ScopeKindUser, User: &memoexport.ScopeUser{Username: user.Username}},
+	}))
+	for _, record := range []memoexport.Memo{
+		{UID: "source00001"}, {UID: "comment0001", Parent: "source00001"}, {UID: "annotated01", AnnotationOf: "comment0001"},
+	} {
+		record.Creator, record.CreateTime, record.UpdateTime = user.Username, timestamp, timestamp
+		record.State, record.Visibility, record.ContentPath = "NORMAL", "PRIVATE", memoexport.ContentPath(record.UID)
+		require.NoError(t, writer.WriteMemo(&record, []byte("body of "+record.UID)))
+	}
+	require.NoError(t, writer.Close())
+	report, err := ts.Service.ImportMemoExport(userCtx, user, readArchive(t, buf.Bytes()), apipb.ImportMemosRequest_SKIP)
+	require.NoError(t, err)
+	require.EqualValues(t, 3, report.Created)
+	require.Len(t, report.Warnings, 1)
+	require.Equal(t, "annotated01", report.Warnings[0].MemoUid)
+	memo, err := ts.Service.GetMemo(userCtx, &apipb.GetMemoRequest{Name: "memos/annotated01"})
+	require.NoError(t, err)
+	require.Empty(t, memo.AnnotationOf)
+	require.Equal(t, "body of annotated01", memo.Content)
 }
 
 func TestImportMemoExportIntoAnotherAccount(t *testing.T) {
@@ -308,6 +366,12 @@ func TestImportMemoExportIntoAnotherAccount(t *testing.T) {
 	}
 	require.Len(t, references, 1)
 	require.Equal(t, referenced.ID, references[0].RelatedMemoID)
+
+	annotation := byContent["An independent note"]
+	require.NotNil(t, annotation)
+	restoredAnnotation, err := ts.Service.GetMemo(importerCtx, &apipb.GetMemoRequest{Name: "memos/" + annotation.UID})
+	require.NoError(t, err)
+	require.Equal(t, "memos/"+parent.UID, restoredAnnotation.AnnotationOf)
 
 	older := byContent["Old note"]
 	require.NotNil(t, older)
@@ -473,6 +537,7 @@ func TestImportMemoExportConflictPolicies(t *testing.T) {
 
 		incoming := openArchive()
 		archiveMemosByUID(incoming)["parent00001"].CreationChannel = "telegram"
+		archiveMemosByUID(incoming)["extra000001"].AnnotationOf = "referenced1"
 		report, err := ts.Service.ImportMemoExport(fixture.userCtx, fixture.user, incoming, apipb.ImportMemosRequest_REPLACE)
 		require.NoError(t, err)
 		require.Equal(t, int32(5), report.Updated, "%v", report.Failures)
@@ -490,6 +555,10 @@ func TestImportMemoExportConflictPolicies(t *testing.T) {
 		require.NoError(t, err)
 		require.Len(t, attachments, 1, "the bound attachment is kept, not duplicated")
 		require.Equal(t, "photo0001", attachments[0].UID)
+		require.Len(t, report.Warnings, 1)
+		annotation, err := ts.Service.GetMemo(fixture.userCtx, &apipb.GetMemoRequest{Name: "memos/extra000001"})
+		require.NoError(t, err)
+		require.Equal(t, fixture.parent.Name, annotation.AnnotationOf)
 	})
 
 	t.Run("duplicate creates copies", func(t *testing.T) {
@@ -601,7 +670,7 @@ func userName(user *store.User) string {
 }
 
 func TestImportMemosExportFormats(t *testing.T) {
-	for _, filename := range []string{"golden.zip", "legacy.zip"} {
+	for _, filename := range []string{"1.0/golden.zip", "1.0/legacy.zip", "1.1/golden.zip"} {
 		t.Run(filename, func(t *testing.T) {
 			ts := NewTestService(t)
 			defer ts.Cleanup()
@@ -609,7 +678,7 @@ func TestImportMemosExportFormats(t *testing.T) {
 			user, err := ts.CreateRegularUser(context.Background(), "importer")
 			require.NoError(t, err)
 			ctx := ts.CreateUserContext(context.Background(), user.ID)
-			data, err := os.ReadFile(filepath.Join("..", "..", "..", "core", "memoexport", "testdata", "1.0", filename))
+			data, err := os.ReadFile(filepath.Join("..", "..", "..", "core", "memoexport", "testdata", filename))
 			require.NoError(t, err)
 			response, err := ts.Service.ImportMemos(ctx, &apipb.ImportMemosRequest{
 				Name:        userName(user),
@@ -625,11 +694,18 @@ func TestImportMemosExportFormats(t *testing.T) {
 			memos, err := ts.Store.ListMemos(ctx, &store.FindMemo{CreatorID: &user.ID})
 			require.NoError(t, err)
 			require.Len(t, memos, 3)
-			// Both v1 fixtures contain an archived reply. It must be visible on its original parent.
+			// Every v1 fixture contains an archived reply on the same parent.
 			comments, err := ts.Service.ListMemoComments(ctx, &apipb.ListMemoCommentsRequest{Parent: "memos/Xy7LmN01"})
 			require.NoError(t, err)
 			require.Len(t, comments.Comments, 1)
 			require.Equal(t, "memos/Cm9Rt4v7", comments.Comments[0].Name)
+			note, err := ts.Service.GetMemo(ctx, &apipb.GetMemoRequest{Name: "memos/Ab3kZ9q2"})
+			require.NoError(t, err)
+			if filename == "1.1/golden.zip" {
+				require.Equal(t, "memos/Xy7LmN01", note.AnnotationOf)
+			} else {
+				require.Empty(t, note.AnnotationOf)
+			}
 		})
 	}
 }

@@ -21,14 +21,15 @@ const archiveQueryChunk = 500
 // memoExportData gathers everything one user's archive needs before any
 // entry is written, so the manifest can carry accurate counts.
 type memoExportData struct {
-	memos            []*store.Memo
-	attachmentsByID  map[int32][]*store.Attachment
-	relatedIDsByID   map[int32][]int32
-	reactionsByID    map[int32][]*store.Reaction
-	memoUIDs         map[int32]string
-	ownedMemoUIDs    map[string]struct{}
-	usernames        map[int32]string
-	attachmentsCount int
+	memos                []*store.Memo
+	attachmentsByID      map[int32][]*store.Attachment
+	relatedIDsByID       map[int32][]int32
+	annotationSourceByID map[int32]int32
+	reactionsByID        map[int32][]*store.Reaction
+	memoUIDs             map[int32]string
+	ownedMemoUIDs        map[string]struct{}
+	usernames            map[int32]string
+	attachmentsCount     int
 }
 
 // WriteMemoExport writes the user's selected memos and their attachments. With
@@ -78,13 +79,14 @@ func (s *APIService) loadMemoExportData(ctx context.Context, user *store.User, m
 		return nil, errors.Wrap(err, "failed to list memos")
 	}
 	export := &memoExportData{
-		memos:           memos,
-		attachmentsByID: make(map[int32][]*store.Attachment),
-		relatedIDsByID:  make(map[int32][]int32),
-		reactionsByID:   make(map[int32][]*store.Reaction),
-		memoUIDs:        make(map[int32]string),
-		ownedMemoUIDs:   make(map[string]struct{}, len(memos)),
-		usernames:       map[int32]string{user.ID: user.Username},
+		memos:                memos,
+		attachmentsByID:      make(map[int32][]*store.Attachment),
+		relatedIDsByID:       make(map[int32][]int32),
+		annotationSourceByID: make(map[int32]int32),
+		reactionsByID:        make(map[int32][]*store.Reaction),
+		memoUIDs:             make(map[int32]string),
+		ownedMemoUIDs:        make(map[string]struct{}, len(memos)),
+		usernames:            map[int32]string{user.ID: user.Username},
 	}
 	memoIDs := make([]int32, 0, len(memos))
 	for _, memo := range memos {
@@ -95,7 +97,6 @@ func (s *APIService) loadMemoExportData(ctx context.Context, user *store.User, m
 
 	unselectedRelatedMemoIDs := make(map[int32]struct{})
 	reactorIDs := make(map[int32]struct{})
-	relationType := store.MemoRelationReference
 	for chunk := range slices.Chunk(memoIDs, archiveQueryChunk) {
 		attachments, err := s.Store.ListAttachments(ctx, &store.FindAttachment{MemoIDList: chunk})
 		if err != nil {
@@ -111,17 +112,19 @@ func (s *APIService) loadMemoExportData(ctx context.Context, user *store.User, m
 			}
 		}
 
-		relations, err := s.Store.ListMemoRelations(ctx, &store.FindMemoRelation{MemoIDList: chunk, Type: &relationType})
+		relations, err := s.Store.ListMemoRelations(ctx, &store.FindMemoRelation{SourceMemoIDList: chunk})
 		if err != nil {
 			return nil, errors.Wrap(err, "failed to list memo relations")
 		}
 		for _, relation := range relations {
-			// MemoIDList matches either endpoint; only outgoing relations from
-			// the user's own memos belong to their records.
-			if _, own := export.memoUIDs[relation.MemoID]; !own {
+			switch relation.Type {
+			case store.MemoRelationReference:
+				export.relatedIDsByID[relation.MemoID] = append(export.relatedIDsByID[relation.MemoID], relation.RelatedMemoID)
+			case store.MemoRelationAnnotation:
+				export.annotationSourceByID[relation.MemoID] = relation.RelatedMemoID
+			default:
 				continue
 			}
-			export.relatedIDsByID[relation.MemoID] = append(export.relatedIDsByID[relation.MemoID], relation.RelatedMemoID)
 			if _, own := export.memoUIDs[relation.RelatedMemoID]; !own {
 				unselectedRelatedMemoIDs[relation.RelatedMemoID] = struct{}{}
 			}
@@ -190,6 +193,7 @@ func (s *APIService) buildMemoExportRecord(ctx context.Context, writer *memoexpo
 		Visibility:      store.Private.String(),
 		Pinned:          memo.Pinned,
 		Tags:            memo.Payload.GetTags(),
+		AnnotationOf:    export.memoUIDs[export.annotationSourceByID[memo.ID]],
 	}
 	if location := memo.Payload.GetLocation(); location != nil {
 		record.Location = &memoexport.Location{

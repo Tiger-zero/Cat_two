@@ -11,12 +11,12 @@ import { EditorProvider, useEditorContext, useEditorStore } from "@/components/M
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 
 const key = cacheService.key("users/steven", "new:home");
-let api: ReturnType<typeof useEditorContext> & { discardDraft: () => void };
+let api: ReturnType<typeof useEditorContext> & Pick<ReturnType<typeof useAutoSave>, "discardDraft" | "flushDraft">;
 
 function Probe({ enabled }: { enabled: boolean }) {
   const editor = useEditorContext();
-  const { discardDraft } = useAutoSave(key, enabled);
-  api = { ...editor, discardDraft };
+  const { discardDraft, flushDraft } = useAutoSave(key, enabled);
+  api = { ...editor, discardDraft, flushDraft };
   return null;
 }
 
@@ -46,6 +46,19 @@ describe("useAutoSave (store-subscribed)", () => {
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it("restores the latest editor snapshot when a dialog closes before its change frame and autosave timer", () => {
+    const { unmount } = mountEditor();
+    act(() => api.dispatch(api.actions.updateContent("Earlier")));
+    expect(localStorage.getItem(key)).toBeNull();
+    act(() => {
+      api.flushDraft("Earlier plus the final input");
+    });
+    unmount();
+
+    mountEditor();
+    expect(api.getState().content).toBe("Earlier plus the final input");
   });
 
   it("persists content to the draft cache when content changes", () => {

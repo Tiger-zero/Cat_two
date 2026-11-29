@@ -192,12 +192,8 @@ func TestMemoMutationRollsBackAfterReferenceInsertFailure(t *testing.T) {
 	require.NoError(t, f.store.ApplyMemoMutation(f.ctx, f.mutation()))
 }
 
-func TestMemoCreationMutationRollsBackCommentAndAttachmentBindings(t *testing.T) {
-	for _, comment := range []bool{false, true} {
-		name := "top level"
-		if comment {
-			name = "comment"
-		}
+func TestMemoCreationMutationRollsBackRelationsAndAttachmentBindings(t *testing.T) {
+	for _, name := range []string{"top level", "comment", "annotation"} {
 		t.Run(name, func(t *testing.T) {
 			f := newMemoMutationFixture(t)
 			foreign, err := f.store.CreateAttachment(f.ctx, &store.Attachment{
@@ -215,14 +211,16 @@ func TestMemoCreationMutationRollsBackCommentAndAttachmentBindings(t *testing.T)
 				ReplaceReferenceRelations: true,
 				ReferenceRelations:        []*store.MemoRelation{{RelatedMemoID: f.target.ID, Type: store.MemoRelationReference}},
 			}
-			if comment {
+			if name == "comment" {
 				mutation.CommentContextMemoID = &f.memo.ID
+			} else if name == "annotation" {
+				mutation.AnnotationTargetID = &f.memo.ID
 			}
 			require.ErrorIs(t, f.store.ApplyMemoMutation(f.ctx, mutation), store.ErrMemoMutationConflict)
 			require.Equal(t, before, f.state())
 			got, err := f.store.GetMemo(f.ctx, &store.FindMemo{UID: &created.UID})
 			require.NoError(t, err)
-			require.Nil(t, got, "failed creation must not leave a memo or orphan COMMENT relation")
+			require.Nil(t, got, "failed creation must not leave a memo or orphan relation")
 		})
 	}
 }

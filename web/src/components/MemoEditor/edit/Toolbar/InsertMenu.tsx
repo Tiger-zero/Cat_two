@@ -105,9 +105,11 @@ const InsertMenu = (props: InsertMenuProps) => {
           ))}
           {/* Focus mode expands the editor. Markdown mode changes how the text is edited. */}
           <Menu.Separator />
-          <Menu.Item onClick={onToggleFocusMode} icon={<Maximize2Icon />}>
-            {t("editor.focus-mode")}
-          </Menu.Item>
+          {onToggleFocusMode && (
+            <Menu.Item onClick={onToggleFocusMode} icon={<Maximize2Icon />}>
+              {t("editor.focus-mode")}
+            </Menu.Item>
+          )}
           <Menu.CheckboxItem checked={sourceMode.isSourceMode} onCheckedChange={sourceMode.onToggle} closeOnClick icon={<CodeXmlIcon />}>
             {t("editor.markdown-mode")}
           </Menu.CheckboxItem>

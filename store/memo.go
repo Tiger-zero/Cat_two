@@ -77,6 +77,10 @@ type Memo struct {
 	// Composed fields
 	ParentUID        *string
 	ContentSizeBytes int64
+	// ContentPreview is a bounded Markdown prefix read from the SQLite search copy.
+	ContentPreview string
+	// AnnotationCount is the number of active annotations belonging to the same author.
+	AnnotationCount int32
 }
 
 type FindMemo struct {
@@ -90,11 +94,13 @@ type FindMemo struct {
 	CreatorID *int32
 
 	// Domain specific fields
-	VisibilityList       []Visibility
-	CommentContextMemoID *int32
-	Access               *MemoAccessScope
-	ExcludeContent       bool
-	IncludeContentSize   bool
+	VisibilityList        []Visibility
+	CommentContextMemoID  *int32
+	AnnotationTargetID    *int32
+	Access                *MemoAccessScope
+	ExcludeContent        bool
+	IncludeContentSize    bool
+	IncludeContentPreview bool
 	// MaxTotalContentBytes bounds the total Markdown bytes returned. Zero leaves it unbounded.
 	MaxTotalContentBytes int
 	ExcludeComments      bool

@@ -335,6 +335,9 @@ export function useCreateMemo() {
     onSuccess: (newMemo, { parent }) => {
       queryClient.setQueryData(memoKeys.detail(newMemo.name), newMemo);
       queryClient.invalidateQueries({ queryKey: memoKeys.lists() });
+      if (newMemo.annotationOf) {
+        queryClient.invalidateQueries({ queryKey: memoKeys.detail(newMemo.annotationOf) });
+      }
       if (parent) {
         // The parent's comment list and its comment count.
         queryClient.invalidateQueries({ queryKey: memoKeys.comments(parent) });

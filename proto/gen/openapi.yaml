@@ -561,6 +561,11 @@ paths:
                      expression uses created_ts / updated_ts for the same timestamps.
                   schema:
                     type: string
+                - name: annotationOf
+                  in: query
+                  description: Optional. List only the direct annotations of this readable source note.
+                  schema:
+                    type: string
             responses:
                 "200":
                     description: OK
@@ -1101,8 +1106,7 @@ paths:
                 - MemoService
             description: |-
                 SetMemoRelations replaces the full set of mutable REFERENCE relations on a
-                 memo. COMMENT relations are immutable creation context and are rejected by
-                 this RPC. An empty list clears references without changing COMMENT.
+                 memo. COMMENT and ANNOTATION relations are immutable creation context.
                  Requires the memo creator or an instance administrator.
             operationId: MemoService_SetMemoRelations
             parameters:
@@ -3004,8 +3008,9 @@ components:
                     items:
                         $ref: '#/components/schemas/MemoRelation'
                     description: |-
-                        Optional. The relations of the memo in both directions. Only REFERENCE
-                         relations can be set; COMMENT relations are output only.
+                        Optional. References and comments in both directions and the outgoing
+                         annotation. Incoming annotations can be paged with ListMemos.annotation_of.
+                         Only REFERENCE relations can be set directly.
                 reactions:
                     readOnly: true
                     type: array
@@ -3059,6 +3064,16 @@ components:
                     description: |-
                         Output only. Opaque revision of the writable memo state. Pass it as
                          UpdateMemoRequest.expected_revision when saving changes based on this read.
+                annotationOf:
+                    type: string
+                    description: |-
+                        Optional. The source note of this annotation. Set on creation to inherit
+                         the source's tags. Returned only while the caller can read the source.
+                annotationCount:
+                    readOnly: true
+                    type: integer
+                    description: Output only. Number of current, readable annotations directly on this note.
+                    format: int32
             description: Memo is a Markdown note written by a user.
         MemoRelation:
             required:
@@ -3082,6 +3097,7 @@ components:
                         - TYPE_UNSPECIFIED
                         - REFERENCE
                         - COMMENT
+                        - ANNOTATION
                     type: string
                     description: Required. The type of the relation.
                     format: enum
@@ -3100,8 +3116,19 @@ components:
                     readOnly: true
                     type: string
                     description: |-
-                        Output only. A plain-text snippet of the memo content. Empty in
-                         ListMemos and ListMemoComments responses.
+                        Output only. A plain-text snippet of the memo content. List responses
+                         provide snippets for the original notes of displayed annotations.
+                createTime:
+                    readOnly: true
+                    type: string
+                    description: Output only. The source note's creation time in an ANNOTATION relation.
+                    format: date-time
+                tags:
+                    readOnly: true
+                    type: array
+                    items:
+                        type: string
+                    description: Output only. The source note's current tags in an ANNOTATION relation.
             description: MemoRef identifies a memo in a relation.
         MemoShare:
             type: object

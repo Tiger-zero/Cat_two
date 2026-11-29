@@ -2,7 +2,11 @@ import { cacheService } from "./services/cacheService";
 import { findFirstStagedDraftKey } from "./services/stagedDraftFiles";
 
 /** What an editing session is for, which decides where its draft and caret are kept. */
-export type MemoEditIdentity = { kind: "edit"; name: string } | { kind: "comment"; parent: string } | { kind: "new"; scope: string };
+export type MemoEditIdentity =
+  | { kind: "edit"; name: string }
+  | { kind: "comment"; parent: string }
+  | { kind: "annotation"; source: string }
+  | { kind: "new"; scope: string };
 
 /** The suffix of the draft's storage key; `cacheService.key` prefixes the user. */
 export function draftKeyFor(identity: MemoEditIdentity): string {
@@ -11,6 +15,8 @@ export function draftKeyFor(identity: MemoEditIdentity): string {
       return `edit:${identity.name}`;
     case "comment":
       return `comment:${identity.parent}`;
+    case "annotation":
+      return `annotation:${identity.source}`;
     case "new":
       return `new:${identity.scope}`;
   }

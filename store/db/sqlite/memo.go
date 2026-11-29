@@ -80,6 +80,11 @@ func validateSQLiteMemoCreate(ctx context.Context, tx dbExecutor, create *store.
 	return err
 }
 
+const topLevelMemoPredicate = `NOT EXISTS (
+	SELECT 1 FROM memo_relation AS comment_relation
+	WHERE comment_relation.memo_id = memo.id AND comment_relation.type = 'COMMENT'
+)`
+
 func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo, error) {
 	where, args := []string{"1 = 1"}, []any{}
 
@@ -154,14 +159,15 @@ func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo
 				AND comment_context.type = 'COMMENT'
 		)`), append(args, *v)
 	}
+	if id := find.AnnotationTargetID; id != nil {
+		where = append(where, `memo.id IN (SELECT memo_id FROM memo_relation WHERE related_memo_id = ? AND type = 'ANNOTATION')`)
+		args = append(args, *id)
+	}
 	if access := find.Access; access != nil {
 		where = append(where, sqliteMemoAccessPredicate(access, "`memo`", &args))
 	}
 	if find.ExcludeComments {
-		where = append(where, `NOT EXISTS (
-			SELECT 1 FROM memo_relation AS comment_relation
-			WHERE comment_relation.memo_id = memo.id AND comment_relation.type = 'COMMENT'
-		)`)
+		where = append(where, topLevelMemoPredicate)
 	}
 
 	order := "DESC"
@@ -196,10 +202,18 @@ func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo
 			JOIN memo AS parent_memo ON parent_memo.id = parent_relation.related_memo_id
 			WHERE parent_relation.memo_id = memo.id AND parent_relation.type = 'COMMENT'
 			ORDER BY parent_memo.id LIMIT 1) AS parent_uid`,
+		// Visit only this target's indexed edges before checking annotation ownership and trash.
+		`(SELECT COUNT(*) FROM memo_relation AS annotation_edge
+			CROSS JOIN memo AS annotation ON annotation.id = annotation_edge.memo_id
+			WHERE annotation_edge.related_memo_id = memo.id AND annotation_edge.type = 'ANNOTATION'
+				AND annotation.deleted_ts IS NULL AND annotation.creator_id = memo.creator_id) AS annotation_count`,
 	}
 	fields = append(fields, "`memo`.`revision`", "`memo`.`creation_request_digest`")
 	if find.IncludeContentSize {
 		fields = append(fields, "length(CAST(`memo`.`content` AS BLOB))")
+	}
+	if find.IncludeContentPreview {
+		fields = append(fields, "substr(memo.content, 1, 1024)")
 	}
 	checkContentBudget := !find.ExcludeContent && find.MaxTotalContentBytes > 0 && find.Limit == nil
 	if !find.ExcludeContent {
@@ -248,11 +262,15 @@ func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo
 			&payloadBytes,
 			&memo.DeletedTs,
 			&memo.ParentUID,
+			&memo.AnnotationCount,
 			&memo.Revision,
 			&memo.CreationRequestDigest,
 		}
 		if find.IncludeContentSize {
 			dests = append(dests, &memo.ContentSizeBytes)
+		}
+		if find.IncludeContentPreview {
+			dests = append(dests, &memo.ContentPreview)
 		}
 		if checkContentBudget {
 			dests = append(dests, &totalContentBytes)

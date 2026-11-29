@@ -11,13 +11,15 @@ import {
   LinkIcon,
   ListRestartIcon,
   MoreVerticalIcon,
+  NotebookPenIcon,
   TrashIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useTranslate } from "@/utils/i18n";
 import { createMemoNavigationState } from "../MemoView/navigation";
+import AnnotationEditorDialog from "./AnnotationEditorDialog";
 import { useMemoActionHandlers } from "./hooks";
 import type { MemoActionMenuProps } from "./types";
 
@@ -30,6 +32,8 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
 
   // Dialog state
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [annotationOpen, setAnnotationOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
 
   // Derived state
   const isComment = Boolean(memo.parent);
@@ -118,6 +122,9 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
         {/* A comment has no place of its own to pin; it lives under its parent. */}
         {!isComment && (
           <>
+            <Menu.Item onClick={() => setAnnotationOpen(true)} icon={<NotebookPenIcon />}>
+              {t("memo.annotation.annotate")}
+            </Menu.Item>
             <Menu.Separator />
             <Menu.Item onClick={handleTogglePinMemoBtnClick} icon={memo.pinned ? <BookmarkMinusIcon /> : <BookmarkPlusIcon />}>
               {memo.pinned ? t("common.unpin") : t("common.pin")}
@@ -139,11 +146,24 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
     <Menu.Root modal={false}>
       <Tooltip.Root>
         <Tooltip.Trigger
-          render={<Menu.Trigger render={<Button variant="ghost" size="sm" aria-label={t("common.more")} icon={<MoreVerticalIcon />} />} />}
+          render={
+            <Menu.Trigger
+              ref={triggerRef}
+              render={<Button variant="ghost" size="sm" aria-label={t("common.more")} icon={<MoreVerticalIcon />} />}
+            />
+          }
         />
         <Tooltip.Popup>{t("common.more")}</Tooltip.Popup>
       </Tooltip.Root>
       <Menu.Popup align="end">{renderItems()}</Menu.Popup>
+      {annotationOpen && !readonly && !isComment && (
+        <AnnotationEditorDialog
+          memo={memo}
+          hideSourcePreview={props.hideSourcePreview}
+          triggerRef={triggerRef}
+          onClose={() => setAnnotationOpen(false)}
+        />
+      )}
 
       {/* Delete confirmation dialog */}
       <ConfirmDialog

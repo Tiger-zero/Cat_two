@@ -13,10 +13,11 @@ type sqliteRelationMemoState struct {
 	id         int32
 	creatorID  int32
 	visibility store.Visibility
+	revision   int64
 }
 
 func validateSQLiteMemoRelationEndpoints(ctx context.Context, executor dbExecutor, mutation *store.MemoMutation) error {
-	if !mutation.ReplaceReferenceRelations && mutation.CommentContextMemoID == nil {
+	if !mutation.ReplaceReferenceRelations && mutation.CommentContextMemoID == nil && mutation.AnnotationTargetID == nil {
 		return nil
 	}
 
@@ -28,7 +29,8 @@ func validateSQLiteMemoRelationEndpoints(ctx context.Context, executor dbExecuto
 
 	endpointIDs := sqliteRelationAuthorizationEndpointIDs(mutation)
 	for _, endpointID := range endpointIDs {
-		state, err := getSQLiteRelationMemoState(ctx, executor, endpointID)
+		isAnnotationTarget := mutation.AnnotationTargetID != nil && endpointID == *mutation.AnnotationTargetID
+		state, err := getSQLiteRelationMemoState(ctx, executor, endpointID, isAnnotationTarget)
 		if err != nil {
 			if stderrors.Is(err, sql.ErrNoRows) {
 				return store.ErrMemoMutationConflict
@@ -45,15 +47,21 @@ func validateSQLiteMemoRelationEndpoints(ctx context.Context, executor dbExecuto
 		if err := store.ValidateMemoRelationEndpointRead(snapshot); err != nil {
 			return err
 		}
+		if expected := mutation.AnnotationTargetRevision; isAnnotationTarget && expected != nil && state.revision != *expected {
+			return store.ErrMemoRevisionConflict
+		}
 	}
 	return nil
 }
 
-func getSQLiteRelationMemoState(ctx context.Context, executor dbExecutor, memoID int32) (*sqliteRelationMemoState, error) {
+func getSQLiteRelationMemoState(ctx context.Context, executor dbExecutor, memoID int32, topLevelOnly bool) (*sqliteRelationMemoState, error) {
 	state := &sqliteRelationMemoState{}
-	if err := executor.QueryRowContext(ctx, `SELECT id, creator_id, visibility
-		FROM memo WHERE id = ? AND deleted_ts IS NULL`, memoID).Scan(
-		&state.id, &state.creatorID, &state.visibility,
+	query := `SELECT id, creator_id, visibility, revision FROM memo WHERE id = ? AND deleted_ts IS NULL`
+	if topLevelOnly {
+		query += " AND " + topLevelMemoPredicate
+	}
+	if err := executor.QueryRowContext(ctx, query, memoID).Scan(
+		&state.id, &state.creatorID, &state.visibility, &state.revision,
 	); err != nil {
 		return nil, err
 	}
@@ -66,6 +74,8 @@ func sqliteRelationAuthorizationEndpointIDs(mutation *store.MemoMutation) []int3
 		unique[mutation.MemoID] = struct{}{}
 	} else if mutation.CommentContextMemoID != nil {
 		unique[*mutation.CommentContextMemoID] = struct{}{}
+	} else if mutation.AnnotationTargetID != nil {
+		unique[*mutation.AnnotationTargetID] = struct{}{}
 	}
 	for _, relation := range mutation.ReferenceRelations {
 		if relation != nil {

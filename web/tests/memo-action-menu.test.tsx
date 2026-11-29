@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import MemoActionMenu from "@/components/MemoActionMenu";
+import type { MemoEditorDraftProps } from "@/components/MemoEditor";
 import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 
 const handlers = vi.hoisted(() => ({
@@ -19,6 +20,14 @@ const handlers = vi.hoisted(() => ({
 
 vi.mock("@/components/ConfirmDialog", () => ({
   default: () => null,
+}));
+
+vi.mock("@/components/MemoEditor", () => ({
+  MemoEditor: ({ draft, onConfirm }: MemoEditorDraftProps) => (
+    <button type="button" onClick={() => onConfirm?.("memos/new")} data-source={draft.annotationOf}>
+      Save annotation
+    </button>
+  ),
 }));
 
 vi.mock("@/components/MemoActionMenu/hooks", () => ({
@@ -38,7 +47,7 @@ const LocationProbe = () => {
   );
 };
 
-const openMenu = async (memo: Memo, props: { readonly?: boolean; parentPage?: string } = {}) => {
+const openMenu = async (memo: Memo, props: { readonly?: boolean; parentPage?: string; hideSourcePreview?: boolean } = {}) => {
   render(
     <MemoryRouter initialEntries={["/explore"]}>
       <MemoActionMenu memo={memo} {...props} />
@@ -61,9 +70,28 @@ describe("MemoActionMenu", () => {
 
   it("groups an owner's memo actions by what they do to the card and puts Delete last, with no Move entry", async () => {
     await openMenu(memoOf());
-    expect(menuItemLabels()).toEqual(["common.edit", "common.pin", "common.open", "common.copy", "common.delete"]);
+    expect(menuItemLabels()).toEqual([
+      "common.edit",
+      "memo.annotation.annotate",
+      "common.pin",
+      "common.open",
+      "common.copy",
+      "common.delete",
+    ]);
     const separators = screen.getAllByRole("separator");
     expect(separators[separators.length - 1].nextElementSibling).toBe(screen.getByRole("menuitem", { name: "common.delete" }));
+  });
+
+  it.each([false, true])("opens an independent annotation draft for this note (source hidden: %s)", async (hideSourcePreview) => {
+    const source = memoOf({ name: "memos/source", snippet: "Original thought" });
+    await openMenu(source, { hideSourcePreview });
+    fireEvent.click(screen.getByRole("menuitem", { name: "memo.annotation.annotate" }));
+    const dialog = await screen.findByRole("dialog", { name: "memo.annotation.annotate" });
+    expect(dialog).toHaveAccessibleDescription(`memo.annotation.from · ${hideSourcePreview ? source.name : source.snippet}`);
+    const save = screen.getByRole("button", { name: "Save annotation" });
+    expect(save).toHaveAttribute("data-source", source.name);
+    fireEvent.click(save);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("offers Unpin on a pinned memo", async () => {
@@ -85,7 +113,7 @@ describe("MemoActionMenu", () => {
   it("hides Open on the memo's own page", async () => {
     handlers.isInMemoDetailPage = true;
     await openMenu(memoOf());
-    expect(menuItemLabels()).toEqual(["common.edit", "common.pin", "common.copy", "common.delete"]);
+    expect(menuItemLabels()).toEqual(["common.edit", "memo.annotation.annotate", "common.pin", "common.copy", "common.delete"]);
   });
 
   it.each([
@@ -93,7 +121,7 @@ describe("MemoActionMenu", () => {
     [false, "memo.task-actions.uncheck-all", "handleUncheckAllTaskListItemsClick"],
   ] as const)("shows one task action right after Edit (open tasks: %s)", async (hasIncompleteTasks, label, handler) => {
     await openMenu(memoOf({ property: { hasTaskList: true, hasIncompleteTasks } }));
-    expect(menuItemLabels().slice(0, 3)).toEqual(["common.edit", label, "common.pin"]);
+    expect(menuItemLabels().slice(0, 3)).toEqual(["common.edit", label, "memo.annotation.annotate"]);
     fireEvent.click(screen.getByRole("menuitem", { name: label }));
     expect(handlers[handler]).toHaveBeenCalledOnce();
   });

@@ -381,6 +381,18 @@
     "disconnected": "Live updates unavailable"
   },
   "memo": {
+    "annotation": {
+      "annotate": "Annotate",
+      "placeholder": "Write your annotation…",
+      "from": "Linked from",
+      "review": "Review notes",
+      "original": "Original note",
+      "scope": "Review scope",
+      "direct": "Annotations on this note",
+      "empty": "No related notes yet",
+      "count_one": "{{count}} annotation",
+      "count_other": "{{count}} annotations"
+    },
     "reaction-emoji": "Emoji",
     "reaction-search-emoji": "Search or paste emoji…",
     "reaction-no-results": "No matches",

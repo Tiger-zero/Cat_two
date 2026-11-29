@@ -13,44 +13,51 @@ import (
 	"github.com/usememos/memos/markdown/parser"
 )
 
-// EnsureTag preserves the original Markdown and adds the tag as its own paragraph.
-func (s *service) EnsureTag(content, tag string) (string, error) {
-	paragraph := "#" + tag
-	if content == "" {
-		return paragraph, nil
+// EnsureTags adds missing exact tag paths together in a visible Markdown paragraph.
+func (s *service) EnsureTags(content string, tags ...string) (string, error) {
+	if len(tags) == 0 {
+		return content, nil
 	}
-	withTag := content + "\n\n" + paragraph
-	source := []byte(withTag)
-	root, err := s.parse(source)
+	// Parse once with the proposed tags. An open code fence or HTML block can
+	// hide the appended paragraph; in that case insert it before the open block.
+	withTags := content + "\n\n#" + strings.Join(tags, " #")
+	root, err := s.parse([]byte(withTags))
 	if err != nil {
 		return "", err
 	}
-	position := firstExactMemoTag(root, tag)
-	switch {
-	case position >= len(content):
-		return withTag, nil
-	case position >= 0:
-		return content, nil
-	}
-
-	// An open code fence or HTML block can absorb a final paragraph. Move the
-	// tag before the body, keeping any leading title as the first block.
-	if end := memoTitleEnd(root, source[:len(content)]); end > 0 {
-		return content[:end] + "\n" + paragraph + "\n\n" + content[end:], nil
-	}
-	return paragraph + "\n\n" + content, nil
-}
-
-func firstExactMemoTag(root gast.Node, path string) int {
-	position := -1
+	seen := make(map[string]bool)
+	appendedVisible := false
 	_ = gast.Walk(root, func(node gast.Node, entering bool) (gast.WalkStatus, error) {
-		if tag, ok := asMemoTagNode(node); entering && ok && string(tag.Tag) == path {
-			position = tag.Pos()
-			return gast.WalkStop, nil
+		if tag, ok := asMemoTagNode(node); entering && ok {
+			if tag.Pos() >= len(content) {
+				appendedVisible = true
+			} else {
+				seen[string(tag.Tag)] = true
+			}
 		}
 		return gast.WalkContinue, nil
 	})
-	return position
+	var missing []string
+	for _, path := range tags {
+		if !seen[path] {
+			missing = append(missing, "#"+path)
+			seen[path] = true
+		}
+	}
+	if len(missing) == 0 {
+		return content, nil
+	}
+	paragraph := strings.Join(missing, " ")
+	if content == "" {
+		return paragraph, nil
+	}
+	if appendedVisible {
+		return content + "\n\n" + paragraph, nil
+	}
+	if end := memoTitleEnd(root, []byte(content)); end > 0 {
+		return content[:end] + "\n" + paragraph + "\n\n" + content[end:], nil
+	}
+	return paragraph + "\n\n" + content, nil
 }
 
 func memoTitleEnd(root gast.Node, source []byte) int {

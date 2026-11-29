@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -115,7 +116,7 @@ type memoImporter struct {
 	// UID, loaded once before any write.
 	existing map[string]*store.Memo
 	// resolved maps archive memo UIDs to the instance memos they became,
-	// including skipped ones so comments and references can point at them.
+	// including skipped ones so annotations, comments and references can point at them.
 	resolved map[string]*store.Memo
 	// written lists the records that were created or updated, whose
 	// relations are applied once every record exists.
@@ -205,15 +206,20 @@ func (i *memoImporter) createMemo(record *memoexport.Memo, targetUID string, con
 		return err
 	}
 	var parentID *int32
-	if record.Parent != "" {
-		parent, err := i.resolveMemo(record.Parent)
+	var annotationTarget *store.Memo
+	if uid := cmp.Or(record.Parent, record.AnnotationOf); uid != "" {
+		target, err := i.resolveMemo(uid)
 		if err != nil {
 			return err
 		}
-		if parent == nil {
-			i.warn(record.UID, fmt.Sprintf("parent memo %s was not found; imported as a top-level memo", record.Parent))
+		if target == nil || (record.AnnotationOf != "" && target.ParentUID != nil) {
+			i.warn(record.UID, fmt.Sprintf("imported as a top-level memo because source memo %s is unavailable", uid))
+		} else if record.AnnotationOf != "" {
+			// Import preserves the archived Markdown, so only the source's identity matters.
+			annotationTarget = &store.Memo{ID: target.ID}
 		} else {
-			parentID = &parent.ID
+			parentID = &target.ID
+			memo.ParentUID = &target.UID
 		}
 	}
 	attachments, err := i.prepareImportedMemoContent(record, memo, nil)
@@ -221,7 +227,7 @@ func (i *memoImporter) createMemo(record *memoexport.Memo, targetUID string, con
 		return err
 	}
 	err = i.bindAttachments(memo, memo.Content, nil, attachments, func(prepared *preparedMemoAttachments, required []int32) error {
-		if err := i.service.createMemoWithMutation(i.ctx, i.user, memo, parentID, prepared, required, nil); err != nil {
+		if err := i.service.createMemoWithMutation(i.ctx, i.user, memo, parentID, annotationTarget, prepared, required, nil); err != nil {
 			return mapMemoCreateError(err, targetUID, "failed to create memo")
 		}
 		return nil
@@ -244,6 +250,20 @@ func (i *memoImporter) replaceMemo(record *memoexport.Memo, existing *store.Memo
 	next.Payload.CreationChannel = existing.Payload.GetCreationChannel()
 	if record.Parent != "" && (existing.ParentUID == nil || *existing.ParentUID != record.Parent) {
 		i.warn(record.UID, "comment threading of an existing memo cannot be changed; the parent from the archive was ignored")
+	}
+	if record.AnnotationOf != "" {
+		source, err := i.resolveMemo(record.AnnotationOf)
+		if err != nil {
+			return err
+		}
+		relationType := store.MemoRelationAnnotation
+		relations, err := i.service.Store.ListMemoRelations(i.ctx, &store.FindMemoRelation{MemoID: &existing.ID, Type: &relationType})
+		if err != nil {
+			return errors.Wrap(err, "failed to read annotation source")
+		}
+		if source == nil || len(relations) == 0 || relations[0].RelatedMemoID != source.ID {
+			i.warn(record.UID, "an existing memo keeps its original annotation source")
+		}
 	}
 	current, err := i.service.Store.ListAttachments(i.ctx, &store.FindAttachment{MemoID: &existing.ID})
 	if err != nil {

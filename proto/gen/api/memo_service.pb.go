@@ -91,6 +91,8 @@ const (
 	MemoRelation_REFERENCE MemoRelation_Type = 1
 	// The source memo is a comment on the target memo. Output only.
 	MemoRelation_COMMENT MemoRelation_Type = 2
+	// The source is an independent annotation of the target. Output only.
+	MemoRelation_ANNOTATION MemoRelation_Type = 3
 )
 
 // Enum value maps for MemoRelation_Type.
@@ -99,11 +101,13 @@ var (
 		0: "TYPE_UNSPECIFIED",
 		1: "REFERENCE",
 		2: "COMMENT",
+		3: "ANNOTATION",
 	}
 	MemoRelation_Type_value = map[string]int32{
 		"TYPE_UNSPECIFIED": 0,
 		"REFERENCE":        1,
 		"COMMENT":          2,
+		"ANNOTATION":       3,
 	}
 )
 
@@ -157,8 +161,9 @@ type Memo struct {
 	Pinned bool `protobuf:"varint,8,opt,name=pinned,proto3" json:"pinned,omitempty"`
 	// Optional. The attachments of the memo. Setting it replaces the full set.
 	Attachments []*Attachment `protobuf:"bytes,9,rep,name=attachments,proto3" json:"attachments,omitempty"`
-	// Optional. The relations of the memo in both directions. Only REFERENCE
-	// relations can be set; COMMENT relations are output only.
+	// Optional. References and comments in both directions and the outgoing
+	// annotation. Incoming annotations can be paged with ListMemos.annotation_of.
+	// Only REFERENCE relations can be set directly.
 	Relations []*MemoRelation `protobuf:"bytes,10,rep,name=relations,proto3" json:"relations,omitempty"`
 	// Output only. The reactions to the memo.
 	Reactions []*Reaction `protobuf:"bytes,11,rep,name=reactions,proto3" json:"reactions,omitempty"`
@@ -185,9 +190,14 @@ type Memo struct {
 	CreationChannel string `protobuf:"bytes,18,opt,name=creation_channel,json=creationChannel,proto3" json:"creation_channel,omitempty"`
 	// Output only. Opaque revision of the writable memo state. Pass it as
 	// UpdateMemoRequest.expected_revision when saving changes based on this read.
-	Revision      string `protobuf:"bytes,19,opt,name=revision,proto3" json:"revision,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Revision string `protobuf:"bytes,19,opt,name=revision,proto3" json:"revision,omitempty"`
+	// Optional. The source note of this annotation. Set on creation to inherit
+	// the source's tags. Returned only while the caller can read the source.
+	AnnotationOf string `protobuf:"bytes,20,opt,name=annotation_of,json=annotationOf,proto3" json:"annotation_of,omitempty"`
+	// Output only. Number of current, readable annotations directly on this note.
+	AnnotationCount int32 `protobuf:"varint,21,opt,name=annotation_count,json=annotationCount,proto3" json:"annotation_count,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *Memo) Reset() {
@@ -339,6 +349,20 @@ func (x *Memo) GetRevision() string {
 	return ""
 }
 
+func (x *Memo) GetAnnotationOf() string {
+	if x != nil {
+		return x.AnnotationOf
+	}
+	return ""
+}
+
+func (x *Memo) GetAnnotationCount() int32 {
+	if x != nil {
+		return x.AnnotationCount
+	}
+	return 0
+}
+
 // Request message for MemoService.ListMemos.
 type ListMemosRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -376,7 +400,9 @@ type ListMemosRequest struct {
 	// Example: "pinned desc, create_time desc" or "update_time asc".
 	// Note: order_by uses create_time / update_time, while the filter
 	// expression uses created_ts / updated_ts for the same timestamps.
-	OrderBy       string `protobuf:"bytes,4,opt,name=order_by,json=orderBy,proto3" json:"order_by,omitempty"`
+	OrderBy string `protobuf:"bytes,4,opt,name=order_by,json=orderBy,proto3" json:"order_by,omitempty"`
+	// Optional. List only the direct annotations of this readable source note.
+	AnnotationOf  string `protobuf:"bytes,7,opt,name=annotation_of,json=annotationOf,proto3" json:"annotation_of,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -435,6 +461,13 @@ func (x *ListMemosRequest) GetFilter() string {
 func (x *ListMemosRequest) GetOrderBy() string {
 	if x != nil {
 		return x.OrderBy
+	}
+	return ""
+}
+
+func (x *ListMemosRequest) GetAnnotationOf() string {
+	if x != nil {
+		return x.AnnotationOf
 	}
 	return ""
 }
@@ -2342,9 +2375,13 @@ type MemoRelation_MemoRef struct {
 	// Required. The resource name of the memo.
 	// Format: memos/{memo}
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Output only. A plain-text snippet of the memo content. Empty in
-	// ListMemos and ListMemoComments responses.
-	Snippet       string `protobuf:"bytes,2,opt,name=snippet,proto3" json:"snippet,omitempty"`
+	// Output only. A plain-text snippet of the memo content. List responses
+	// provide snippets for the original notes of displayed annotations.
+	Snippet string `protobuf:"bytes,2,opt,name=snippet,proto3" json:"snippet,omitempty"`
+	// Output only. The source note's creation time in an ANNOTATION relation.
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// Output only. The source note's current tags in an ANNOTATION relation.
+	Tags          []string `protobuf:"bytes,4,rep,name=tags,proto3" json:"tags,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2393,11 +2430,25 @@ func (x *MemoRelation_MemoRef) GetSnippet() string {
 	return ""
 }
 
+func (x *MemoRelation_MemoRef) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+func (x *MemoRelation_MemoRef) GetTags() []string {
+	if x != nil {
+		return x.Tags
+	}
+	return nil
+}
+
 var File_api_memo_service_proto protoreflect.FileDescriptor
 
 const file_api_memo_service_proto_rawDesc = "" +
 	"\n" +
-	"\x16api/memo_service.proto\x12\tmemos.api\x1a\x1capi/attachment_service.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf1\b\n" +
+	"\x16api/memo_service.proto\x12\tmemos.api\x1a\x1capi/attachment_service.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe1\t\n" +
 	"\x04Memo\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x120\n" +
 	"\acreator\x18\x02 \x01(\tB\x16\xe0A\x03\xfaA\x10\n" +
@@ -2422,7 +2473,10 @@ const file_api_memo_service_proto_rawDesc = "" +
 	"\vupdate_time\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x01R\n" +
 	"updateTime\x121\n" +
 	"\x10creation_channel\x18\x12 \x01(\tB\x06\xe0A\x01\xe0A\x05R\x0fcreationChannel\x12\x1f\n" +
-	"\brevision\x18\x13 \x01(\tB\x03\xe0A\x03R\brevision\x1a\xd6\x01\n" +
+	"\brevision\x18\x13 \x01(\tB\x03\xe0A\x03R\brevision\x12>\n" +
+	"\rannotation_of\x18\x14 \x01(\tB\x19\xe0A\x01\xe0A\x05\xfaA\x10\n" +
+	"\x0ememos.api/MemoR\fannotationOf\x12.\n" +
+	"\x10annotation_count\x18\x15 \x01(\x05B\x03\xe0A\x03R\x0fannotationCount\x1a\xd6\x01\n" +
 	"\bProperty\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12\x19\n" +
 	"\bhas_link\x18\x02 \x01(\bR\ahasLink\x12\x19\n" +
@@ -2432,13 +2486,15 @@ const file_api_memo_service_proto_rawDesc = "" +
 	"\x10has_inline_image\x18\x06 \x01(\bR\x0ehasInlineImage:.\xeaA+\n" +
 	"\x0ememos.api/Memo\x12\fmemos/{memo}*\x05memos2\x04memoB\v\n" +
 	"\t_locationB\t\n" +
-	"\a_parentJ\x04\b\x03\x10\x04J\x04\b\a\x10\bR\x05spaceR\x05state\"\xb6\x01\n" +
+	"\a_parentJ\x04\b\x03\x10\x04J\x04\b\a\x10\bR\x05spaceR\x05state\"\xf3\x01\n" +
 	"\x10ListMemosRequest\x12 \n" +
 	"\tpage_size\x18\x01 \x01(\x05B\x03\xe0A\x01R\bpageSize\x12\"\n" +
 	"\n" +
 	"page_token\x18\x02 \x01(\tB\x03\xe0A\x01R\tpageToken\x12\x1b\n" +
 	"\x06filter\x18\x03 \x01(\tB\x03\xe0A\x01R\x06filter\x12\x1e\n" +
-	"\border_by\x18\x04 \x01(\tB\x03\xe0A\x01R\aorderByJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\fshow_deletedR\x05state\"b\n" +
+	"\border_by\x18\x04 \x01(\tB\x03\xe0A\x01R\aorderBy\x12;\n" +
+	"\rannotation_of\x18\a \x01(\tB\x16\xe0A\x01\xfaA\x10\n" +
+	"\x0ememos.api/MemoR\fannotationOfJ\x04\b\x05\x10\x06J\x04\b\x06\x10\aR\fshow_deletedR\x05state\"b\n" +
 	"\x11ListMemosResponse\x12%\n" +
 	"\x05memos\x18\x01 \x03(\v2\x0f.memos.api.MemoR\x05memos\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"<\n" +
@@ -2476,19 +2532,24 @@ const file_api_memo_service_proto_rawDesc = "" +
 	"\x19SetMemoAttachmentsRequest\x12*\n" +
 	"\x04name\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
 	"\x0ememos.api/MemoR\x04name\x12<\n" +
-	"\vattachments\x18\x02 \x03(\v2\x15.memos.api.AttachmentB\x03\xe0A\x02R\vattachments\"\xd8\x02\n" +
+	"\vattachments\x18\x02 \x03(\v2\x15.memos.api.AttachmentB\x03\xe0A\x02R\vattachments\"\xc4\x03\n" +
 	"\fMemoRelation\x128\n" +
 	"\x04memo\x18\x01 \x01(\v2\x1f.memos.api.MemoRelation.MemoRefB\x03\xe0A\x02R\x04memo\x12G\n" +
 	"\frelated_memo\x18\x02 \x01(\v2\x1f.memos.api.MemoRelation.MemoRefB\x03\xe0A\x02R\vrelatedMemo\x125\n" +
-	"\x04type\x18\x03 \x01(\x0e2\x1c.memos.api.MemoRelation.TypeB\x03\xe0A\x02R\x04type\x1aT\n" +
+	"\x04type\x18\x03 \x01(\x0e2\x1c.memos.api.MemoRelation.TypeB\x03\xe0A\x02R\x04type\x1a\xaf\x01\n" +
 	"\aMemoRef\x12*\n" +
 	"\x04name\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
 	"\x0ememos.api/MemoR\x04name\x12\x1d\n" +
-	"\asnippet\x18\x02 \x01(\tB\x03\xe0A\x03R\asnippet\"8\n" +
+	"\asnippet\x18\x02 \x01(\tB\x03\xe0A\x03R\asnippet\x12@\n" +
+	"\vcreate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x03\xe0A\x03R\n" +
+	"createTime\x12\x17\n" +
+	"\x04tags\x18\x04 \x03(\tB\x03\xe0A\x03R\x04tags\"H\n" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tREFERENCE\x10\x01\x12\v\n" +
-	"\aCOMMENT\x10\x02\"\x90\x01\n" +
+	"\aCOMMENT\x10\x02\x12\x0e\n" +
+	"\n" +
+	"ANNOTATION\x10\x03\"\x90\x01\n" +
 	"\x18ListMemoRelationsRequest\x12.\n" +
 	"\x06parent\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
 	"\x0ememos.api/MemoR\x06parent\x12 \n" +
@@ -2706,51 +2767,52 @@ var file_api_memo_service_proto_depIdxs = []int32{
 	25, // 26: memos.api.ListMemoSharesResponse.memo_shares:type_name -> memos.api.MemoShare
 	25, // 27: memos.api.CreateMemoShareRequest.memo_share:type_name -> memos.api.MemoShare
 	31, // 28: memos.api.BatchGetLinkMetadataResponse.link_metadata:type_name -> memos.api.LinkMetadata
-	3,  // 29: memos.api.MemoService.ListMemos:input_type -> memos.api.ListMemosRequest
-	5,  // 30: memos.api.MemoService.GetMemo:input_type -> memos.api.GetMemoRequest
-	6,  // 31: memos.api.MemoService.CreateMemo:input_type -> memos.api.CreateMemoRequest
-	7,  // 32: memos.api.MemoService.UpdateMemo:input_type -> memos.api.UpdateMemoRequest
-	8,  // 33: memos.api.MemoService.DeleteMemo:input_type -> memos.api.DeleteMemoRequest
-	10, // 34: memos.api.MemoService.ListMemoAttachments:input_type -> memos.api.ListMemoAttachmentsRequest
-	12, // 35: memos.api.MemoService.SetMemoAttachments:input_type -> memos.api.SetMemoAttachmentsRequest
-	14, // 36: memos.api.MemoService.ListMemoRelations:input_type -> memos.api.ListMemoRelationsRequest
-	16, // 37: memos.api.MemoService.SetMemoRelations:input_type -> memos.api.SetMemoRelationsRequest
-	17, // 38: memos.api.MemoService.ListMemoComments:input_type -> memos.api.ListMemoCommentsRequest
-	19, // 39: memos.api.MemoService.CreateMemoComment:input_type -> memos.api.CreateMemoCommentRequest
-	21, // 40: memos.api.MemoService.ListMemoReactions:input_type -> memos.api.ListMemoReactionsRequest
-	23, // 41: memos.api.MemoService.DeleteMemoReaction:input_type -> memos.api.DeleteMemoReactionRequest
-	24, // 42: memos.api.MemoService.UpsertMemoReaction:input_type -> memos.api.UpsertMemoReactionRequest
-	26, // 43: memos.api.MemoService.ListMemoShares:input_type -> memos.api.ListMemoSharesRequest
-	28, // 44: memos.api.MemoService.CreateMemoShare:input_type -> memos.api.CreateMemoShareRequest
-	29, // 45: memos.api.MemoService.DeleteMemoShare:input_type -> memos.api.DeleteMemoShareRequest
-	30, // 46: memos.api.MemoService.GetSharedMemo:input_type -> memos.api.GetSharedMemoRequest
-	32, // 47: memos.api.MemoService.GetLinkMetadata:input_type -> memos.api.GetLinkMetadataRequest
-	33, // 48: memos.api.MemoService.BatchGetLinkMetadata:input_type -> memos.api.BatchGetLinkMetadataRequest
-	4,  // 49: memos.api.MemoService.ListMemos:output_type -> memos.api.ListMemosResponse
-	2,  // 50: memos.api.MemoService.GetMemo:output_type -> memos.api.Memo
-	2,  // 51: memos.api.MemoService.CreateMemo:output_type -> memos.api.Memo
-	2,  // 52: memos.api.MemoService.UpdateMemo:output_type -> memos.api.Memo
-	40, // 53: memos.api.MemoService.DeleteMemo:output_type -> google.protobuf.Empty
-	11, // 54: memos.api.MemoService.ListMemoAttachments:output_type -> memos.api.ListMemoAttachmentsResponse
-	40, // 55: memos.api.MemoService.SetMemoAttachments:output_type -> google.protobuf.Empty
-	15, // 56: memos.api.MemoService.ListMemoRelations:output_type -> memos.api.ListMemoRelationsResponse
-	40, // 57: memos.api.MemoService.SetMemoRelations:output_type -> google.protobuf.Empty
-	18, // 58: memos.api.MemoService.ListMemoComments:output_type -> memos.api.ListMemoCommentsResponse
-	2,  // 59: memos.api.MemoService.CreateMemoComment:output_type -> memos.api.Memo
-	22, // 60: memos.api.MemoService.ListMemoReactions:output_type -> memos.api.ListMemoReactionsResponse
-	40, // 61: memos.api.MemoService.DeleteMemoReaction:output_type -> google.protobuf.Empty
-	20, // 62: memos.api.MemoService.UpsertMemoReaction:output_type -> memos.api.Reaction
-	27, // 63: memos.api.MemoService.ListMemoShares:output_type -> memos.api.ListMemoSharesResponse
-	25, // 64: memos.api.MemoService.CreateMemoShare:output_type -> memos.api.MemoShare
-	40, // 65: memos.api.MemoService.DeleteMemoShare:output_type -> google.protobuf.Empty
-	2,  // 66: memos.api.MemoService.GetSharedMemo:output_type -> memos.api.Memo
-	31, // 67: memos.api.MemoService.GetLinkMetadata:output_type -> memos.api.LinkMetadata
-	34, // 68: memos.api.MemoService.BatchGetLinkMetadata:output_type -> memos.api.BatchGetLinkMetadataResponse
-	49, // [49:69] is the sub-list for method output_type
-	29, // [29:49] is the sub-list for method input_type
-	29, // [29:29] is the sub-list for extension type_name
-	29, // [29:29] is the sub-list for extension extendee
-	0,  // [0:29] is the sub-list for field type_name
+	38, // 29: memos.api.MemoRelation.MemoRef.create_time:type_name -> google.protobuf.Timestamp
+	3,  // 30: memos.api.MemoService.ListMemos:input_type -> memos.api.ListMemosRequest
+	5,  // 31: memos.api.MemoService.GetMemo:input_type -> memos.api.GetMemoRequest
+	6,  // 32: memos.api.MemoService.CreateMemo:input_type -> memos.api.CreateMemoRequest
+	7,  // 33: memos.api.MemoService.UpdateMemo:input_type -> memos.api.UpdateMemoRequest
+	8,  // 34: memos.api.MemoService.DeleteMemo:input_type -> memos.api.DeleteMemoRequest
+	10, // 35: memos.api.MemoService.ListMemoAttachments:input_type -> memos.api.ListMemoAttachmentsRequest
+	12, // 36: memos.api.MemoService.SetMemoAttachments:input_type -> memos.api.SetMemoAttachmentsRequest
+	14, // 37: memos.api.MemoService.ListMemoRelations:input_type -> memos.api.ListMemoRelationsRequest
+	16, // 38: memos.api.MemoService.SetMemoRelations:input_type -> memos.api.SetMemoRelationsRequest
+	17, // 39: memos.api.MemoService.ListMemoComments:input_type -> memos.api.ListMemoCommentsRequest
+	19, // 40: memos.api.MemoService.CreateMemoComment:input_type -> memos.api.CreateMemoCommentRequest
+	21, // 41: memos.api.MemoService.ListMemoReactions:input_type -> memos.api.ListMemoReactionsRequest
+	23, // 42: memos.api.MemoService.DeleteMemoReaction:input_type -> memos.api.DeleteMemoReactionRequest
+	24, // 43: memos.api.MemoService.UpsertMemoReaction:input_type -> memos.api.UpsertMemoReactionRequest
+	26, // 44: memos.api.MemoService.ListMemoShares:input_type -> memos.api.ListMemoSharesRequest
+	28, // 45: memos.api.MemoService.CreateMemoShare:input_type -> memos.api.CreateMemoShareRequest
+	29, // 46: memos.api.MemoService.DeleteMemoShare:input_type -> memos.api.DeleteMemoShareRequest
+	30, // 47: memos.api.MemoService.GetSharedMemo:input_type -> memos.api.GetSharedMemoRequest
+	32, // 48: memos.api.MemoService.GetLinkMetadata:input_type -> memos.api.GetLinkMetadataRequest
+	33, // 49: memos.api.MemoService.BatchGetLinkMetadata:input_type -> memos.api.BatchGetLinkMetadataRequest
+	4,  // 50: memos.api.MemoService.ListMemos:output_type -> memos.api.ListMemosResponse
+	2,  // 51: memos.api.MemoService.GetMemo:output_type -> memos.api.Memo
+	2,  // 52: memos.api.MemoService.CreateMemo:output_type -> memos.api.Memo
+	2,  // 53: memos.api.MemoService.UpdateMemo:output_type -> memos.api.Memo
+	40, // 54: memos.api.MemoService.DeleteMemo:output_type -> google.protobuf.Empty
+	11, // 55: memos.api.MemoService.ListMemoAttachments:output_type -> memos.api.ListMemoAttachmentsResponse
+	40, // 56: memos.api.MemoService.SetMemoAttachments:output_type -> google.protobuf.Empty
+	15, // 57: memos.api.MemoService.ListMemoRelations:output_type -> memos.api.ListMemoRelationsResponse
+	40, // 58: memos.api.MemoService.SetMemoRelations:output_type -> google.protobuf.Empty
+	18, // 59: memos.api.MemoService.ListMemoComments:output_type -> memos.api.ListMemoCommentsResponse
+	2,  // 60: memos.api.MemoService.CreateMemoComment:output_type -> memos.api.Memo
+	22, // 61: memos.api.MemoService.ListMemoReactions:output_type -> memos.api.ListMemoReactionsResponse
+	40, // 62: memos.api.MemoService.DeleteMemoReaction:output_type -> google.protobuf.Empty
+	20, // 63: memos.api.MemoService.UpsertMemoReaction:output_type -> memos.api.Reaction
+	27, // 64: memos.api.MemoService.ListMemoShares:output_type -> memos.api.ListMemoSharesResponse
+	25, // 65: memos.api.MemoService.CreateMemoShare:output_type -> memos.api.MemoShare
+	40, // 66: memos.api.MemoService.DeleteMemoShare:output_type -> google.protobuf.Empty
+	2,  // 67: memos.api.MemoService.GetSharedMemo:output_type -> memos.api.Memo
+	31, // 68: memos.api.MemoService.GetLinkMetadata:output_type -> memos.api.LinkMetadata
+	34, // 69: memos.api.MemoService.BatchGetLinkMetadata:output_type -> memos.api.BatchGetLinkMetadataResponse
+	50, // [50:70] is the sub-list for method output_type
+	30, // [30:50] is the sub-list for method input_type
+	30, // [30:30] is the sub-list for extension type_name
+	30, // [30:30] is the sub-list for extension extendee
+	0,  // [0:30] is the sub-list for field type_name
 }
 
 func init() { file_api_memo_service_proto_init() }

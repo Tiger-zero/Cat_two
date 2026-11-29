@@ -90,7 +90,7 @@ func (s *APIService) prepareMemoRelations(ctx context.Context, memo *store.Memo,
 		prepared = append(prepared, &store.MemoRelation{
 			MemoID:        memo.ID,
 			RelatedMemoID: relatedMemo.ID,
-			Type:          convertMemoRelationTypeToStore(relation.Type),
+			Type:          store.MemoRelationReference,
 		})
 	}
 	return prepared, nil
@@ -111,13 +111,9 @@ func (s *APIService) ListMemoRelations(ctx context.Context, request *apipb.ListM
 	if err := s.checkMemoReadAccess(ctx, memo); err != nil {
 		return nil, err
 	}
-	relationMap, err := s.batchConvertMemoRelations(ctx, []*store.Memo{memo}, true)
+	accessScope, _, err := s.resolveMemoAccessScope(ctx)
 	if err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to list memo relations: %v", err)
-	}
-	relationList := relationMap[memo.ID]
-	if relationList == nil {
-		relationList = []*apipb.MemoRelation{}
+		return nil, err
 	}
 	limit := normalizePageSize(request.PageSize)
 	offset := 0
@@ -129,22 +125,25 @@ func (s *APIService) ListMemoRelations(ctx context.Context, request *apipb.ListM
 		limit = normalizePageSize(token.Limit)
 		offset = max(int(token.Offset), 0)
 	}
-	end := min(offset+limit, len(relationList))
-	if offset > len(relationList) {
-		offset = len(relationList)
+	relations, err := s.Store.ListMemoRelations(ctx, &store.FindMemoRelation{
+		MemoIDList: []int32{memo.ID}, Access: accessScope, Limit: new(limit + 1), Offset: &offset,
+	})
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to list memo relations: %v", err)
 	}
-	nextPageToken := ""
-	if end < len(relationList) {
-		nextPageToken, err = getPageToken(limit, end)
+	response := &apipb.ListMemoRelationsResponse{}
+	if len(relations) > limit {
+		relations = relations[:limit]
+		response.NextPageToken, err = getPageToken(limit, offset+limit)
 		if err != nil {
-			return nil, status.Errorf(codes.Internal, "failed to create page token")
+			return nil, status.Error(codes.Internal, "failed to create page token")
 		}
 	}
-
-	response := &apipb.ListMemoRelationsResponse{
-		Relations:     relationList[offset:end],
-		NextPageToken: nextPageToken,
+	byMemo, err := s.projectMemoRelations(ctx, []*store.Memo{memo}, relations, accessScope, explicitMemoRelations)
+	if err != nil {
+		return nil, status.Errorf(codes.Internal, "failed to read related memos: %v", err)
 	}
+	response.Relations = byMemo[memo.ID]
 	return response, nil
 }
 
@@ -154,16 +153,9 @@ func convertMemoRelationTypeFromStore(relationType store.MemoRelationType) apipb
 		return apipb.MemoRelation_REFERENCE
 	case store.MemoRelationComment:
 		return apipb.MemoRelation_COMMENT
+	case store.MemoRelationAnnotation:
+		return apipb.MemoRelation_ANNOTATION
 	default:
 		return apipb.MemoRelation_TYPE_UNSPECIFIED
-	}
-}
-
-func convertMemoRelationTypeToStore(relationType apipb.MemoRelation_Type) store.MemoRelationType {
-	switch relationType {
-	case apipb.MemoRelation_COMMENT:
-		return store.MemoRelationComment
-	default:
-		return store.MemoRelationReference
 	}
 }

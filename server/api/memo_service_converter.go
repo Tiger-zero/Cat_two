@@ -48,6 +48,7 @@ func (s *APIService) convertMemoFromStoreWithCreators(ctx context.Context, memo 
 	}
 	memoMessage := &apipb.Memo{
 		CreationChannel: channel,
+		AnnotationCount: memo.AnnotationCount,
 		Name:            name,
 		Creator:         BuildUserName(creator.Username),
 		CreateTime:      timestamppb.New(time.Unix(memo.CreatedTs, 0)),
@@ -88,6 +89,12 @@ func (s *APIService) convertMemoFromStoreWithCreators(ctx context.Context, memo 
 
 	if relations != nil {
 		memoMessage.Relations = relations
+		for _, rel := range relations {
+			if rel.Type == apipb.MemoRelation_ANNOTATION && rel.GetMemo().GetName() == name {
+				memoMessage.AnnotationOf = rel.GetRelatedMemo().GetName()
+				break
+			}
+		}
 	} else {
 		memoMessage.Relations = []*apipb.MemoRelation{}
 	}
@@ -192,9 +199,17 @@ func convertReactionFromStoreWithCreators(reaction *store.Reaction, creatorsByID
 	}, nil
 }
 
+type memoRelationView int
+
+const (
+	memoListRelations memoRelationView = iota
+	memoDetailRelations
+	explicitMemoRelations
+)
+
 // batchConvertMemoRelations batch-loads relations for a list of memos and returns
 // a map from memo ID to its converted relations. This avoids N+1 queries when listing memos.
-func (s *APIService) batchConvertMemoRelations(ctx context.Context, memos []*store.Memo, includeSnippets bool) (map[int32][]*apipb.MemoRelation, error) {
+func (s *APIService) batchConvertMemoRelations(ctx context.Context, memos []*store.Memo, view memoRelationView) (map[int32][]*apipb.MemoRelation, error) {
 	if len(memos) == 0 {
 		return map[int32][]*apipb.MemoRelation{}, nil
 	}
@@ -205,10 +220,8 @@ func (s *APIService) batchConvertMemoRelations(ctx context.Context, memos []*sto
 	}
 
 	memoIDs := make([]int32, len(memos))
-	memoIDSet := make(map[int32]bool, len(memos))
 	for i, m := range memos {
 		memoIDs[i] = m.ID
-		memoIDSet[m.ID] = true
 	}
 
 	outgoingRelations, err := s.Store.ListMemoRelations(ctx, &store.FindMemoRelation{
@@ -218,84 +231,100 @@ func (s *APIService) batchConvertMemoRelations(ctx context.Context, memos []*sto
 		return nil, errors.Wrap(err, "failed to batch list outgoing memo relations")
 	}
 	incomingRelations, err := s.Store.ListMemoRelations(ctx, &store.FindMemoRelation{
-		RelatedMemoIDList: memoIDs,
+		RelatedMemoIDList: memoIDs, ExcludeAnnotations: true,
 	})
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to batch list incoming memo relations")
 	}
-	allRelations := mergeMemoRelations(outgoingRelations, incomingRelations)
+	relations := mergeMemoRelations(outgoingRelations, incomingRelations)
+	return s.projectMemoRelations(ctx, memos, relations, accessScope, view)
+}
 
-	// Collect all memo IDs referenced in relations that we need to resolve.
-	neededIDs := make(map[int32]bool)
-	for _, r := range allRelations {
-		neededIDs[r.MemoID] = true
-		neededIDs[r.RelatedMemoID] = true
-	}
-
-	// Build ID→UID map from the memos we already have.
-	memoIDToUID := make(map[int32]string, len(memos))
-	memoIDToSnippet := make(map[int32]string, len(memos))
+func (s *APIService) projectMemoRelations(ctx context.Context, memos []*store.Memo, relations []*store.MemoRelation, accessScope *store.MemoAccessScope, view memoRelationView) (map[int32][]*apipb.MemoRelation, error) {
+	memoIDSet := make(map[int32]bool, len(memos))
 	for _, m := range memos {
-		memoIDToUID[m.ID] = m.UID
-		if includeSnippets {
-			snippet, err := s.getMemoContentSnippet(m.Content)
-			if err != nil {
-				return nil, errors.Wrap(err, "failed to get memo content snippet")
-			}
-			memoIDToSnippet[m.ID] = snippet
-		}
-		delete(neededIDs, m.ID)
+		memoIDSet[m.ID] = true
 	}
 
-	// Batch fetch any additional memos referenced by relations that we don't already have.
-	if len(neededIDs) > 0 {
-		extraIDs := make([]int32, 0, len(neededIDs))
-		for id := range neededIDs {
-			extraIDs = append(extraIDs, id)
+	// List pages only need the original notes' snippets for annotation cards.
+	// Load other off-page endpoints as metadata, without opening their Markdown files.
+	needed := make(map[int32]bool)
+	for _, r := range relations {
+		needed[r.MemoID] = needed[r.MemoID] || view != memoListRelations
+		needed[r.RelatedMemoID] = needed[r.RelatedMemoID] || view != memoListRelations || r.Type == store.MemoRelationAnnotation
+	}
+	byID := make(map[int32]*store.Memo, len(needed))
+	for _, m := range memos {
+		byID[m.ID] = m
+	}
+	var metadataIDs, contentIDs []int32
+	for id, snippet := range needed {
+		if byID[id] != nil {
+			continue
 		}
-		extraFind := &store.FindMemo{IDList: extraIDs, ExcludeContent: !includeSnippets, Access: accessScope}
-		extraMemos, err := s.Store.ListMemos(ctx, extraFind)
+		if snippet {
+			contentIDs = append(contentIDs, id)
+		} else {
+			metadataIDs = append(metadataIDs, id)
+		}
+	}
+	for _, find := range []store.FindMemo{
+		{IDList: metadataIDs, Access: accessScope, ExcludeContent: true},
+		{IDList: contentIDs, Access: accessScope, ExcludeContent: view == memoListRelations, IncludeContentPreview: view == memoListRelations},
+	} {
+		if len(find.IDList) == 0 {
+			continue
+		}
+		related, err := s.Store.ListMemos(ctx, &find)
 		if err != nil {
 			return nil, errors.Wrap(err, "failed to batch fetch related memos")
 		}
-		for _, m := range extraMemos {
-			memoIDToUID[m.ID] = m.UID
-			if includeSnippets {
-				snippet, err := s.getMemoContentSnippet(m.Content)
-				if err != nil {
-					return nil, errors.Wrap(err, "failed to get related memo content snippet")
-				}
-				memoIDToSnippet[m.ID] = snippet
+		for _, m := range related {
+			byID[m.ID] = m
+		}
+	}
+	snippets := make(map[int32]string)
+	for id, snippet := range needed {
+		if m := byID[id]; m != nil && snippet {
+			content := m.Content
+			if view == memoListRelations && !memoIDSet[id] {
+				content = m.ContentPreview
 			}
+			text, err := s.getMemoContentSnippet(content)
+			if err != nil {
+				return nil, errors.Wrap(err, "failed to get related memo content snippet")
+			}
+			snippets[id] = text
 		}
 	}
 
 	// Build the result map: memo ID → its relations (both directions).
 	result := make(map[int32][]*apipb.MemoRelation, len(memos))
-	for _, r := range allRelations {
-		memoUID, ok1 := memoIDToUID[r.MemoID]
-		relatedUID, ok2 := memoIDToUID[r.RelatedMemoID]
-		if !ok1 || !ok2 {
+	for _, r := range relations {
+		from, to := byID[r.MemoID], byID[r.RelatedMemoID]
+		if from == nil || to == nil {
 			continue
 		}
-
 		relation := &apipb.MemoRelation{
-			Memo: &apipb.MemoRelation_MemoRef{
-				Name:    fmt.Sprintf("%s%s", MemoNamePrefix, memoUID),
-				Snippet: memoIDToSnippet[r.MemoID],
-			},
-			RelatedMemo: &apipb.MemoRelation_MemoRef{
-				Name:    fmt.Sprintf("%s%s", MemoNamePrefix, relatedUID),
-				Snippet: memoIDToSnippet[r.RelatedMemoID],
-			},
-			Type: convertMemoRelationTypeFromStore(r.Type),
+			Memo:        &apipb.MemoRelation_MemoRef{Name: buildMemoName(from.UID)},
+			RelatedMemo: &apipb.MemoRelation_MemoRef{Name: buildMemoName(to.UID)},
+			Type:        convertMemoRelationTypeFromStore(r.Type),
+		}
+		if view != memoListRelations {
+			relation.Memo.Snippet = snippets[from.ID]
+			relation.RelatedMemo.Snippet = snippets[to.ID]
+		}
+		if r.Type == store.MemoRelationAnnotation {
+			relation.RelatedMemo.Snippet = snippets[to.ID]
+			relation.RelatedMemo.CreateTime = timestamppb.New(time.Unix(to.CreatedTs, 0))
+			relation.RelatedMemo.Tags = to.Payload.GetTags()
 		}
 
 		// Add to the memo that owns this relation (both directions).
 		if memoIDSet[r.MemoID] {
 			result[r.MemoID] = append(result[r.MemoID], relation)
 		}
-		if memoIDSet[r.RelatedMemoID] {
+		if memoIDSet[r.RelatedMemoID] && (r.Type != store.MemoRelationAnnotation || view == explicitMemoRelations) {
 			result[r.RelatedMemoID] = append(result[r.RelatedMemoID], relation)
 		}
 	}
@@ -305,7 +334,7 @@ func (s *APIService) batchConvertMemoRelations(ctx context.Context, memos []*sto
 
 // loadMemoRelations loads relations for a single memo and converts them to API format.
 func (s *APIService) loadMemoRelations(ctx context.Context, memo *store.Memo) ([]*apipb.MemoRelation, error) {
-	relationMap, err := s.batchConvertMemoRelations(ctx, []*store.Memo{memo}, true)
+	relationMap, err := s.batchConvertMemoRelations(ctx, []*store.Memo{memo}, memoDetailRelations)
 	if err != nil {
 		return nil, err
 	}

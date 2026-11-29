@@ -161,7 +161,7 @@ func (s *APIService) ListMemoComments(ctx context.Context, request *apipb.ListMe
 	}
 
 	// RELATIONS (batch load to avoid N+1)
-	relationMap, err := s.batchConvertMemoRelations(ctx, memos, false)
+	relationMap, err := s.batchConvertMemoRelations(ctx, memos, memoListRelations)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to batch load memo relations")
 	}

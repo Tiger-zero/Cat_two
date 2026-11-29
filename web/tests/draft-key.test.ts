@@ -9,6 +9,8 @@ describe("draft keys", () => {
   it("follow what is edited", () => {
     expect(draftKeyFor({ kind: "edit", name: "memos/a" })).toBe("edit:memos/a");
     expect(draftKeyFor({ kind: "comment", parent: "memos/a" })).toBe("comment:memos/a");
+    expect(draftKeyFor({ kind: "annotation", source: "memos/a" })).toBe("annotation:memos/a");
+    expect(draftKeyFor({ kind: "annotation", source: "memos/b" })).toBe("annotation:memos/b");
     expect(draftKeyFor({ kind: "new", scope: "home" })).toBe("new:home");
     expect(draftKeyFor({ kind: "new", scope: "calendar:2026-10-18" })).toBe("new:calendar:2026-10-18");
   });

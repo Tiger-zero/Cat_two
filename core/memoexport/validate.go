@@ -105,6 +105,14 @@ func validateMemo(memo *Memo) ([]Warning, error) {
 			return nil, fail("parent must not be the memo itself")
 		}
 	}
+	if memo.AnnotationOf != "" {
+		if err := ValidateUID(memo.AnnotationOf); err != nil {
+			return nil, fail("annotationOf: %v", err)
+		}
+		if memo.AnnotationOf == memo.UID || memo.Parent != "" {
+			return nil, fail("an annotation must be a top-level memo with a distinct source")
+		}
+	}
 	if memo.Location != nil {
 		if memo.Location.Latitude < -90 || memo.Location.Latitude > 90 || memo.Location.Longitude < -180 || memo.Location.Longitude > 180 {
 			return nil, fail("location is out of range")

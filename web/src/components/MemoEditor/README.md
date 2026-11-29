@@ -10,6 +10,7 @@ Both modes show the memo through the same binding of [`@usememos/editor`](https:
 <MemoEditor name="memos/abc" />                                     // view; the owner can tick tasks
 <MemoEditor mode="edit" name="memos/abc" onConfirm onCancel />      // edit in place
 <MemoEditor draft={{ parent: "memos/abc" }} onConfirm onCancel />   // new comment
+<MemoEditor draft={{ annotationOf: "memos/abc" }} onConfirm onCancel /> // independent note linked to its source
 <MemoEditor draft={{ scope: "home" }} />                            // new memo
 ```
 
@@ -106,6 +107,8 @@ Focus mode uses a sheet narrower than the page (`max-w-3xl`). Its header, text a
 The session's code is a chunk of its own. The authenticated Home route loads `preloadMemoEditing()` alongside the page using the small loader in `edit/loadEditSession.ts`. The comment section calls it while the pointer is on its button. Until the session loads, a new draft shows the empty composer's frame, placeholder line and toolbar height.
 
 ### Personal notes
+
+The annotation dialog keys its draft by account and source note. On dismissal it flushes the current editor Markdown before unmounting. Saving sends `annotationOf` as part of the same idempotent creation request as the content and attachments.
 
 New notes are private. Browser drafts saved with an older record format can be recovered against the same note even after the server removes the retired Space field from its response.
 

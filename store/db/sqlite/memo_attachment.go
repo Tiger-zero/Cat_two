@@ -51,10 +51,8 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 				relation.MemoID = create.ID
 			}
 		}
-		if mutation.CommentContextMemoID != nil {
-			if err := insertSQLiteMemoCommentRelation(ctx, conn, create.ID, *mutation.CommentContextMemoID); err != nil {
-				return err
-			}
+		if err := insertMemoCreationRelation(ctx, conn, mutation); err != nil {
+			return err
 		}
 	}
 	policy := mutation.WritePolicy()
@@ -166,15 +164,17 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 	return nil
 }
 
-func insertSQLiteMemoCommentRelation(ctx context.Context, executor memoUpdateExecer, memoID, contextMemoID int32) error {
-	if memoID <= 0 || contextMemoID <= 0 || memoID == contextMemoID {
-		return errors.New("invalid COMMENT relation")
+func insertMemoCreationRelation(ctx context.Context, executor memoUpdateExecer, mutation *store.MemoMutation) error {
+	target, relationType := mutation.AnnotationTargetID, store.MemoRelationAnnotation
+	if mutation.CommentContextMemoID != nil {
+		target, relationType = mutation.CommentContextMemoID, store.MemoRelationComment
 	}
-	if _, err := executor.ExecContext(ctx, `INSERT INTO memo_relation (memo_id, related_memo_id, type) VALUES (?, ?, ?)`,
-		memoID, contextMemoID, store.MemoRelationComment); err != nil {
-		return errors.Wrap(err, "failed to insert COMMENT relation")
+	if target == nil {
+		return nil
 	}
-	return nil
+	_, err := executor.ExecContext(ctx, `INSERT INTO memo_relation (memo_id, related_memo_id, type) VALUES (?, ?, ?)`,
+		mutation.MemoID, *target, relationType)
+	return errors.Wrapf(err, "failed to insert %s relation", relationType)
 }
 
 func replaceMemoReferenceRelations(ctx context.Context, executor memoUpdateExecer, memoID int32, relations []*store.MemoRelation) error {

@@ -202,7 +202,15 @@ export const useAutoSave = (
   }, [store, key, enabled, onStorageError, initialDraftRaw, reviewDraftRevision, preserveDraft, readDraft]);
 
   const discardDraft = useCallback(() => onDiscard.current?.(), []);
-  const flushDraft = useCallback(() => onFlush.current?.() ?? false, []);
+  const flushDraft = useCallback(
+    (currentMarkdown?: string) => {
+      if (currentMarkdown !== undefined && currentMarkdown !== store.getState().content) {
+        store.dispatch(store.actions.updateContent(currentMarkdown));
+      }
+      return onFlush.current?.() ?? false;
+    },
+    [store],
+  );
   const getCreateAttempt = useCallback(() => attemptRef.current, []);
   const recordCreateAttempt = useCallback((attempt: MemoCreateAttempt) => onRecordAttempt.current?.(attempt) ?? false, []);
 

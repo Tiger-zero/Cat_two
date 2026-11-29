@@ -270,6 +270,22 @@ describe("useCreateMemo", () => {
     expect(api.createMemo).toHaveBeenCalledWith({ memo: expect.objectContaining({ content: "hi", creationChannel: "web" }) });
     expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey?.[1])).not.toContain("comments");
   });
+
+  it("refreshes filtered feeds and the source detail after an annotation is saved", async () => {
+    const { client, wrapper } = setup();
+    const annotation = create(MemoSchema, { annotationOf: "memos/source", content: "My thought" });
+    const saved = create(MemoSchema, { ...annotation, name: "memos/new", tags: ["source-tag"] });
+    api.createMemo.mockResolvedValue(saved);
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const { result } = renderHook(() => useCreateMemo(), { wrapper });
+    await act(async () => {
+      await result.current.mutateAsync({ memo: annotation });
+    });
+    expect(client.getQueryData(memoKeys.detail(saved.name))).toEqual(saved);
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: memoKeys.lists() });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: memoKeys.detail(annotation.annotationOf) });
+    expect(api.createMemoComment).not.toHaveBeenCalled();
+  });
 });
 
 describe("useUpdateMemo", () => {

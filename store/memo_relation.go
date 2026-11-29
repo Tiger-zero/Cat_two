@@ -12,6 +12,8 @@ const (
 	MemoRelationReference MemoRelationType = "REFERENCE"
 	// MemoRelationComment is the type for a comment memo relation.
 	MemoRelationComment MemoRelationType = "COMMENT"
+	// MemoRelationAnnotation links an independent annotation to its original memo.
+	MemoRelationAnnotation MemoRelationType = "ANNOTATION"
 )
 
 type MemoRelation struct {
@@ -50,14 +52,18 @@ type FindMemoRelation struct {
 	RelatedMemoID *int32
 	Type          *MemoRelationType
 	MemoFilter    *string
+	// Access requires both endpoints to be readable before pagination.
+	Access *MemoAccessScope
 	// MemoIDList matches relations where memo_id OR related_memo_id is in the list.
 	MemoIDList []int32
 	// SourceMemoIDList matches relations where memo_id is in the list.
 	SourceMemoIDList []int32
 	// RelatedMemoIDList matches relations where related_memo_id is in the list.
 	RelatedMemoIDList []int32
-	Limit             *int
-	Offset            *int
+	// ExcludeAnnotations skips annotation edges when a reader pages them separately.
+	ExcludeAnnotations bool
+	Limit              *int
+	Offset             *int
 }
 
 type DeleteMemoRelation struct {
@@ -67,7 +73,7 @@ type DeleteMemoRelation struct {
 }
 
 // ValidateMemoRelationDelete ensures the generic deletion path can only
-// mutate reference relations. COMMENT relations are immutable context and are
+// mutate reference relations. Annotation and comment relations are immutable and are
 // removed only as part of the lifecycle of an incident memo.
 func ValidateMemoRelationDelete(delete *DeleteMemoRelation) error {
 	if delete == nil {

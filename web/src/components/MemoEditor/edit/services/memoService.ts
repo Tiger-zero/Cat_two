@@ -106,6 +106,7 @@ export const memoService = {
     options: {
       memoName?: string;
       parentMemoName?: string;
+      annotationOf?: string;
       /** Runs as each local file finishes uploading, before the memo is saved. */
       onFileUploaded?: (localFile: LocalFile, attachment: Attachment) => void;
     },
@@ -168,6 +169,7 @@ export const memoService = {
     }
     const memoData = create(MemoSchema, {
       content: state.content,
+      annotationOf: options.annotationOf,
       visibility: Visibility.PRIVATE,
       attachments: toAttachmentReferences(allAttachments),
       relations: state.metadata.relations,

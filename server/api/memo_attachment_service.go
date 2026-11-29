@@ -154,6 +154,7 @@ func (s *APIService) createMemoWithMutation(
 	user *store.User,
 	create *store.Memo,
 	commentContextMemoID *int32,
+	annotationTarget *store.Memo,
 	prepared *preparedMemoAttachments,
 	requiredAttachmentIDs []int32,
 	referenceRelations []*store.MemoRelation,
@@ -172,7 +173,7 @@ func (s *APIService) createMemoWithMutation(
 			Type:          relation.Type,
 		})
 	}
-	return s.Store.ApplyMemoMutation(ctx, &store.MemoMutation{
+	mutation := &store.MemoMutation{
 		MemoCreate:                create,
 		CommentContextMemoID:      commentContextMemoID,
 		PreservePinned:            create.Pinned,
@@ -182,7 +183,14 @@ func (s *APIService) createMemoWithMutation(
 		RequiredAttachmentIDs:     requiredAttachmentIDs,
 		ReplaceReferenceRelations: len(relations) > 0,
 		ReferenceRelations:        relations,
-	})
+	}
+	if annotationTarget != nil {
+		mutation.AnnotationTargetID = &annotationTarget.ID
+		if annotationTarget.Revision > 0 {
+			mutation.AnnotationTargetRevision = &annotationTarget.Revision
+		}
+	}
+	return s.Store.ApplyMemoMutation(ctx, mutation)
 }
 
 func (s *APIService) applyMemoMutation(

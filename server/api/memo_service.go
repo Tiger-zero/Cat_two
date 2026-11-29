@@ -91,6 +91,13 @@ func (s *APIService) listMemoPage(ctx context.Context, request *apipb.ListMemosR
 		return nil, status.Errorf(codes.Unauthenticated, "user not authenticated")
 	}
 	memoFind.Access = accessScope
+	if request.AnnotationOf != "" {
+		target, err := s.getAnnotationTarget(ctx, currentUser.ID, request.AnnotationOf)
+		if err != nil {
+			return nil, err
+		}
+		memoFind.AnnotationTargetID = &target.ID
+	}
 
 	// Parse order_by field (replaces the old sort and direction fields)
 	if request.OrderBy != "" {
@@ -186,7 +193,7 @@ func (s *APIService) listMemoPage(ctx context.Context, request *apipb.ListMemosR
 	}
 
 	// RELATIONS (batch load to avoid N+1)
-	relationMap, err := s.batchConvertMemoRelations(ctx, memos, false)
+	relationMap, err := s.batchConvertMemoRelations(ctx, memos, memoListRelations)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to batch load memo relations")
 	}

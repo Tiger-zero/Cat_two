@@ -345,6 +345,18 @@
     "recording-failed": "无法开始录音。"
   },
   "memo": {
+    "annotation": {
+      "annotate": "批注",
+      "placeholder": "写下你的批注…",
+      "from": "关联自",
+      "review": "回看笔记",
+      "original": "原笔记",
+      "scope": "回看范围",
+      "direct": "此笔记的批注",
+      "empty": "暂无相关记录",
+      "count_one": "{{count}} 条批注",
+      "count_other": "{{count}} 条批注"
+    },
     "reaction-emoji": "表情",
     "reaction-search-emoji": "搜索或粘贴表情…",
     "reaction-no-results": "没有匹配项",

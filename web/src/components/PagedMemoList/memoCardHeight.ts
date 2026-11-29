@@ -1,4 +1,5 @@
 import { CLAMP_PREVIEW_HEIGHT_PX, CLAMP_TRIGGER_HEIGHT_PX } from "@/components/ClampedSection";
+import { getAnnotationSource } from "@/components/MemoMetadata/Relation/relationHelpers";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { MemoRelation_Type } from "@/types/proto/api/memo_service_pb";
@@ -109,9 +110,11 @@ export const estimateMemoCardHeight = (memo: Memo, { columnWidth }: EstimateMemo
   const reactionHeight = (memo.reactions ?? []).length > 0 ? CARD_SECTION_GAP + REACTION_ROW_HEIGHT : 0;
 
   const footerHeight = memo.createTime ? CARD_FOOTER_GAP + CARD_TIMESTAMP_HEIGHT : 0;
+  const annotationHeight =
+    (getAnnotationSource(memo) ? 2 * CARD_ACTION_HEIGHT : 0) + (memo.annotationCount > 0 ? CARD_TIMESTAMP_HEIGHT : 0);
   return (
     CARD_VERTICAL_PADDING +
-    Math.max(CARD_ACTION_HEIGHT, compactBodyHeight + reactionHeight) +
+    Math.max(CARD_ACTION_HEIGHT, compactBodyHeight + reactionHeight + annotationHeight) +
     estimateCommentPreviewHeight(memo) +
     footerHeight
   );

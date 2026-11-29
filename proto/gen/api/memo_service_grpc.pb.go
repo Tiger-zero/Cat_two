@@ -78,8 +78,7 @@ type MemoServiceClient interface {
 	// Requires read access to the memo.
 	ListMemoRelations(ctx context.Context, in *ListMemoRelationsRequest, opts ...grpc.CallOption) (*ListMemoRelationsResponse, error)
 	// SetMemoRelations replaces the full set of mutable REFERENCE relations on a
-	// memo. COMMENT relations are immutable creation context and are rejected by
-	// this RPC. An empty list clears references without changing COMMENT.
+	// memo. COMMENT and ANNOTATION relations are immutable creation context.
 	// Requires the memo creator or an instance administrator.
 	SetMemoRelations(ctx context.Context, in *SetMemoRelationsRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// ListMemoComments lists the active comments on a memo that the caller can
@@ -361,8 +360,7 @@ type MemoServiceServer interface {
 	// Requires read access to the memo.
 	ListMemoRelations(context.Context, *ListMemoRelationsRequest) (*ListMemoRelationsResponse, error)
 	// SetMemoRelations replaces the full set of mutable REFERENCE relations on a
-	// memo. COMMENT relations are immutable creation context and are rejected by
-	// this RPC. An empty list clears references without changing COMMENT.
+	// memo. COMMENT and ANNOTATION relations are immutable creation context.
 	// Requires the memo creator or an instance administrator.
 	SetMemoRelations(context.Context, *SetMemoRelationsRequest) (*emptypb.Empty, error)
 	// ListMemoComments lists the active comments on a memo that the caller can

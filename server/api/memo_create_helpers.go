@@ -90,13 +90,16 @@ func (s *APIService) saveNewMemo(ctx context.Context, user *store.User, input *a
 	}
 	var parentID *int32
 	if parent != nil {
+		if input.GetAnnotationOf() != "" {
+			return nil, nil, status.Error(codes.InvalidArgument, "a comment cannot be an annotation")
+		}
 		parentID = &parent.ID
 	}
 	addConnectionTag := parent == nil && ctx.Value(mcpMemoCreationContextKey{}) != nil
 	prepared, err := s.prepareMemoCreate(ctx, user, input, uid, addConnectionTag)
 	if err == nil {
 		prepared.memo.CreationRequestDigest = digest
-		err = s.createMemoWithMutation(ctx, user, prepared.memo, parentID, prepared.attachments, prepared.requiredAttachmentIDs, prepared.referenceRelations)
+		err = s.createMemoWithMutation(ctx, user, prepared.memo, parentID, prepared.annotationTarget, prepared.attachments, prepared.requiredAttachmentIDs, prepared.referenceRelations)
 		if err == nil {
 			s.SSEHub.publishMemoChanged()
 			return prepared.memo, nil, nil
@@ -113,6 +116,7 @@ func (s *APIService) saveNewMemo(ctx context.Context, user *store.User, input *a
 
 type preparedMemoCreate struct {
 	memo                  *store.Memo
+	annotationTarget      *store.Memo
 	attachments           *preparedMemoAttachments
 	requiredAttachmentIDs []int32
 	referenceRelations    []*store.MemoRelation
@@ -144,11 +148,24 @@ func (s *APIService) prepareMemoCreate(ctx context.Context, user *store.User, in
 	if input.UpdateTime != nil && input.UpdateTime.IsValid() {
 		memo.UpdatedTs = input.UpdateTime.AsTime().Unix()
 	}
-	if addConnectionTag {
-		memo.Content, err = s.MarkdownService.EnsureTag(memo.Content, mcpConnectionTag)
-		if err != nil {
-			return nil, status.Error(codes.Internal, "failed to add memo connection tag")
+	var annotationTarget *store.Memo
+	var tags []string
+	if input.AnnotationOf != "" {
+		if input.AnnotationOf == buildMemoName(uid) {
+			return nil, status.Error(codes.InvalidArgument, "a memo cannot annotate itself")
 		}
+		annotationTarget, err = s.getAnnotationTarget(ctx, user.ID, input.AnnotationOf)
+		if err != nil {
+			return nil, err
+		}
+		tags = memopayload.LeafTagPaths(annotationTarget.Payload.GetTags())
+	}
+	if addConnectionTag {
+		tags = append(tags, mcpConnectionTag)
+	}
+	memo.Content, err = s.MarkdownService.EnsureTags(memo.Content, tags...)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "failed to add memo tags")
 	}
 
 	if err := memopayload.RebuildMemoPayload(ctx, memo, s.MarkdownService); err != nil {
@@ -170,8 +187,26 @@ func (s *APIService) prepareMemoCreate(ctx context.Context, user *store.User, in
 	}
 	return &preparedMemoCreate{
 		memo:                  memo,
+		annotationTarget:      annotationTarget,
 		attachments:           attachments,
 		requiredAttachmentIDs: requiredAttachmentIDs,
 		referenceRelations:    relations,
 	}, nil
+}
+
+func (s *APIService) getAnnotationTarget(ctx context.Context, ownerID int32, name string) (*store.Memo, error) {
+	uid, err := ExtractMemoUIDFromName(name)
+	if err != nil {
+		return nil, status.Error(codes.InvalidArgument, "invalid annotation source name")
+	}
+	target, err := s.Store.GetMemo(ctx, &store.FindMemo{
+		UID: &uid, CreatorID: &ownerID, ExcludeComments: true, ExcludeContent: true,
+	})
+	if err != nil {
+		return nil, status.Error(codes.Internal, "failed to read annotation source")
+	}
+	if target == nil {
+		return nil, status.Error(codes.NotFound, "annotation source not found")
+	}
+	return target, nil
 }

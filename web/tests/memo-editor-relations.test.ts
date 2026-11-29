@@ -60,6 +60,17 @@ describe("memo editor relation updates", () => {
     clients.updateMemo.mockImplementation(async ({ memo }: { memo: Memo }) => memo);
   });
 
+  it("submits the annotation body and its original note atomically as one new memo", async () => {
+    const state = { ...createInitialState(), content: "An independent thought" };
+    await memoService.save(state, { annotationOf: "memos/source" }, ops);
+
+    expect(clients.createMemo).toHaveBeenCalledExactlyOnceWith({
+      memo: expect.objectContaining({ content: state.content, annotationOf: "memos/source", visibility: Visibility.PRIVATE }),
+    });
+    expect(clients.createMemoComment).not.toHaveBeenCalled();
+    expect(clients.updateMemo).not.toHaveBeenCalled();
+  });
+
   it("creates a private top-level memo", async () => {
     const state = createInitialState();
     state.content = "Roadmap";

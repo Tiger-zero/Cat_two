@@ -1,10 +1,13 @@
 import { APP_TIME_ZONE, inAppTimeZone } from "@/lib/time-zone";
-import type { MemoRelation } from "@/types/proto/api/memo_service_pb";
+import type { Memo, MemoRelation } from "@/types/proto/api/memo_service_pb";
 import { MemoRelation_Type } from "@/types/proto/api/memo_service_pb";
 
 export type RelationDirection = "referencing" | "referenced";
 
 export const isReferenceRelation = (relation: MemoRelation): boolean => relation.type === MemoRelation_Type.REFERENCE;
+
+export const getAnnotationSource = (memo: Memo) =>
+  memo.relations?.find((relation) => relation.type === MemoRelation_Type.ANNOTATION && relation.memo?.name === memo.name)?.relatedMemo;
 
 export const getEditorReferenceRelations = (relations: MemoRelation[], memoName?: string): MemoRelation[] => {
   return relations.filter(

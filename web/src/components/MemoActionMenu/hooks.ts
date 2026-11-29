@@ -121,11 +121,25 @@ export const useMemoActionHandlers = ({ memo, parentPage, onEdit, setDeleteDialo
       queryClient.invalidateQueries({ queryKey: memoKeys.comments(memo.parent) });
       queryClient.invalidateQueries({ queryKey: memoKeys.detail(memo.parent) });
     }
+    if (memo.annotationOf) {
+      queryClient.invalidateQueries({ queryKey: memoKeys.detail(memo.annotationOf) });
+    }
     if (isInMemoDetailPage) {
       navigateTo(parentPage || ROUTES.HOME);
     }
     memoUpdatedCallback();
-  }, [memo.name, memo.parent, t, isInMemoDetailPage, parentPage, navigateTo, memoUpdatedCallback, deleteMemo, queryClient]);
+  }, [
+    memo.name,
+    memo.parent,
+    memo.annotationOf,
+    t,
+    isInMemoDetailPage,
+    parentPage,
+    navigateTo,
+    memoUpdatedCallback,
+    deleteMemo,
+    queryClient,
+  ]);
 
   return {
     isInMemoDetailPage,

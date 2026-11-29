@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -130,7 +131,7 @@ func TestMemoBodiesWriteThroughMutationAndReadVerifiedFiles(t *testing.T) {
 	require.ErrorContains(t, st.UpdateMemo(ctx, &store.UpdateMemo{ID: memo.ID, Content: &failedContent}), "memo body digest does not match")
 	assertMemoBodyFile(t, st, memo.ID, "直接更新\n")
 
-	next := "包含检索词的 Markdown\n"
+	next := "包含检索词的 Markdown\n" + strings.Repeat("正文", 600)
 	m := &store.MemoMutation{
 		MemoID: memo.ID, MemoCreatorID: owner.ID, ExpectedMemoContent: memo.Content,
 		MemoUpdate: &store.UpdateMemo{ID: memo.ID, Content: &next},
@@ -159,6 +160,11 @@ func TestMemoBodiesWriteThroughMutationAndReadVerifiedFiles(t *testing.T) {
 	metadata, err := st.GetMemo(ctx, &store.FindMemo{ID: &memo.ID, ExcludeContent: true})
 	require.NoError(t, err)
 	require.Empty(t, metadata.Content)
+	require.Empty(t, metadata.ContentPreview)
+	preview, err := st.GetMemo(ctx, &store.FindMemo{ID: &memo.ID, ExcludeContent: true, IncludeContentPreview: true})
+	require.NoError(t, err, "previews read only the bounded search copy")
+	require.Empty(t, preview.Content)
+	require.Equal(t, string([]rune(next)[:1024]), preview.ContentPreview)
 
 	var issues, repaired []int32
 	report := func(id int32, err error, fixed bool) {

@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { lazyWithReload } from "@/utils/lazy";
 import { canManageMemo } from "@/utils/user";
 import { MemoBody, MemoCommentListView, MemoHeader, MemoTimestamp } from "./components";
+import { MemoAnnotationLinks } from "./components/MemoAnnotationLinks";
 import MemoPinnedMark from "./components/MemoPinnedMark";
 import { MEMO_CARD_BASE_CLASSES } from "./constants";
 import { useImagePreview } from "./hooks";
@@ -193,7 +194,9 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
       <div className={cn("w-full", !isEditing && "grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-1")}>
         <MemoHeader showCreator={showCreator} />
         <div className="col-start-1 min-w-0">
-          <MemoBody compact={compact} showCreator={showCreator} />
+          <MemoAnnotationLinks>
+            <MemoBody compact={compact} showCreator={showCreator} />
+          </MemoAnnotationLinks>
         </div>
       </div>
       {commentAmount > 0 && <MemoCommentListView commentAmount={commentAmount} />}

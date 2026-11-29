@@ -34,6 +34,10 @@ type MemoMutation struct {
 	// one immutable COMMENT relation from the new memo to the named context memo.
 	MemoCreate           *Memo
 	CommentContextMemoID *int32
+	// AnnotationTargetID links a newly created top-level memo to the original it annotates.
+	AnnotationTargetID *int32
+	// AnnotationTargetRevision checks the original version used to inherit its tags.
+	AnnotationTargetRevision *int64
 	// PreservePinned allows ZIP import to restore pinned memos
 	// in the transaction that writes the body and binds attachments.
 	PreservePinned            bool
@@ -116,6 +120,12 @@ func (s *Store) ApplyMemoMutation(ctx context.Context, mutation *MemoMutation) e
 	}
 	if mutation.PreservePinned && mutation.MemoCreate == nil {
 		return errors.New("restoring a pin requires memo creation")
+	}
+	if id := mutation.AnnotationTargetID; id != nil && (mutation.MemoCreate == nil || *id <= 0 || mutation.CommentContextMemoID != nil) {
+		return errors.New("an annotation requires a new top-level memo and a valid target")
+	}
+	if mutation.AnnotationTargetRevision != nil && mutation.AnnotationTargetID == nil {
+		return errors.New("an annotation target revision requires a target")
 	}
 	if mutation.MemoCreate != nil {
 		if mutation.MemoUpdate != nil || mutation.ExpectedRevision != nil || mutation.Policy != nil || len(mutation.RemovedAttachmentIDs) != 0 {
