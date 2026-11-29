@@ -208,6 +208,7 @@ func TestInvalidConfigurationErrorsHideInput(t *testing.T) {
 		_, err := r.SaveNetwork(ctx, NetworkUpdate{Enabled: true, ProxyURL: invalid})
 		require.ErrorIs(t, err, ErrInvalidConfiguration)
 		require.NotContains(t, err.Error(), "proxy-secret")
+		require.Empty(t, NetworkConfiguration{ProxyURL: invalid}.ProxyAddress())
 	}
 	require.Equal(t, Configuration{}, FromEnvironment(func(string) string { return "" }))
 	partial := FromEnvironment(func(key string) string {

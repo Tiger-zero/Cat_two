@@ -157,8 +157,9 @@ describe("Notification and network settings", () => {
     }
   });
 
-  it("can set a proxy, keeps its URL masked, and can disable it without replacing it", async () => {
-    const enabled = { enabled: true, hasProxyUrl: true, source: "settings" };
+  it("shows the entered proxy and displays its endpoint after saving", async () => {
+    const proxyAddress = "socks5h://proxy.example.test:1080";
+    const enabled = { enabled: true, hasProxyUrl: true, proxyAddress, source: "settings" };
     authenticatedFetch
       .mockResolvedValueOnce(Response.json({ enabled: false, hasProxyUrl: false, source: "" }))
       .mockResolvedValueOnce(Response.json(enabled))
@@ -166,9 +167,9 @@ describe("Notification and network settings", () => {
     renderSettings(<NetworkSection />);
 
     const control = await screen.findByRole("switch", { name: "Use a proxy for Telegram" });
-    const proxy = screen.getByLabelText("Proxy URL");
+    const proxy = screen.getByRole("textbox", { name: "Proxy URL" });
     const save = screen.getByRole("button", { name: "Save" });
-    expect(proxy).toHaveAttribute("type", "password");
+    expect(proxy).toHaveAttribute("type", "text");
     expect(screen.getByText("Using the container environment")).toBeVisible();
     fireEvent.click(control);
     fireEvent.click(save);
@@ -177,16 +178,32 @@ describe("Notification and network settings", () => {
 
     const proxyUrl = "socks5h://proxy-user:proxy-password@proxy.example.test:1080";
     fireEvent.change(proxy, { target: { value: proxyUrl } });
+    expect(proxy).toHaveValue(proxyUrl);
     fireEvent.click(save);
     expect(authenticatedFetch.mock.lastCall?.[0]).toBe("/internal/networkSettings");
     expect(lastRequestBody()).toEqual({ enabled: true, proxyUrl });
     expect(await screen.findByText("Connecting through the saved proxy")).toBeVisible();
-    expect(proxy).toHaveValue("");
-    expect(proxy).toHaveAttribute("placeholder", "Already saved. Leave blank to keep it.");
+    expect(proxy).toHaveValue(proxyAddress);
 
     fireEvent.click(control);
     fireEvent.click(save);
     expect(lastRequestBody()).toEqual({ enabled: false });
     expect(await screen.findByText("Connecting directly")).toBeVisible();
+    expect(proxy).toHaveValue(proxyAddress);
+  });
+
+  it("restores the saved endpoint when reopened and preserves credentials on an unchanged save", async () => {
+    const proxyAddress = "http://192.168.1.10:7890";
+    const settings = { enabled: true, hasProxyUrl: true, proxyAddress, source: "settings" };
+    authenticatedFetch.mockImplementation(async () => Response.json(settings));
+    renderSettings(<NetworkSection />);
+
+    const proxy = await screen.findByRole("textbox", { name: "Proxy URL" });
+    expect(proxy).toHaveValue(proxyAddress);
+    fireEvent.change(proxy, { target: { value: "http://192.168.1.11:7890" } });
+    fireEvent.change(proxy, { target: { value: proxyAddress } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(lastRequestBody()).toEqual({ enabled: true });
+    await waitFor(() => expect(proxy).not.toHaveAttribute("readonly"));
   });
 });

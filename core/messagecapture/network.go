@@ -18,6 +18,19 @@ type NetworkConfiguration struct {
 	Source   Source
 }
 
+// ProxyAddress returns the saved endpoint for display, omitting proxy credentials.
+func (c NetworkConfiguration) ProxyAddress() string {
+	if c.ProxyURL == "" {
+		return ""
+	}
+	parsed, err := validateProxyURL(c.ProxyURL)
+	if err != nil {
+		return ""
+	}
+	address := url.URL{Scheme: parsed.Scheme, Host: parsed.Host, Path: parsed.Path}
+	return address.String()
+}
+
 // NetworkUpdate updates the Telegram proxy. An empty URL keeps the saved value.
 type NetworkUpdate struct {
 	Enabled  bool   `json:"enabled"`

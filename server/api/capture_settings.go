@@ -62,9 +62,10 @@ type notificationSettingsView struct {
 }
 
 type networkSettingsView struct {
-	Enabled     bool                  `json:"enabled"`
-	HasProxyURL bool                  `json:"hasProxyUrl"`
-	Source      messagecapture.Source `json:"source"`
+	Enabled      bool                  `json:"enabled"`
+	HasProxyURL  bool                  `json:"hasProxyUrl"`
+	ProxyAddress string                `json:"proxyAddress,omitempty"`
+	Source       messagecapture.Source `json:"source"`
 }
 
 func (s *APIService) registerCaptureSettingsRoutes(mux *http.ServeMux, authorizer *Authorizer) {
@@ -140,7 +141,10 @@ func (s *APIService) serveNetworkSettings(w http.ResponseWriter, r *http.Request
 		return captureSettingsError(err, "could not load network settings", r.Method)
 	}
 	return httphandler.JSON(w, http.StatusOK, networkSettingsView{
-		Enabled: config.Enabled, HasProxyURL: config.ProxyURL != "", Source: config.Source,
+		Enabled:      config.Enabled,
+		HasProxyURL:  config.ProxyURL != "",
+		ProxyAddress: config.ProxyAddress(),
+		Source:       config.Source,
 	})
 }
 

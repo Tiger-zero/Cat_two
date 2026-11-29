@@ -497,7 +497,7 @@
       "proxy-on": "通过已保存的代理联网",
       "proxy-off": "直接联网",
       "url": "代理地址",
-      "url-description": "支持 HTTP、HTTPS、SOCKS5 和 SOCKS5H。代理需要认证时，请将用户名和密码填入地址。",
+      "url-description": "支持 HTTP、HTTPS、SOCKS5 和 SOCKS5H。代理需要认证时，请在地址中填写用户名和密码。保存后仅显示协议、主机和端口。",
       "invalid-url": "请输入完整的 HTTP、HTTPS、SOCKS5 或 SOCKS5H 代理地址。",
       "save-error": "无法保存网络设置，请检查代理地址后重试。",
       "saved": "网络设置已保存"

@@ -547,7 +547,7 @@
       "proxy-on": "Connecting through the saved proxy",
       "proxy-off": "Connecting directly",
       "url": "Proxy URL",
-      "url-description": "Supports HTTP, HTTPS, SOCKS5 and SOCKS5H URLs. Include the username and password in the URL if the proxy requires them.",
+      "url-description": "Supports HTTP, HTTPS, SOCKS5 and SOCKS5H. Include the username and password if required. After saving, only the protocol, host and port are shown.",
       "invalid-url": "Enter a full proxy URL using HTTP, HTTPS, SOCKS5 or SOCKS5H.",
       "save-error": "Could not save network settings. Check the proxy URL and try again.",
       "saved": "Network settings saved"

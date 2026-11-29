@@ -18,7 +18,9 @@ func TestPersonalCaptureSettings(t *testing.T) {
 		defaultCallback  = "https://fallback.example.test:9443/notes" + callbackPath
 		environmentToken = "test-environment-callback-token"
 		callbackToken    = "test-rotated-callback-token"
-		proxyURL         = "socks5h://fixture-user:fixture-password@127.0.0.1:1080"
+		proxyURL         = "socks5h://fixture-user:fixture-p%40ssword@[::1]:1080/"
+		proxyEnabled     = `{"enabled":true,"hasProxyUrl":true,"proxyAddress":"socks5h://[::1]:1080/","source":"settings"}`
+		proxyDisabled    = `{"enabled":false,"hasProxyUrl":true,"proxyAddress":"socks5h://[::1]:1080/","source":"settings"}`
 	)
 	encodingAESKey := base64.RawStdEncoding.EncodeToString([]byte(strings.Repeat("k", 32)))
 	t.Setenv("CAT_TWO_TELEGRAM_USER_ID", "")
@@ -98,7 +100,7 @@ func TestPersonalCaptureSettings(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, code)
 	code, body = inst.do(t, http.MethodPatch, networkPath, admin, map[string]any{"enabled": true, "proxyUrl": proxyURL})
 	require.Equal(t, http.StatusOK, code, "%s", body)
-	require.JSONEq(t, `{"enabled":true,"hasProxyUrl":true,"source":"settings"}`, string(body))
+	require.JSONEq(t, proxyEnabled, string(body))
 
 	inst.shutdown(t.Context())
 	opts.instanceURL = "https://fallback.example.test:9443/notes"
@@ -119,8 +121,15 @@ func TestPersonalCaptureSettings(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, code, "a saved disable must override legacy environment settings on restart")
 	code, body = inst.do(t, http.MethodGet, networkPath, admin, nil)
 	require.Equal(t, http.StatusOK, code)
-	require.JSONEq(t, `{"enabled":true,"hasProxyUrl":true,"source":"settings"}`, string(body))
+	require.JSONEq(t, proxyEnabled, string(body))
 	code, body = inst.do(t, http.MethodPatch, networkPath, admin, map[string]bool{"enabled": false})
 	require.Equal(t, http.StatusOK, code)
-	require.JSONEq(t, `{"enabled":false,"hasProxyUrl":true,"source":"settings"}`, string(body))
+	require.JSONEq(t, proxyDisabled, string(body))
+	code, body = inst.do(t, http.MethodGet, networkPath, admin, nil)
+	require.Equal(t, http.StatusOK, code)
+	require.JSONEq(t, proxyDisabled, string(body))
+
+	code, body = inst.do(t, http.MethodPatch, networkPath, admin, map[string]any{"enabled": true, "proxyUrl": "http://192.168.5.3:7890"})
+	require.Equal(t, http.StatusOK, code)
+	require.JSONEq(t, `{"enabled":true,"hasProxyUrl":true,"proxyAddress":"http://192.168.5.3:7890","source":"settings"}`, string(body))
 }

@@ -10,6 +10,7 @@ import useAdminSettingsRequest from "./useAdminSettingsRequest";
 interface NetworkSettings {
   enabled: boolean;
   hasProxyUrl: boolean;
+  proxyAddress?: string;
   source: "settings" | "";
 }
 
@@ -33,23 +34,24 @@ export default function NetworkSection() {
   const t = useTranslate();
   const { query, saving, save } = useAdminSettingsRequest<NetworkSettings, NetworkUpdate>("/internal/networkSettings");
   const [enabledEdit, setEnabledEdit] = useState<boolean>();
-  const [proxyUrl, setProxyUrl] = useState("");
+  const [proxyUrlEdit, setProxyUrlEdit] = useState<string>();
   const [error, setError] = useState<Translations>();
   const settings = query.data;
   const enabled = enabledEdit ?? settings?.enabled ?? false;
+  const proxyUrl = proxyUrlEdit ?? settings?.proxyAddress ?? "";
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const address = proxyUrl.trim();
+    const address = proxyUrlEdit?.trim();
     if (address ? !isProxyUrl(address) : enabled && !settings?.hasProxyUrl) {
       setError("setting.network.invalid-url");
       return;
     }
     setError(undefined);
     try {
-      await save({ enabled, proxyUrl: address || undefined });
+      await save({ enabled, proxyUrl: address && address !== settings?.proxyAddress ? address : undefined });
       setEnabledEdit(undefined);
-      setProxyUrl("");
+      setProxyUrlEdit(undefined);
       toast.add({ type: "success", title: t("setting.network.saved") });
     } catch {
       setError("setting.network.save-error");
@@ -98,16 +100,18 @@ export default function NetworkSection() {
               </SettingListItem>
               <SettingListItem label={t("setting.network.url")} description={t("setting.network.url-description")} orientation="vertical">
                 <Input
-                  type="password"
-                  autoComplete="new-password"
+                  type="text"
+                  inputMode="url"
+                  autoComplete="off"
+                  autoCapitalize="none"
                   dir="ltr"
                   spellCheck={false}
                   aria-invalid={error === "setting.network.invalid-url"}
-                  placeholder={settings.hasProxyUrl ? t("setting.notification.secret-stored") : "http://192.168.1.10:7890"}
+                  placeholder="http://192.168.1.10:7890"
                   value={proxyUrl}
                   readOnly={saving}
                   onChange={(event) => {
-                    setProxyUrl(event.target.value);
+                    setProxyUrlEdit(event.target.value);
                     setError(undefined);
                   }}
                 />
