@@ -2,6 +2,14 @@
 
 ## 2026-11-29（上海时间）
 
+### 镜像 0.23
+
+09:55 发布 Docker Hub `0.23`。已有笔记支持写批注，保存后的卡片带有来源链接，并继承原笔记的标签。点击蓝色箭头可回看同标签记录，点击原笔记的批注条数可只看直接批注。 [批注用法](../../cat-two-product-development/references/product-guide.md#用批注持续记录一个目标)
+
+`0.23`、`latest` 和提交标签指向同一镜像索引 `sha256:f40c59d81d4292a89121734212ee93fda3af38fed87dae29feb652729677f3f6`。Linux AMD64 和 ARM64 的镜像均对应源码提交 `e9631c11e`，并通过全新 SQLite 卷启动和重建后读回数据的测试。 [发布工作流](https://github.com/Tiger-zero/Cat_two/actions/runs/46213009175) · [Docker Hub](https://hub.docker.com/r/tiger2896/cat_two/tags?name=0.23)
+
+正式 AMD64 镜像在独立卷上保存两条批注后重启，浏览器仍能读回来源与标签。按标签回看包含一条独立笔记，直接批注范围显示两条。桌面深色与窄屏也通过了回看和草稿恢复验证。
+
 ### 镜像 0.22
 
 09:29 发布 Docker Hub `0.22`。本版将浅色设置窗口的标题栏、导航和内容区改为纯白。网络设置支持查看输入的代理地址，保存后回显协议、主机和端口。 [桌面配色](../../cat-two-ui-development/references/desktop-visual-design.md#cat_two-主题) · [网络代理](../../cat-two-product-development/references/deployment.md#telegram-网络代理)
