@@ -115,3 +115,4 @@ Cat_two 是单账户、自托管的个人笔记应用。新实例首次设置时
 - **2026-11-29 18:02**　浅色首页已保存笔记使用 1px 淡灰色边框（`#D6D6D6`）。桌面侧栏及日历使用不透明的主题底色，外观设置缩略图同步显示。Chromium 在壁纸不透明度为 0%、45% 和 100% 时，实测侧栏和日历在浅色下均为 `#FFFFFF`、深色下均为 `#121212`。 [桌面配色](../cat-two-ui-development/references/desktop-visual-design.md#cat_two-主题)
 - **2026-11-29 18:05**　根据标注将侧栏的实色区域收窄到月份标题和日期网格。Chromium 在 0%、45% 和 100% 三档壁纸下验证，账号、统计及标签区随壁纸变化，日历在浅色下始终为 `#FFFFFF`、深色下为 `#121212`。浅色已保存笔记保持 1px `#D6D6D6` 边框。 [壁纸说明](../cat-two-product-development/references/product-guide.md#设置主页和登录页壁纸)
 - **2026-11-29 18:16**　发布 Docker Hub `0.26`。核对三个镜像标签和双架构构建来源，验证正式 AMD64 镜像从 `0.25` 同卷升级后的登录、笔记和附件回读。 [发布记录](references/development-log.md#镜像-026)
+- **2026-11-29 18:21**　将 SQLite 引擎从 3.53.3 升至 3.54.1，Go 驱动更新为 `modernc.org/sqlite v1.63.0`。使用锁定的驱动执行 `sqlite_version()` 和 `sqlite_source_id()`，版本和源码标识均与官方发布一致。全量 Go 测试和构建通过。 [SQLite 发布记录](https://sqlite.org/releaselog/3_54_1.html) · [部署与升级](../cat-two-product-development/references/deployment.md#备份和升级)
