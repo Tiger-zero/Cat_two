@@ -2,6 +2,12 @@
 
 ## 2026-11-29（上海时间）
 
+### 镜像 0.25
+
+15:09 发布 Docker Hub `0.25`，包含个人和登录页壁纸、管理员初始化码、高权限操作身份复核，以及笔记清理和 ZIP 恢复修复。 [设置壁纸](../../cat-two-product-development/references/product-guide.md#设置主页和登录页壁纸) · [部署与升级](../../cat-two-product-development/references/deployment.md#备份和升级)
+
+`0.25`、`latest` 和提交标签指向镜像索引 `sha256:8e2e06a26f182ed6740bc00dace4469728053d2f7776865a6b2b96f3cd884b32`。Linux AMD64 和 ARM64 均来自提交 `f688e4a21`，分别通过 SQLite 新装及同卷重建验证。两种架构的 SPDX 软件物料清单和构建来源记录均指向各自的平台镜像。正式 AMD64 镜像挂载 `0.24` 创建的原卷后，旧账号可登录，笔记和附件逐字节读回，SQLite 完整性和外键检查通过。 [发布工作流](https://github.com/Tiger-zero/Cat_two/actions/runs/46236137522) · [Docker Hub](https://hub.docker.com/r/tiger2896/cat_two/tags?name=0.25)
+
 ### 镜像 0.24
 
 13:14 发布 Docker Hub `0.24`。笔记输入框可直接插入待办清单。完成项显示删除线，复选框与首行文字垂直居中。此版本也将浅色笔记操作菜单和批注弹窗改为纯白背景。 [待办清单](../../cat-two-product-development/references/product-guide.md#网页里的功能)
