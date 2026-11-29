@@ -190,9 +190,14 @@ test("sets up the instance, writes notes with attachments, and manages MCP witho
     const connection = page.getByRole("listitem").filter({ hasText: "Browser smoke" });
     await connection.getByRole("button", { name: "删除令牌", exact: true }).click();
     const confirmation = page.getByRole("alertdialog", { name: /Browser smoke/ });
+    const deletion = page.waitForResponse(
+      (response) => response.request().method() === "DELETE" && new URL(response.url()).pathname.startsWith("/internal/mcpConnections/"),
+    );
     await confirmation.getByRole("button", { name: "删除令牌", exact: true }).click();
-    await expect(connection).toHaveCount(0);
+    expect((await deletion).status()).toBe(204);
     expect((await request.post(url, { headers, data: call })).status()).toBe(401);
+    await expect(confirmation).toBeHidden();
+    await expect(connection).toHaveCount(0);
   });
 
   expect(internalRequests.has("/internal/session/activity")).toBe(true);
