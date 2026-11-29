@@ -38,7 +38,7 @@ export default function SettingsContent({ initialSection }: { initialSection: st
     <div className="grid min-h-0 flex-1 grid-cols-[min(34%,14rem)_minmax(0,1fr)]">
       <nav
         aria-label={t("common.settings")}
-        className="min-h-0 overflow-y-auto overscroll-contain border-e border-mu-line/70 bg-[color:var(--memos-sidebar,var(--mu-canvas))] px-2 py-4 sm:px-4 sm:py-6"
+        className="min-h-0 overflow-y-auto overscroll-contain border-e border-mu-line/70 bg-mu-canvas px-2 py-4 sm:px-4 sm:py-6"
       >
         <div className="flex flex-col gap-5">
           <SidebarSection label={t("common.basic")}>{renderSections(basicSections)}</SidebarSection>
