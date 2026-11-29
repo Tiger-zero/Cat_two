@@ -2,6 +2,12 @@
 
 ## 2026-11-29（上海时间）
 
+### 镜像 0.26
+
+18:16 核对 Docker Hub `0.26` 发布。桌面首页日历使用不透明主题底色，账号、统计和标签区域随壁纸透明度变化。浅色首页已保存笔记使用 1px 淡灰色边框（`#D6D6D6`）。 [桌面配色](../../cat-two-ui-development/references/desktop-visual-design.md#cat_two-主题)
+
+`0.26`、`latest` 和提交标签指向同一镜像索引 `sha256:7279010ac3d88b5fb3dc6abb8fb5a38f66279cab53d7a4b7557276e8be81b95a`。AMD64 和 ARM64 均来自提交 `5713ec456`，两种架构均通过 SQLite 新装和同卷重建验证，并核对了各自的软件物料清单及构建来源。正式 AMD64 镜像挂载 `0.25` 的独立测试卷后，旧账号登录成功，笔记、创建时间和附件内容均正确，SQLite 完整性和外键检查通过。 [发布工作流](https://github.com/Tiger-zero/Cat_two/actions/runs/46250865780) · [Docker Hub](https://hub.docker.com/r/tiger2896/cat_two/tags?name=0.26)
+
 ### 镜像 0.25
 
 15:09 发布 Docker Hub `0.25`，包含个人和登录页壁纸、管理员初始化码、高权限操作身份复核，以及笔记清理和 ZIP 恢复修复。 [设置壁纸](../../cat-two-product-development/references/product-guide.md#设置主页和登录页壁纸) · [部署与升级](../../cat-two-product-development/references/deployment.md#备份和升级)
