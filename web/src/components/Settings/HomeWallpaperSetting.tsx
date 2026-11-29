@@ -21,13 +21,13 @@ function WallpaperPreview({ theme, label, imageUrl, opacity }: PreviewProps) {
       >
         {imageUrl && <img src={imageUrl} alt="" className="absolute inset-0 size-full object-cover" style={{ opacity: opacity / 100 }} />}
         <div className="absolute inset-y-[6%] inset-x-[12%] grid grid-cols-[30%_1fr] gap-[5%]">
-          <div className="flex flex-col gap-[7%] rounded-sm bg-mu-canvas p-[9%]">
+          <div className="flex flex-col gap-[7%] rounded-sm bg-mu-canvas/87 p-[9%]">
             <div className="flex items-center gap-1">
               <span className="size-1.5 rounded-full bg-mu-primary" />
               <span className="h-0.5 w-2/5 rounded-full bg-mu-text/70" />
             </div>
             <span className="mt-[8%] h-1 w-3/4 rounded-sm bg-mu-text/25" />
-            <div className="grid h-[28%] w-full grid-cols-7 grid-rows-4 gap-px">
+            <div className="grid h-[28%] w-full grid-cols-7 grid-rows-4 gap-px rounded-sm bg-mu-canvas p-px">
               {Array.from({ length: 28 }, (_, day) => (
                 <span key={day} className={day >= 18 && day <= 21 ? "rounded-[1px] bg-mu-primary/45" : "rounded-[1px] bg-mu-text/10"} />
               ))}

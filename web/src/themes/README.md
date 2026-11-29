@@ -9,7 +9,8 @@ carry an `mu-` prefix (`bg-mu-surface`, `text-mu-text-secondary`).
   calendar uses `#C2E8D1` for dates with notes and `#EFEFEF` for empty dates.
   **Dark** uses `#121212` for the canvas, sidebar and shared surfaces, with lighter green actions.
   Its desktop home calendar uses green activity levels and `#3D3D3D` for empty dates. Both themes
-  use a borderless, opaque desktop home sidebar with unlabeled date blocks, even over a wallpaper.
+  use a borderless desktop home sidebar with unlabeled date blocks. When a wallpaper is set, the
+  account, statistics, and tags show it through the sidebar. The calendar header and date grid stay opaque.
   Both use the same component roles and are selected by `data-theme="light" | "dark"` on `<html>`.
   `utils/theme.ts` sets the attribute from the saved preference (`default`, `default-dark`, `paper` or
   `system`, kept as they are in the account setting and in localStorage) and the OS scheme.
