@@ -89,11 +89,11 @@ function UpdateCustomizedProfileDialog({ open, onOpenChange, onSuccess }: Props)
           value: {
             case: "generalSetting",
             value: {
-              ...instanceGeneralSetting,
-              customProfile: customProfile,
+              customProfile,
             },
           },
         }),
+        ["general_setting.custom_profile"],
       );
       toast.add({ title: t("message.update-succeed"), type: "success" });
       onSuccess?.();

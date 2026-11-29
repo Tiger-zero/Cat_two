@@ -48,9 +48,10 @@ const InstanceSection = () => {
         name: buildInstanceSettingName(InstanceSetting_Key.GENERAL),
         value: {
           case: "generalSetting",
-          value: create(InstanceSetting_GeneralSettingSchema, { ...generalSetting, weekStartDayOffset, additionalScript: "" }),
+          value: create(InstanceSetting_GeneralSettingSchema, { weekStartDayOffset }),
         },
       }),
+      updatePaths: ["general_setting.week_start_day_offset"],
       errorContext: "Update general settings",
     });
   };

@@ -171,7 +171,9 @@ func (s *Store) GetInstanceBasicSetting(ctx context.Context) (*storepb.InstanceB
 }
 
 func (s *Store) GetInstanceGeneralSetting(ctx context.Context) (*storepb.InstanceGeneralSetting, error) {
-	instanceSetting, err := s.GetInstanceSetting(ctx, &FindInstanceSetting{
+	// Public sign-in requests and the Bing worker must honor the committed
+	// wallpaper switch even if a reader cached an older row during a write.
+	instanceSetting, err := s.GetUncachedInstanceSetting(ctx, &FindInstanceSetting{
 		Name: storepb.InstanceSettingKey_GENERAL.String(),
 	})
 	if err != nil {
@@ -182,10 +184,6 @@ func (s *Store) GetInstanceGeneralSetting(ctx context.Context) (*storepb.Instanc
 	if instanceSetting != nil {
 		instanceGeneralSetting = instanceSetting.GetGeneralSetting()
 	}
-	s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key:   storepb.InstanceSettingKey_GENERAL,
-		Value: &storepb.InstanceSetting_GeneralSetting{GeneralSetting: instanceGeneralSetting},
-	})
 	if s.profile.Personal {
 		// Retain legacy policy values in storage while applying the personal policy.
 		instanceGeneralSetting = proto.CloneOf(instanceGeneralSetting)

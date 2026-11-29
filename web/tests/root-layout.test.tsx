@@ -8,6 +8,8 @@ import RootLayout from "@/layouts/RootLayout";
 const authState = vi.hoisted(() => ({ currentUser: { name: "users/test" } as { name: string } | undefined }));
 const settingsState = vi.hoisted(() => ({ userSettingsLoadError: false, isLoading: false, refetchSettings: vi.fn() }));
 const instanceState = vi.hoisted(() => ({ accessMode: 2, instanceUrl: "https://example.com", demo: true }));
+const wallpaper = vi.hoisted(() => ({ imageUrl: null as string | null, opacity: 45 }));
+vi.mock("@/hooks/useHomeWallpaper", () => ({ useHomeWallpaper: () => wallpaper }));
 
 vi.mock("@/components/AppSidebar", () => ({
   default: () => {
@@ -76,7 +78,34 @@ describe("RootLayout shell", () => {
     settingsState.userSettingsLoadError = false;
     settingsState.isLoading = false;
     instanceState.accessMode = 2;
+    wallpaper.imageUrl = null;
+    wallpaper.opacity = 45;
     localStorage.removeItem("memos-view-setting");
+  });
+
+  it("shows the chosen wallpaper only on Home and only at positive opacity", () => {
+    wallpaper.imageUrl = "/file/wallpaper/example";
+    const app = (path: string) => (
+      <MemoryRouter key={path} initialEntries={[path]}>
+        <TimelineViewProvider>
+          <Routes>
+            <Route element={<RootLayout />}>
+              <Route index element={<RouteState />} />
+              <Route path="trash" element={<RouteState />} />
+            </Route>
+          </Routes>
+        </TimelineViewProvider>
+      </MemoryRouter>
+    );
+    const { rerender } = render(app("/"));
+    const shell = () => screen.getByRole("main").parentElement!;
+    expect(shell()).toHaveAttribute("data-home-wallpaper");
+    expect(shell().style.getPropertyValue("--home-wallpaper-veil")).toBe("55%");
+    rerender(app("/trash"));
+    expect(shell()).not.toHaveAttribute("data-home-wallpaper");
+    wallpaper.opacity = 0;
+    rerender(app("/"));
+    expect(shell()).not.toHaveAttribute("data-home-wallpaper");
   });
 
   it("keeps navigation and search available across routes", () => {

@@ -792,9 +792,11 @@ func (x *BatchGetInstanceSettingsResponse) GetInstanceSettings() []*InstanceSett
 // Request message for InstanceService.UpdateInstanceSetting.
 type UpdateInstanceSettingRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Required. The instance setting, which replaces the stored setting.
+	// Required. The new instance setting values.
 	InstanceSetting *InstanceSetting `protobuf:"bytes,1,opt,name=instance_setting,json=instanceSetting,proto3" json:"instance_setting,omitempty"`
-	// Optional. The list of fields to update. Currently ignored; the whole setting is replaced.
+	// Optional. For GENERAL, update only the listed fields. Supported paths are
+	// general_setting.custom_profile, general_setting.week_start_day_offset and
+	// general_setting.disable_login_wallpaper. Omit the mask to replace the setting.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1230,8 +1232,10 @@ type InstanceSetting_GeneralSetting struct {
 	WeekStartDayOffset int32 `protobuf:"varint,6,opt,name=week_start_day_offset,json=weekStartDayOffset,proto3" json:"week_start_day_offset,omitempty"`
 	// Legacy compatibility field. Cat_two rejects nonempty updates and omits stored values from responses.
 	AdditionalScript string `protobuf:"bytes,8,opt,name=additional_script,json=additionalScript,proto3" json:"additional_script,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Whether to turn off the Bing wallpaper on the public sign-in page.
+	DisableLoginWallpaper bool `protobuf:"varint,9,opt,name=disable_login_wallpaper,json=disableLoginWallpaper,proto3" json:"disable_login_wallpaper,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *InstanceSetting_GeneralSetting) Reset() {
@@ -1311,6 +1315,13 @@ func (x *InstanceSetting_GeneralSetting) GetAdditionalScript() string {
 		return x.AdditionalScript
 	}
 	return ""
+}
+
+func (x *InstanceSetting_GeneralSetting) GetDisableLoginWallpaper() bool {
+	if x != nil {
+		return x.DisableLoginWallpaper
+	}
+	return false
 }
 
 // StorageSetting is the attachment storage configuration.
@@ -2614,7 +2625,7 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\tChallenge\x12\x1a\n" +
 	"\bprovider\x18\x01 \x01(\tR\bprovider\x12\x19\n" +
 	"\bsite_key\x18\x02 \x01(\tR\asiteKey\"\x1b\n" +
-	"\x19GetInstanceProfileRequest\"\xf0#\n" +
+	"\x19GetInstanceProfileRequest\"\xa8$\n" +
 	"\x0fInstanceSetting\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12T\n" +
 	"\x0fgeneral_setting\x18\x02 \x01(\v2).memos.api.InstanceSetting.GeneralSettingH\x00R\x0egeneralSetting\x12T\n" +
@@ -2624,7 +2635,7 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\n" +
 	"ai_setting\x18\a \x01(\v2$.memos.api.InstanceSetting.AISettingH\x00R\taiSetting\x12Q\n" +
 	"\x0eaccess_setting\x18\b \x01(\v2(.memos.api.InstanceSetting.AccessSettingH\x00R\raccessSetting\x12a\n" +
-	"\x14usage_limits_setting\x18\t \x01(\v2-.memos.api.InstanceSetting.UsageLimitsSettingH\x00R\x12usageLimitsSetting\x1a\xb4\x04\n" +
+	"\x14usage_limits_setting\x18\t \x01(\v2-.memos.api.InstanceSetting.UsageLimitsSettingH\x00R\x12usageLimitsSetting\x1a\xec\x04\n" +
 	"\x0eGeneralSetting\x12^\n" +
 	"\x0ecustom_profile\x18\x01 \x01(\v27.memos.api.InstanceSetting.GeneralSetting.CustomProfileR\rcustomProfile\x12<\n" +
 	"\x1adisallow_user_registration\x18\x02 \x01(\bR\x18disallowUserRegistration\x124\n" +
@@ -2632,7 +2643,8 @@ const file_api_instance_service_proto_rawDesc = "" +
 	"\x18disallow_change_username\x18\x04 \x01(\bR\x16disallowChangeUsername\x128\n" +
 	"\x18disallow_change_nickname\x18\x05 \x01(\bR\x16disallowChangeNickname\x121\n" +
 	"\x15week_start_day_offset\x18\x06 \x01(\x05R\x12weekStartDayOffset\x12+\n" +
-	"\x11additional_script\x18\b \x01(\tR\x10additionalScript\x1ab\n" +
+	"\x11additional_script\x18\b \x01(\tR\x10additionalScript\x126\n" +
+	"\x17disable_login_wallpaper\x18\t \x01(\bR\x15disableLoginWallpaper\x1ab\n" +
 	"\rCustomProfile\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x19\n" +

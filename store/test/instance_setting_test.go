@@ -149,6 +149,13 @@ func TestInstanceSettingGeneralSetting(t *testing.T) {
 	require.Equal(t, "console.log('test')", generalSetting.AdditionalScript)
 	require.EqualValues(t, 1, generalSetting.WeekStartDayOffset)
 
+	// A write outside this store can leave an older entry in its local cache.
+	_, err = ts.GetDriver().UpsertInstanceSetting(ctx, &store.InstanceSetting{Name: "GENERAL", Value: `{"disableLoginWallpaper":true}`})
+	require.NoError(t, err)
+	generalSetting, err = ts.GetInstanceGeneralSetting(ctx)
+	require.NoError(t, err)
+	require.True(t, generalSetting.DisableLoginWallpaper)
+
 	ts.Close()
 }
 

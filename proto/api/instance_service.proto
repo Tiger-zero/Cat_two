@@ -225,6 +225,9 @@ message InstanceSetting {
     // Legacy compatibility field. Cat_two rejects nonempty updates and omits stored values from responses.
     string additional_script = 8;
 
+    // Whether to turn off the Bing wallpaper on the public sign-in page.
+    bool disable_login_wallpaper = 9;
+
     // CustomProfile is the instance branding.
     message CustomProfile {
       // The instance title.
@@ -522,10 +525,12 @@ message BatchGetInstanceSettingsResponse {
 
 // Request message for InstanceService.UpdateInstanceSetting.
 message UpdateInstanceSettingRequest {
-  // Required. The instance setting, which replaces the stored setting.
+  // Required. The new instance setting values.
   InstanceSetting instance_setting = 1 [(google.api.field_behavior) = REQUIRED];
 
-  // Optional. The list of fields to update. Currently ignored; the whole setting is replaced.
+  // Optional. For GENERAL, update only the listed fields. Supported paths are
+  // general_setting.custom_profile, general_setting.week_start_day_offset and
+  // general_setting.disable_login_wallpaper. Omit the mask to replace the setting.
   google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
 }
 

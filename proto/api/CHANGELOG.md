@@ -24,6 +24,8 @@ Add entries under a `## Unreleased` heading. After the release ships, rename it 
 
 ## Unreleased
 
+The public GENERAL instance setting now exposes `generalSetting.disableLoginWallpaper`. Its default value enables the Bing sign-in wallpaper. Administrators can update the switch, instance profile or week start day individually with a field mask.
+
 ### Breaking
 
 - Cat_two removes the generic REST API, including `/api`, `/api/*` and the old `/memos.api.v1.*` paths. Removed paths return `404`. Personal access tokens can no longer be created or used. The web app uses `/memos.api.*` Connect and `/internal/` session routes. Attachments and ZIP downloads remain on `/file/` with browser session authentication. External note integrations use dedicated MCP connection tokens on `/mcp`. Telegram polls its Bot API, and enterprise WeChat uses the signed `/integrations/wecom` callback.

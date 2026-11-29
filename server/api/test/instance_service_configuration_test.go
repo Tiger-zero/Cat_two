@@ -76,6 +76,14 @@ func TestConfigurationGuard(t *testing.T) {
 	require.Equal(t, "generalSetting.customProfile.title", metadata["fields"])
 	require.NoError(t, general("Company", 0), "resending the managed values passes")
 	require.NoError(t, general("Company", 1), "an ignored field is the API's to change")
+	_, err = ts.Service.UpdateInstanceSetting(adminCtx, &apipb.UpdateInstanceSettingRequest{
+		InstanceSetting: &apipb.InstanceSetting{
+			Name:  "instance/settings/GENERAL",
+			Value: &apipb.InstanceSetting_GeneralSetting_{GeneralSetting: &apipb.InstanceSetting_GeneralSetting{DisableLoginWallpaper: true}},
+		},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"general_setting.disable_login_wallpaper"}},
+	})
+	require.Equal(t, "generalSetting.disableLoginWallpaper", requireManaged(t, err, "instance/settings/GENERAL")["fields"])
 
 	// Users: username and role are managed; the profile and the password are not.
 	update := func(user *apipb.User, paths ...string) error {
@@ -95,4 +103,49 @@ func TestConfigurationGuard(t *testing.T) {
 		Value: &apipb.InstanceSetting_TagsSetting_{TagsSetting: &apipb.InstanceSetting_TagsSetting{}},
 	}})
 	require.NoError(t, err)
+}
+
+func TestLoginWallpaperSetting(t *testing.T) {
+	ctx := context.Background()
+	ts := NewTestService(t)
+	t.Cleanup(ts.Cleanup)
+	const name = "instance/settings/GENERAL"
+	const path = "general_setting.disable_login_wallpaper"
+	read := func() *apipb.InstanceSetting_GeneralSetting {
+		result, err := ts.Service.BatchGetInstanceSettings(ctx, &apipb.BatchGetInstanceSettingsRequest{Names: []string{name}})
+		require.NoError(t, err)
+		return result.InstanceSettings[0].GetGeneralSetting()
+	}
+	write := func(ctx context.Context, value *apipb.InstanceSetting_GeneralSetting, paths ...string) error {
+		_, err := ts.Service.UpdateInstanceSetting(ctx, &apipb.UpdateInstanceSettingRequest{
+			InstanceSetting: &apipb.InstanceSetting{Name: name, Value: &apipb.InstanceSetting_GeneralSetting_{GeneralSetting: value}},
+			UpdateMask:      &fieldmaskpb.FieldMask{Paths: paths},
+		})
+		return err
+	}
+	require.False(t, read().GetDisableLoginWallpaper(), "enabled even before first-run setup")
+	disable := &apipb.InstanceSetting_GeneralSetting{DisableLoginWallpaper: true}
+	require.Equal(t, codes.Unauthenticated, status.Code(write(ctx, disable, path)))
+	admin, err := ts.CreateHostUser(ctx, "owner")
+	require.NoError(t, err)
+	user, err := ts.CreateRegularUser(ctx, "viewer")
+	require.NoError(t, err)
+	require.Equal(t, codes.PermissionDenied, status.Code(write(ts.CreateUserContext(ctx, user.ID), disable, path)))
+	adminCtx := ts.CreateUserContext(ctx, admin.ID)
+	var changes []bool
+	ts.Service.LoginWallpaperEnabledChanged = func(enabled bool) { changes = append(changes, enabled) }
+	profile := &apipb.InstanceSetting_GeneralSetting_CustomProfile{Title: "My notes"}
+	require.NoError(t, write(adminCtx, &apipb.InstanceSetting_GeneralSetting{CustomProfile: profile, WeekStartDayOffset: 1}))
+	require.NoError(t, write(adminCtx, disable, path))
+	require.True(t, read().GetDisableLoginWallpaper())
+	require.Equal(t, "My notes", read().GetCustomProfile().GetTitle())
+	require.EqualValues(t, 1, read().GetWeekStartDayOffset())
+	require.NoError(t, write(adminCtx, &apipb.InstanceSetting_GeneralSetting{WeekStartDayOffset: 5}, "general_setting.week_start_day_offset"))
+	require.True(t, read().GetDisableLoginWallpaper(), "editing from an older tab preserves the switch")
+	require.Equal(t, codes.InvalidArgument, status.Code(write(adminCtx, &apipb.InstanceSetting_GeneralSetting{}, path, "other")))
+	require.True(t, read().GetDisableLoginWallpaper(), "an invalid mask writes no fields")
+	require.NoError(t, write(adminCtx, &apipb.InstanceSetting_GeneralSetting{}, path))
+	require.False(t, read().GetDisableLoginWallpaper())
+	require.EqualValues(t, 5, read().GetWeekStartDayOffset())
+	require.Equal(t, []bool{false, true}, changes, "notify only committed changes to the switch")
 }

@@ -19,7 +19,7 @@ const SignIn = () => {
   const expiredFromInactivity = searchParams.get(AUTH_REASON_PARAM) === AUTH_REASON_IDLE_SESSION;
 
   return (
-    <AuthPageLayout title={t("common.sign-in")}>
+    <AuthPageLayout showLoginWallpaper title={t("common.sign-in")}>
       {cameFromClosedSignUp && <AuthNotice className="-mt-2 mb-6">{t("auth.signups-closed-description")}</AuthNotice>}
       {expiredFromInactivity && <AuthNotice className="-mt-2 mb-6">{t("auth.session-idle-expired")}</AuthNotice>}
       <PasswordSignInForm redirectPath={redirectTarget} />

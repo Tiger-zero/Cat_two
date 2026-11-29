@@ -26,6 +26,51 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 @custom-variant light (&:where([data-theme="light"], [data-theme="light"] *));
 
+/* Paint the same viewport-aligned image behind the page and the pinned composer. */
+@media (forced-colors: none) {
+  [data-home-wallpaper] {
+    --home-wallpaper-tint: color-mix(in srgb, var(--mu-canvas) var(--home-wallpaper-veil), transparent);
+    --home-wallpaper-layers: linear-gradient(var(--home-wallpaper-tint), var(--home-wallpaper-tint)), var(--home-wallpaper-image);
+    isolation: isolate;
+  }
+
+  [data-home-wallpaper]::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-color: var(--mu-canvas);
+    background-image: var(--home-wallpaper-layers);
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+  }
+
+  [data-home-wallpaper] [data-home-collection] {
+    background-color: color-mix(in srgb, var(--mu-canvas) 87%, transparent);
+  }
+
+  [data-home-wallpaper] [data-home-collection] :is([data-sidebar-header] > div, .memos-panel) {
+    background-color: transparent;
+  }
+
+  @variant md {
+    [data-home-wallpaper] [data-slot="memo-stream-toolbar"] {
+      background-color: var(--mu-canvas);
+      background-image: var(--home-wallpaper-layers);
+      background-position: center;
+      background-size: cover;
+      background-repeat: no-repeat;
+      background-attachment: fixed;
+    }
+
+    [data-home-wallpaper] [data-slot="memo-stream-toolbar"]::after {
+      display: none;
+    }
+  }
+}
+
 @utility memos-panel {
   @apply rounded-mu-2xl border border-mu-line bg-mu-surface;
   box-shadow: var(--memos-panel-shadow, none);

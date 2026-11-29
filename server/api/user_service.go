@@ -417,6 +417,9 @@ func (s *APIService) DeleteUser(ctx context.Context, request *apipb.DeleteUserRe
 		}
 		return nil, status.Errorf(codes.Internal, "failed to delete user: %v", err)
 	}
+	if _, err := s.wallpapers.Reset(userID); err != nil {
+		slog.Error("failed to remove deleted account wallpaper", "user_id", userID, "error", err)
+	}
 	if isSelfDelete {
 		if err := s.clearAuthCookies(ctx); err != nil {
 			slog.Warn("failed to clear auth cookies after self delete", "user_id", userID, "error", err)

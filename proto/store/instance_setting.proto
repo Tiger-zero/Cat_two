@@ -78,6 +78,9 @@ message InstanceGeneralSetting {
   bool disallow_change_username = 7;
   // disallow_change_nickname disallows changing nickname.
   bool disallow_change_nickname = 8;
+
+  // Whether to turn off the Bing wallpaper on the public sign-in page.
+  bool disable_login_wallpaper = 9;
 }
 
 message InstanceCustomProfile {

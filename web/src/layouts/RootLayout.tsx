@@ -17,6 +17,7 @@ import { useInstance } from "@/contexts/InstanceContext";
 import { MemoFilterProvider, useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { useView } from "@/contexts/ViewContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
+import { useHomeWallpaper } from "@/hooks/useHomeWallpaper";
 import useMediaQuery from "@/hooks/useMediaQuery";
 import { useResolvedTheme } from "@/hooks/useResolvedTheme";
 import { cn } from "@/lib/utils";
@@ -77,6 +78,8 @@ const RootLayoutContent = () => {
   const { fullWidth, maxColumns } = useView();
   const { pathname } = location;
   const home = pathname === ROUTES.HOME;
+  const { imageUrl, opacity } = useHomeWallpaper(home && Boolean(currentUser));
+  const showWallpaper = home && !!currentUser && !!imageUrl && opacity > 0;
   const homeCollection = home || matchPath(ROUTES.TRASH, pathname) !== null;
   const wideHomeSidebar = useResolvedTheme() !== "paper" && homeCollection;
   const limitShell = !fullWidth && maxColumns !== 0;
@@ -109,12 +112,21 @@ const RootLayoutContent = () => {
   return (
     <div
       ref={shellRef}
+      data-home-wallpaper={showWallpaper || undefined}
       className={cn(
         "mx-auto flex min-h-full w-full bg-mu-canvas md:gap-6 md:px-4 lg:gap-8 lg:px-6",
         limitShell && (maxColumns === 1 ? "max-w-[66.5rem]" : "max-w-7xl"),
         limitShell && maxColumns === 1 && wideHomeSidebar && "lg:max-w-[69rem]",
       )}
-      style={{ [SIDEBAR_WIDTH_VAR]: `${sidebarWidth}px` } as CSSProperties}
+      style={
+        {
+          [SIDEBAR_WIDTH_VAR]: `${sidebarWidth}px`,
+          ...(showWallpaper && {
+            "--home-wallpaper-image": `url(${JSON.stringify(imageUrl)})`,
+            "--home-wallpaper-veil": `${100 - opacity}%`,
+          }),
+        } as CSSProperties
+      }
     >
       {md && (
         <div className="sticky top-4 z-30 mt-4 h-[calc(100dvh-2rem)] w-(--app-sidebar-width) shrink-0 self-start">

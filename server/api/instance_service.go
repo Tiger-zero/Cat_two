@@ -203,11 +203,11 @@ func (s *APIService) UpdateInstanceSetting(ctx context.Context, request *apipb.U
 	if request.InstanceSetting.GetGeneralSetting().GetAdditionalScript() != "" {
 		return nil, status.Error(codes.FailedPrecondition, "custom JavaScript is unavailable in Cat_two")
 	}
-	// TODO: Apply update_mask if specified
-	_ = request.UpdateMask
 
 	updateSetting := instancesetting.ToStore(request.InstanceSetting)
 	switch updateSetting.Key {
+	case storepb.InstanceSettingKey_GENERAL:
+		return s.updateInstanceGeneralSetting(ctx, updateSetting, request.UpdateMask.GetPaths())
 	case storepb.InstanceSettingKey_NOTIFICATION, storepb.InstanceSettingKey_ACCESS, storepb.InstanceSettingKey_USAGE_LIMITS:
 		return nil, retiredModuleError()
 	case storepb.InstanceSettingKey_STORAGE:
@@ -234,9 +234,6 @@ func (s *APIService) UpdateInstanceSetting(ctx context.Context, request *apipb.U
 		return nil, err
 	}
 
-	if updateSetting.GetGeneralSetting().GetDisallowPasswordAuth() {
-		return nil, status.Error(codes.FailedPrecondition, "Cat_two requires password sign-in")
-	}
 	instanceSetting, err := s.Store.UpsertInstanceSetting(ctx, updateSetting)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to upsert instance setting: %v", err)
@@ -262,6 +259,10 @@ func (s *APIService) checkManagedSettingChange(ctx context.Context, update *stor
 	if err != nil {
 		return status.Errorf(codes.Internal, "failed to read instance setting: %v", err)
 	}
+	return guardManagedSettingFields(state, name, stored, update)
+}
+
+func guardManagedSettingFields(state *storepb.InstanceConfigurationState, name string, stored, update *storepb.InstanceSetting) error {
 	var before proto.Message
 	if stored != nil {
 		before = instancesetting.FromStore(stored)

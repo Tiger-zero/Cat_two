@@ -14,6 +14,7 @@ import (
 	"github.com/pkg/errors"
 	"golang.org/x/sync/semaphore"
 
+	coreuser "github.com/usememos/memos/core/user"
 	"github.com/usememos/memos/internal/httphandler"
 	"github.com/usememos/memos/internal/linkmeta"
 	"github.com/usememos/memos/internal/profile"
@@ -91,6 +92,9 @@ type APIService struct {
 	NotificationSettings NotificationSettingsService
 	NetworkSettings      NetworkSettingsService
 
+	// LoginWallpaperEnabledChanged applies the saved preference to the background worker.
+	LoginWallpaperEnabledChanged func(bool)
+
 	// RateLimiter bounds request rates; nil disables every limit.
 	RateLimiter ratelimit.Limiter
 	// Challenge verifies proof-of-humanity tokens on signup and password
@@ -104,6 +108,7 @@ type APIService struct {
 	// instanceStatsCache memoizes GetInstanceStats results for instanceStatsCacheTTL.
 	instanceStatsCache instanceStatsCache
 
+	wallpapers          coreuser.WallpaperFiles
 	linkMetadataFetcher linkMetadataFetcher
 	attachmentUploads   attachmentUploads
 	attachmentReplaces  attachmentReplaceLocks
@@ -120,6 +125,7 @@ func NewAPIService(secret string, profile *profile.Profile, store *store.Store) 
 		Secret:                   secret,
 		Profile:                  profile,
 		Store:                    store,
+		wallpapers:               coreuser.WallpaperFiles{DataDir: profile.Data},
 		MarkdownService:          markdownService,
 		SSEHub:                   NewSSEHub(),
 		RateLimiter:              newProfileRateLimiter(profile),

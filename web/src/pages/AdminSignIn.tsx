@@ -11,7 +11,7 @@ const AdminSignIn = () => {
   const redirectPath = getSafeRedirectPath(new URLSearchParams(search).get(AUTH_REDIRECT_PARAM));
 
   return (
-    <AuthPageLayout title={t("auth.admin-sign-in")}>
+    <AuthPageLayout showLoginWallpaper title={t("auth.admin-sign-in")}>
       <PasswordSignInForm redirectPath={redirectPath} />
       <AuthBackLink to={`${ROUTES.AUTH}${search}${hash}`} />
     </AuthPageLayout>

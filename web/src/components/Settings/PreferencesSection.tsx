@@ -5,11 +5,13 @@ import { updateDevicePreferences, useDevicePreferences } from "@/hooks/useDevice
 import { useThemePreference } from "@/hooks/useResolvedTheme";
 import { useUpdateUserGeneralSetting } from "@/hooks/useUserQueries";
 import { DEFAULT_LOCALE } from "@/i18n";
-import { UserSetting_GeneralSetting, UserSetting_GeneralSettingSchema } from "@/types/proto/api/user_service_pb";
+import { User_Role, UserSetting_GeneralSetting, UserSetting_GeneralSettingSchema } from "@/types/proto/api/user_service_pb";
 import { findNearestMatchedLanguage, loadLocale, useTranslate } from "@/utils/i18n";
 import { loadTheme } from "@/utils/theme";
 import LocaleSelect from "../LocaleSelect";
 import ThemeSelect from "../ThemeSelect";
+import HomeWallpaperSetting from "./HomeWallpaperSetting";
+import LoginWallpaperSetting from "./LoginWallpaperSetting";
 import SettingGroup from "./SettingGroup";
 import { SettingList, SettingListItem } from "./SettingList";
 import SettingSection from "./SettingSection";
@@ -80,6 +82,10 @@ const PreferencesSection = () => {
           <SettingListItem label={t("setting.preference.theme")} description={t("setting.preference.theme-description")}>
             <ThemeSelect value={theme} onValueChange={handleThemeChange} />
           </SettingListItem>
+        </SettingList>
+        <SettingList aria-label={t("setting.preference.wallpaper.settings")}>
+          <HomeWallpaperSetting />
+          {currentUser?.role === User_Role.ADMIN && <LoginWallpaperSetting />}
         </SettingList>
       </SettingGroup>
 

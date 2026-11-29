@@ -17,6 +17,10 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 3001,
     proxy: {
+      "^/auth/wallpaper(?:[/?]|$)": {
+        target: devProxyServer,
+        xfwd: true,
+      },
       "^/internal/sse(?:\\?|$)": {
         target: devProxyServer,
         xfwd: true,

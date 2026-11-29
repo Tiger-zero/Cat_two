@@ -581,8 +581,10 @@ type InstanceGeneralSetting struct {
 	DisallowChangeUsername bool `protobuf:"varint,7,opt,name=disallow_change_username,json=disallowChangeUsername,proto3" json:"disallow_change_username,omitempty"`
 	// disallow_change_nickname disallows changing nickname.
 	DisallowChangeNickname bool `protobuf:"varint,8,opt,name=disallow_change_nickname,json=disallowChangeNickname,proto3" json:"disallow_change_nickname,omitempty"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	// Whether to turn off the Bing wallpaper on the public sign-in page.
+	DisableLoginWallpaper bool `protobuf:"varint,9,opt,name=disable_login_wallpaper,json=disableLoginWallpaper,proto3" json:"disable_login_wallpaper,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *InstanceGeneralSetting) Reset() {
@@ -660,6 +662,13 @@ func (x *InstanceGeneralSetting) GetDisallowChangeUsername() bool {
 func (x *InstanceGeneralSetting) GetDisallowChangeNickname() bool {
 	if x != nil {
 		return x.DisallowChangeNickname
+	}
+	return false
+}
+
+func (x *InstanceGeneralSetting) GetDisableLoginWallpaper() bool {
+	if x != nil {
+		return x.DisableLoginWallpaper
 	}
 	return false
 }
@@ -1913,7 +1922,7 @@ const file_store_instance_setting_proto_rawDesc = "" +
 	"\n" +
 	"secret_key\x18\x01 \x01(\tR\tsecretKey\x12%\n" +
 	"\x0eschema_version\x18\x02 \x01(\tR\rschemaVersion\x12'\n" +
-	"\x0fpayload_version\x18\x03 \x01(\x05R\x0epayloadVersion\"\xc3\x03\n" +
+	"\x0fpayload_version\x18\x03 \x01(\x05R\x0epayloadVersion\"\xfb\x03\n" +
 	"\x16InstanceGeneralSetting\x12<\n" +
 	"\x1adisallow_user_registration\x18\x01 \x01(\bR\x18disallowUserRegistration\x124\n" +
 	"\x16disallow_password_auth\x18\x02 \x01(\bR\x14disallowPasswordAuth\x12+\n" +
@@ -1921,7 +1930,8 @@ const file_store_instance_setting_proto_rawDesc = "" +
 	"\x0ecustom_profile\x18\x05 \x01(\v2\".memos.store.InstanceCustomProfileR\rcustomProfile\x121\n" +
 	"\x15week_start_day_offset\x18\x06 \x01(\x05R\x12weekStartDayOffset\x128\n" +
 	"\x18disallow_change_username\x18\a \x01(\bR\x16disallowChangeUsername\x128\n" +
-	"\x18disallow_change_nickname\x18\b \x01(\bR\x16disallowChangeNicknameJ\x04\b\x04\x10\x05R\x10additional_style\"j\n" +
+	"\x18disallow_change_nickname\x18\b \x01(\bR\x16disallowChangeNickname\x126\n" +
+	"\x17disable_login_wallpaper\x18\t \x01(\bR\x15disableLoginWallpaperJ\x04\b\x04\x10\x05R\x10additional_style\"j\n" +
 	"\x15InstanceCustomProfile\x12\x14\n" +
 	"\x05title\x18\x01 \x01(\tR\x05title\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x19\n" +

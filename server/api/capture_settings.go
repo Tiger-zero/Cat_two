@@ -17,7 +17,7 @@ import (
 const (
 	notificationSettingsPath = "/internal/notificationSettings"
 	networkSettingsPath      = "/internal/networkSettings"
-	maxCaptureSettingsBytes  = 8 << 10
+	maxSettingsRequestBytes  = 8 << 10
 )
 
 // NotificationSettingsService manages both external inboxes.
@@ -88,7 +88,7 @@ func (s *APIService) serveNotificationSettings(w http.ResponseWriter, r *http.Re
 	var err error
 	if r.Method == http.MethodPatch {
 		var update messagecapture.Update
-		if err := decodeCaptureSettings(w, r, &update); err != nil {
+		if err := decodeSettingsRequest(w, r, &update); err != nil {
 			return err
 		}
 		config, err = s.NotificationSettings.UpdateConfiguration(r.Context(), update)
@@ -125,7 +125,7 @@ func (s *APIService) serveNetworkSettings(w http.ResponseWriter, r *http.Request
 			Enabled  *bool  `json:"enabled"`
 			ProxyURL string `json:"proxyUrl"`
 		}
-		if err := decodeCaptureSettings(w, r, &input); err != nil {
+		if err := decodeSettingsRequest(w, r, &input); err != nil {
 			return err
 		}
 		if input.Enabled == nil {
@@ -148,8 +148,8 @@ func (s *APIService) serveNetworkSettings(w http.ResponseWriter, r *http.Request
 	})
 }
 
-func decodeCaptureSettings(w http.ResponseWriter, r *http.Request, input any) error {
-	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxCaptureSettingsBytes))
+func decodeSettingsRequest(w http.ResponseWriter, r *http.Request, input any) error {
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, maxSettingsRequestBytes))
 	decoder.DisallowUnknownFields()
 	if err := decoder.Decode(input); err != nil {
 		return status.Error(codes.InvalidArgument, "invalid settings request")

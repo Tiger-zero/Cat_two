@@ -2,6 +2,8 @@ import { create } from "@bufbuild/protobuf";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import InstanceSection from "@/components/Settings/InstanceSection";
+import LoginWallpaperSetting from "@/components/Settings/LoginWallpaperSetting";
+import { SettingList } from "@/components/Settings/SettingList";
 import { InstanceSetting_Key } from "@/types/proto/api/instance_service_pb";
 import { type User, User_Role, UserSchema } from "@/types/proto/api/user_service_pb";
 
@@ -84,15 +86,29 @@ describe("<InstanceSection> access setting", () => {
     const setting = instance.updateSetting.mock.calls[0][0];
     expect(setting.name).toBe("instance/settings/GENERAL");
     expect(setting.value.case).toBe("generalSetting");
-    expect(setting.value.value).toMatchObject({
-      additionalScript: "",
-      weekStartDayOffset: 1,
-      disallowUserRegistration: true,
-      disallowPasswordAuth: false,
-      disallowChangeUsername: false,
-      disallowChangeNickname: true,
-    });
+    expect(setting.value.value.weekStartDayOffset).toBe(1);
+    expect(instance.updateSetting.mock.calls[0][1]).toEqual(["general_setting.week_start_day_offset"]);
     expect(instance.fetchSetting).toHaveBeenCalledWith(InstanceSetting_Key.GENERAL);
+  });
+
+  it("disables the default sign-in wallpaper without overwriting other general settings", async () => {
+    render(
+      <SettingList>
+        <LoginWallpaperSetting />
+      </SettingList>,
+    );
+    const toggle = screen.getByRole("switch", { name: "setting.preference.login-wallpaper" });
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    await waitFor(() =>
+      expect(instance.updateSetting).toHaveBeenCalledWith(
+        expect.objectContaining({
+          name: "instance/settings/GENERAL",
+          value: { case: "generalSetting", value: expect.objectContaining({ disableLoginWallpaper: true }) },
+        }),
+        ["general_setting.disable_login_wallpaper"],
+      ),
+    );
   });
 
   it("groups calendar settings and their save button before administrator access", () => {

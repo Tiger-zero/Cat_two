@@ -39,7 +39,7 @@ interface InstanceContextValue extends InstanceState {
   generalSetting: InstanceSetting_GeneralSetting;
   initialize: () => Promise<void>;
   fetchSetting: (key: InstanceSetting_Key) => Promise<void>;
-  updateSetting: (setting: InstanceSetting) => Promise<void>;
+  updateSetting: (setting: InstanceSetting, updatePaths?: string[]) => Promise<void>;
 }
 
 const InstanceContext = createContext<InstanceContextValue | null>(null);
@@ -144,11 +144,14 @@ export function InstanceProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const updateSetting = useCallback(
-    async (setting: InstanceSetting) => {
+    async (setting: InstanceSetting, updatePaths?: string[]) => {
       const isAccessSetting = setting.value.case === "accessSetting";
       const updatedSetting = isAccessSetting
         ? await updateAccessSetting(setting)
-        : await instanceServiceClient.updateInstanceSetting({ instanceSetting: setting });
+        : await instanceServiceClient.updateInstanceSetting({
+            instanceSetting: setting,
+            updateMask: updatePaths ? { paths: updatePaths } : undefined,
+          });
       setState((prev) => ({
         ...prev,
         profile:

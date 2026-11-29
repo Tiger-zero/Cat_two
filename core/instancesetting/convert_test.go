@@ -17,7 +17,7 @@ func TestConversionRoundTrips(t *testing.T) {
 	settings := []*storepb.InstanceSetting{
 		{Key: storepb.InstanceSettingKey_GENERAL, Value: &storepb.InstanceSetting_GeneralSetting{GeneralSetting: &storepb.InstanceGeneralSetting{
 			DisallowUserRegistration: true, DisallowPasswordAuth: true,
-			WeekStartDayOffset: 1, DisallowChangeUsername: true, DisallowChangeNickname: true,
+			WeekStartDayOffset: 1, DisallowChangeUsername: true, DisallowChangeNickname: true, DisableLoginWallpaper: true,
 			CustomProfile: &storepb.InstanceCustomProfile{Title: "t", Description: "d", LogoUrl: "https://example.com/logo.png"},
 		}}},
 		{Key: storepb.InstanceSettingKey_TAGS, Value: &storepb.InstanceSetting_TagsSetting{TagsSetting: &storepb.InstanceTagsSetting{

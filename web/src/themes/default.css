@@ -49,6 +49,12 @@
       --memos-panel-shadow: 0 1px 2px rgb(24 45 32 / 3%), 0 6px 20px rgb(24 45 32 / 4%);
     }
 
+    [data-theme="light"] .settings-dialog {
+      --mu-line: #e2e2e2;
+      --mu-edge: #d0d0d0;
+      --mu-control-edge: #858585;
+    }
+
     [data-theme="dark"] {
       --mu-canvas: #121212;
       --mu-surface: var(--mu-canvas);
@@ -80,6 +86,12 @@
       --memos-activity-high: #8fc6a5;
       --memos-activity-today: var(--mu-primary);
       --memos-panel-shadow: 0 8px 24px rgb(0 0 0 / 13%);
+    }
+
+    [data-theme="dark"] .settings-dialog {
+      --mu-line: #383838;
+      --mu-edge: #525252;
+      --mu-control-edge: #848484;
     }
   }
 }

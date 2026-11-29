@@ -13,6 +13,7 @@ func (s *APIService) newInternalHandler(authorizer *Authorizer) http.Handler {
 	mux := http.NewServeMux()
 	RegisterSSERoutes(mux, s.SSEHub, s.Store, s.Secret)
 	s.registerTwoFactorRoutes(mux, authorizer)
+	s.registerWallpaperRoutes(mux, authorizer)
 	s.registerMemoTagRoutes(mux, authorizer)
 	s.registerMemoTrashRoutes(mux, authorizer)
 	if s.personalMode() {

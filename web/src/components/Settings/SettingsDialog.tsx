@@ -41,7 +41,7 @@ export default function SettingsDialog() {
         sheet={false}
         initialFocus={closeRef}
         finalFocus={settingsReturnFocus}
-        className="h-[min(46rem,calc(100dvh-3rem))] w-[min(66rem,calc(100vw-2rem))] bg-mu-surface light:bg-mu-canvas"
+        className="settings-dialog h-[min(46rem,calc(100dvh-3rem))] w-[min(66rem,calc(100vw-2rem))] bg-mu-surface light:bg-mu-canvas"
       >
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-mu-line/70 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">

@@ -22,6 +22,7 @@ import (
 	"golang.org/x/sync/semaphore"
 
 	"github.com/usememos/memos/core/access"
+	coreuser "github.com/usememos/memos/core/user"
 	"github.com/usememos/memos/internal/httphandler"
 	"github.com/usememos/memos/internal/identifier"
 	"github.com/usememos/memos/internal/imagelimit"
@@ -138,6 +139,7 @@ func NewFileServerService(profile *profile.Profile, store *store.Store, secret s
 func (s *FileServerService) RegisterRoutes(mux *http.ServeMux, fallback http.Handler) {
 	mux.Handle("/file/attachments/{uid}", httphandler.GET(httphandler.Func(s.serveAttachmentFile), fallback))
 	mux.Handle("/file/attachments/{uid}/{filename}", httphandler.GET(httphandler.Func(s.serveAttachmentFile), fallback))
+	mux.Handle("GET /file/users/{identifier}/wallpaper", httphandler.Func(s.serveWallpaper))
 	mux.Handle("/file/users/{identifier}/avatar", httphandler.GET(httphandler.Func(s.serveUserAvatar), fallback))
 	// A method pattern so that HEAD is served too: the web client sends a HEAD
 	// preflight before it hands the download to the browser.
@@ -193,6 +195,34 @@ func (s *FileServerService) serveAttachmentFile(w http.ResponseWriter, r *http.R
 	}
 
 	return s.serveAttachmentContent(w, r, attachment, wantThumbnail)
+}
+
+// serveWallpaper uses the same cookie or bearer authentication as private
+// attachments. The URL cannot select a different account's file.
+func (s *FileServerService) serveWallpaper(w http.ResponseWriter, r *http.Request) error {
+	setSecurityHeaders(w)
+	w.Header().Set("Cache-Control", privateAttachmentCacheControl)
+	caller, err := s.getCurrentUser(r.Context(), r)
+	if err != nil {
+		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to get current user", Cause: err}
+	}
+	if !access.IsActiveUser(caller) {
+		return &httphandler.Error{Code: http.StatusUnauthorized, Message: "authentication required"}
+	}
+	if caller.Username != r.PathValue("identifier") {
+		return &httphandler.Error{Code: http.StatusForbidden, Message: "forbidden access"}
+	}
+	file, err := coreuser.OpenWallpaper(s.Profile.Data, caller.ID)
+	if errors.Is(err, fs.ErrNotExist) {
+		return &httphandler.Error{Code: http.StatusNotFound, Message: "wallpaper not found"}
+	}
+	if err != nil {
+		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to open wallpaper", Cause: err}
+	}
+	defer file.Close()
+	// ServeContent sniffs the actual image type from the validated bytes.
+	http.ServeContent(w, r, "", time.Time{}, file)
+	return nil
 }
 
 // serveUserAvatar serves user avatar images.

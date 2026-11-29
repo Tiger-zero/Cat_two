@@ -8,9 +8,13 @@ import SignUp from "@/pages/SignUp";
 const profile = vi.hoisted(() => ({ needsSetup: false }));
 
 vi.mock("@/contexts/InstanceContext", () => ({
-  useInstance: () => ({ profile, generalSetting: {}, initialize: vi.fn() }),
+  useInstance: () => ({ profile, generalSetting: {}, isInitialized: true, initialize: vi.fn() }),
 }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ initialize: vi.fn() }) }));
+vi.mock("@/hooks/useLoginWallpaper", () => ({
+  useLoginWallpaper: (enabled: boolean) =>
+    enabled ? { imageUrl: "/auth/wallpaper/image?v=photo", title: "Bridge", copyright: "© Photographer" } : null,
+}));
 
 vi.mock("@/components/AuthFooter", () => ({ default: () => null }));
 vi.mock("@/components/PasswordSignInForm", () => ({
@@ -29,6 +33,7 @@ describe("<SignIn>", () => {
   it("shows password sign-in and preserves a safe destination", () => {
     renderPage("/auth?redirect=%2Fmemos%2Fexample");
 
+    expect(screen.getByText("© Photographer")).toBeVisible();
     expect(screen.getByTestId("password-sign-in")).toHaveTextContent("/memos/example");
     expect(screen.queryByRole("link", { name: "common.sign-up" })).not.toBeInTheDocument();
   });
@@ -57,6 +62,7 @@ describe("<SignIn>", () => {
 
     expect(screen.getByTestId("password-sign-in")).toHaveTextContent("/memos/example");
     expect(screen.getByRole("link", { name: "auth.back-to-sign-in" })).toHaveAttribute("href", "/auth?redirect=%2Fmemos%2Fexample");
+    expect(screen.getByText("© Photographer")).toBeVisible();
   });
 });
 
@@ -92,6 +98,7 @@ describe("first administrator setup", () => {
     );
 
     expect(screen.getByRole("heading", { name: "auth.setup-title" })).toBeInTheDocument();
+    expect(screen.queryByText("© Photographer")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "auth.create-admin-account" })).toBeInTheDocument();
   });
 });

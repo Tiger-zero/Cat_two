@@ -22,6 +22,7 @@ import (
 	"github.com/usememos/memos/server/api"
 	"github.com/usememos/memos/server/fileserver"
 	"github.com/usememos/memos/server/frontend"
+	"github.com/usememos/memos/server/loginwallpaper"
 	"github.com/usememos/memos/server/mcp"
 	"github.com/usememos/memos/store"
 )
@@ -51,6 +52,7 @@ type Server struct {
 	httpServer     *http.Server
 	apiService     *api.APIService
 	messageCapture *messageCapture
+	loginWallpaper *loginwallpaper.Service
 
 	// backgroundCancel stops the startup jobs, and backgroundJobs waits for
 	// them, before the store closes.
@@ -97,6 +99,12 @@ func NewServer(ctx context.Context, profile *profile.Profile, store *store.Store
 
 	apiService := api.NewAPIService(s.Secret, profile, store)
 	s.apiService = apiService
+	s.loginWallpaper = loginwallpaper.New(profile.Data, func(ctx context.Context) (bool, error) {
+		general, err := s.Store.GetInstanceGeneralSetting(ctx)
+		return !general.GetDisableLoginWallpaper(), err
+	})
+	apiService.LoginWallpaperEnabledChanged = s.loginWallpaper.SetEnabled
+	s.loginWallpaper.RegisterRoutes(mux)
 	if err := s.configureMessageCapture(ctx, mux); err != nil {
 		return nil, errors.Wrap(err, "failed to load message capture settings")
 	}
@@ -179,6 +187,7 @@ func (s *Server) startBackgroundJobs() {
 	if s.messageCapture != nil {
 		s.messageCapture.start(ctx)
 	}
+	s.backgroundJobs.Go(func() { s.loginWallpaper.Run(ctx) })
 	runner := memopayload.NewRunner(s.Store, s.apiService.MarkdownService)
 	s.backgroundJobs.Go(func() {
 		if err := runner.Backfill(ctx); err != nil && ctx.Err() == nil {

@@ -9,6 +9,7 @@ interface SaveInstanceSettingOptions {
   key: InstanceSetting_Key;
   setting: InstanceSetting;
   errorContext: string;
+  updatePaths?: string[];
   showSuccessToast?: boolean;
 }
 
@@ -19,9 +20,9 @@ const useInstanceSettingUpdater = () => {
   const { updateSetting, fetchSetting } = useInstance();
 
   return useCallback(
-    async ({ key, setting, errorContext, showSuccessToast = true }: SaveInstanceSettingOptions) => {
+    async ({ key, setting, errorContext, updatePaths, showSuccessToast = true }: SaveInstanceSettingOptions) => {
       try {
-        await updateSetting(setting);
+        await updateSetting(setting, updatePaths);
         // ACCESS is updated in the React Query cache from the mutation response.
         // Refetching it here would duplicate the request after every save.
         if (key !== InstanceSetting_Key.ACCESS) {

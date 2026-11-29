@@ -55,7 +55,7 @@ const Home = () => {
   };
 
   return (
-    <div className="min-h-full w-full bg-mu-canvas pb-8 text-mu-text">
+    <div className="min-h-full w-full pb-8 text-mu-text">
       <WelcomeGuideDialog open={welcomeGuide.open} onOpenChange={welcomeGuide.onOpenChange} />
       <NewMemoProvider>
         <PagedMemoList
