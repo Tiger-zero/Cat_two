@@ -5,11 +5,11 @@ then its color.md). Every token is a CSS variable named `--mu-<name>`; the Tailw
 carry an `mu-` prefix (`bg-mu-surface`, `text-mu-text-secondary`).
 
 - **Light** uses `#FFFFFF` for the page canvas (including the trash) and the desktop home sidebar, account panel,
-  calendar, composer, and note cards. Saved home notes have a 1px black outline. The desktop home
+  calendar, composer, and note cards. Saved home notes have a 1px light gray border (`#D6D6D6`). The desktop home
   calendar uses `#C2E8D1` for dates with notes and `#EFEFEF` for empty dates.
   **Dark** uses `#121212` for the canvas, sidebar and shared surfaces, with lighter green actions.
   Its desktop home calendar uses green activity levels and `#3D3D3D` for empty dates. Both themes
-  use a borderless desktop home sidebar with unlabeled date blocks.
+  use a borderless, opaque desktop home sidebar with unlabeled date blocks, even over a wallpaper.
   Both use the same component roles and are selected by `data-theme="light" | "dark"` on `<html>`.
   `utils/theme.ts` sets the attribute from the saved preference (`default`, `default-dark`, `paper` or
   `system`, kept as they are in the account setting and in localStorage) and the OS scheme.

@@ -67,7 +67,7 @@ const Home = () => {
                 memo={memo}
                 showPinned
                 compact={compact}
-                className={cn("md:light:bg-white", checked ? "border-mu-accent" : "light:border-black")}
+                className={cn("md:light:bg-white", checked ? "border-mu-accent" : "border-home-note-edge")}
               />
             );
             if (!selectedNames || memo.creator !== user?.name) return memoView;

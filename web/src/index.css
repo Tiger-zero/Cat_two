@@ -47,14 +47,6 @@
     background-repeat: no-repeat;
   }
 
-  [data-home-wallpaper] [data-home-collection] {
-    background-color: color-mix(in srgb, var(--mu-canvas) 87%, transparent);
-  }
-
-  [data-home-wallpaper] [data-home-collection] :is([data-sidebar-header] > div, .memos-panel) {
-    background-color: transparent;
-  }
-
   @variant md {
     [data-home-wallpaper] [data-slot="memo-stream-toolbar"] {
       background-color: var(--mu-canvas);

@@ -27,6 +27,7 @@
       --mu-edge: #cbd7cb;
       --mu-control-edge: #7f897f;
       --mu-line: #dce5db;
+      --memos-home-note-edge: #d6d6d6;
       --mu-overlay: rgb(20 32 25 / 34%);
       --mu-text: #000000;
       --mu-text-secondary: var(--mu-text);
@@ -66,6 +67,7 @@
       --mu-edge: #46584d;
       --mu-control-edge: #69796e;
       --mu-line: #344239;
+      --memos-home-note-edge: var(--mu-line);
       --mu-overlay: rgb(5 9 6 / 64%);
       --mu-text: #ffffff;
       --mu-text-secondary: var(--mu-text);
@@ -97,6 +99,7 @@
 }
 
 @theme inline {
+  --color-home-note-edge: var(--memos-home-note-edge, var(--mu-line));
   --font-sans: var(--mu-font-sans);
   --font-mono: var(--mu-font-mono);
   /* The wordmark face: Source Serif where installed, then serifs of a similar transitional cut. */

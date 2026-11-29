@@ -21,7 +21,7 @@ function WallpaperPreview({ theme, label, imageUrl, opacity }: PreviewProps) {
       >
         {imageUrl && <img src={imageUrl} alt="" className="absolute inset-0 size-full object-cover" style={{ opacity: opacity / 100 }} />}
         <div className="absolute inset-y-[6%] inset-x-[12%] grid grid-cols-[30%_1fr] gap-[5%]">
-          <div className="flex flex-col gap-[7%] rounded-sm bg-mu-canvas/87 p-[9%]">
+          <div className="flex flex-col gap-[7%] rounded-sm bg-mu-canvas p-[9%]">
             <div className="flex items-center gap-1">
               <span className="size-1.5 rounded-full bg-mu-primary" />
               <span className="h-0.5 w-2/5 rounded-full bg-mu-text/70" />
@@ -41,7 +41,7 @@ function WallpaperPreview({ theme, label, imageUrl, opacity }: PreviewProps) {
               <span className="h-0.5 w-1/3 rounded-full bg-mu-text/35" />
             </div>
             {[0, 1].map((row) => (
-              <div key={row} className="flex flex-col justify-evenly rounded-sm border border-mu-line bg-mu-canvas px-[5%]">
+              <div key={row} className="flex flex-col justify-evenly rounded-sm border border-home-note-edge bg-mu-canvas px-[5%]">
                 <span className="h-0.5 w-1/3 rounded-full bg-mu-text/65" />
                 <span className="h-0.5 w-3/4 rounded-full bg-mu-text/35" />
                 <span className="h-0.5 w-1/5 rounded-sm bg-mu-accent/60" />
