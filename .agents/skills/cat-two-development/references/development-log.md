@@ -2,6 +2,12 @@
 
 ## 2026-11-29（上海时间）
 
+### 镜像 0.24
+
+13:14 发布 Docker Hub `0.24`。笔记输入框可直接插入待办清单。完成项显示删除线，复选框与首行文字垂直居中。此版本也将浅色笔记操作菜单和批注弹窗改为纯白背景。 [待办清单](../../cat-two-product-development/references/product-guide.md#网页里的功能)
+
+`0.24`、`latest` 和完整提交标签均指向镜像索引 `sha256:eb9893727b0c3cbc45e39f361f734444efe1e9006431c0ed94c8fab7c28372a2`。AMD64 与 ARM64 镜像均来自提交 `2cdd85381`，并通过 SQLite 新装和同卷重建。正式 AMD64 镜像在浏览器中验证了富文本和 Markdown 输入待办、勾选、取消和刷新；容器重启后五篇测试笔记的状态均正确。 [发布工作流](https://github.com/Tiger-zero/Cat_two/actions/runs/46227755621) · [Docker Hub](https://hub.docker.com/r/tiger2896/cat_two/tags?name=0.24)
+
 ### 镜像 0.23
 
 09:55 发布 Docker Hub `0.23`。已有笔记支持写批注，保存后的卡片带有来源链接，并继承原笔记的标签。点击蓝色箭头可回看同标签记录，点击原笔记的批注条数可只看直接批注。 [批注用法](../../cat-two-product-development/references/product-guide.md#用批注持续记录一个目标)

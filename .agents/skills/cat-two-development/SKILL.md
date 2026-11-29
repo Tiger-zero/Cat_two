@@ -106,3 +106,4 @@ Cat_two 是单账户、自托管的个人笔记应用。新实例首次设置时
 - **2026-11-29 10:59**　浅色笔记操作菜单、复制子菜单、批注弹窗和输入区统一使用纯白画布。Chromium 实测四处均为 `#FFFFFF`，并核对深色与纸张主题。102 项相关测试、前端静态检查和生产构建通过。 [桌面配色](../cat-two-ui-development/references/desktop-visual-design.md#cat_two-主题)
 - **2026-11-29 12:57**　笔记输入工具栏可直接创建待办清单，也可将已有段落转换为待办。Chromium 验证了富文本、Markdown 及手机宽度下连续输入、保存、勾选和刷新回读。1377 项前端测试、静态检查和生产构建通过。 [笔记输入](../cat-two-product-development/references/product-guide.md#网页里的功能)
 - **2026-11-29 13:04**　富文本与阅读卡片共用待办样式。勾选后正文显示删除线，勾选框与首行居中。Chromium 验证了深浅主题下勾选、取消、刷新和嵌套待办的独立显示。1377 项前端测试和生产构建通过。 [待办清单](../cat-two-product-development/references/product-guide.md#网页里的功能)
+- **2026-11-29 13:14**　发布待办清单与浅色笔记菜单更新 `0.24`。核对三个标签及两种架构的源码提交，验证了正式镜像的待办输入、勾选和容器重启后回读。 [发布记录](references/development-log.md#镜像-024)
