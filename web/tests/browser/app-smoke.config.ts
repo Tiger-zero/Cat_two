@@ -41,7 +41,9 @@ go run -buildvcs=true ./cmd/memos --addr 127.0.0.1 --port 18081 --unix-sock= --i
     },
     {
       cwd: resolve(repository, "web"),
-      command: "pnpm exec vite --config tests/browser/app-smoke-vite.config.mts --host 127.0.0.1 --port 3075 --strictPort",
+      command: process.env.CAT_TWO_SMOKE_DIST
+        ? 'pnpm exec vite preview --outDir "$CAT_TWO_SMOKE_DIST" --host 127.0.0.1 --port 3075 --strictPort'
+        : "pnpm exec vite --config tests/browser/app-smoke-vite.config.mts --host 127.0.0.1 --port 3075 --strictPort",
       env: { DEV_PROXY_SERVER: backend },
       url: baseURL,
       timeout: 60_000,

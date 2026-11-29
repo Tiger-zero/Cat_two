@@ -5,12 +5,20 @@ on:
     branches: [main]
     paths:
       - "web/**"
+      - "!web/docs/**"
+      - "!web/src/**/README.md"
+      - "!web/tests/browser/README.md"
+      - "core/memoexport/testdata/1.0/*"
       - ".github/actions/setup-web/**"
       - ".github/workflows/frontend-tests.yml"
   pull_request:
     branches: [main]
     paths:
       - "web/**"
+      - "!web/docs/**"
+      - "!web/src/**/README.md"
+      - "!web/tests/browser/README.md"
+      - "core/memoexport/testdata/1.0/*"
       - ".github/actions/setup-web/**"
       - ".github/workflows/frontend-tests.yml"
   workflow_call:
@@ -25,7 +33,7 @@ concurrency:
 
 jobs:
   lint:
-    name: Lint
+    name: Static checks and unit tests
     if: inputs.release-verification || github.event_name != 'push' || !contains(github.event.head_commit.message, '[publish dockerhub]')
     runs-on: ubuntu-latest
     steps:
@@ -47,28 +55,3 @@ jobs:
       - name: Run unit tests
         working-directory: web
         run: pnpm test
-
-      - uses: ./.github/actions/setup-go
-        if: inputs.release-verification
-
-      - name: Verify the application in Chromium
-        if: inputs.release-verification
-        working-directory: web
-        run: |
-          pnpm exec playwright install --with-deps chromium
-          pnpm exec playwright test --config tests/browser/app-smoke.config.ts
-
-      - name: Build the embedded web app
-        if: inputs.release-verification
-        working-directory: web
-        run: pnpm release
-
-      - name: Save the tested web build
-        if: inputs.release-verification
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: cat-two-frontend
-          path: server/frontend/dist
-          if-no-files-found: error
-          overwrite: true
-          retention-days: 7

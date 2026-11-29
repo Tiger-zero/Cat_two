@@ -15,6 +15,7 @@ import {
   useEditorStore,
 } from "@/components/MemoEditor/edit/state";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import i18n from "@/i18n";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 import { MemoSchema } from "@/types/proto/api/memo_service_pb";
 import { UserSchema } from "@/types/proto/api/user_service_pb";
@@ -151,6 +152,7 @@ function App() {
 }
 const root = document.getElementById("root");
 if (!root) throw new Error("Missing test root");
+await i18n.changeLanguage(document.documentElement.lang);
 createRoot(root).render(
   <QueryClientProvider client={new QueryClient()}>
     <AuthProvider>

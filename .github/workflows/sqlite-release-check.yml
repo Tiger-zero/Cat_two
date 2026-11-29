@@ -1,7 +1,22 @@
 name: SQLite Release Check
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/checksqlite/**"
+      - ".github/workflows/sqlite-release-check.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "scripts/checksqlite/**"
+      - ".github/workflows/sqlite-release-check.yml"
   workflow_call:
+    inputs:
+      online:
+        description: Check SQLite.org when called by the release workflow
+        type: boolean
+        default: true
   workflow_dispatch:
 
 permissions:
@@ -9,8 +24,11 @@ permissions:
 
 jobs:
   check:
-    name: Compare the embedded engine with SQLite.org
+    name: ${{ (inputs.online || github.event_name == 'workflow_dispatch') && 'Compare the embedded engine with SQLite.org' || 'Test the SQLite release checker' }}
+    if: inputs.online || github.event_name != 'push' || !contains(github.event.head_commit.message, '[publish dockerhub]')
     runs-on: ubuntu-latest
+    env:
+      ONLINE: ${{ inputs.online || github.event_name == 'workflow_dispatch' }}
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -18,5 +36,19 @@ jobs:
 
       - uses: ./.github/actions/setup-go
 
+      - name: Test the release checker against offline fixtures
+        if: env.ONLINE != 'true'
+        run: |
+          go fix -diff ./scripts/checksqlite
+          go test -mod=readonly ./scripts/checksqlite
+
+      - name: Lint the release checker
+        if: env.ONLINE != 'true'
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
+        with:
+          version: v2.14.0
+          args: --timeout=3m ./scripts/checksqlite
+
       - name: Check for significant SQLite updates
+        if: env.ONLINE == 'true'
         run: go run -mod=readonly ./scripts/checksqlite

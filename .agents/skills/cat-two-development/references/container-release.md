@@ -8,7 +8,7 @@
 
 2026-11-29 发布的 Docker Hub `0.27` 内置 SQLite 3.54.1。发布时核对 `latest` 与 `0.27` 均对应提交 `49c9dd277`。 [0.27 发布记录](development-log.md#镜像-027)
 
-发布候选会扫描 Go 服务实际调用的已知漏洞，并检查 Web 生产依赖的高严重度公告。构建作业使用固定提交的 Action，双架构候选随镜像生成 SBOM。Docker Hub 写令牌请限定至本项目需要的仓库和操作。 [后端检查](../../../../.github/workflows/backend-tests.yml) · [Web 检查](../../../../.github/workflows/frontend-tests.yml) · [发布工作流](../../../../.github/workflows/cat-two-container.yml)
+发布候选会扫描 Go 服务实际调用的已知漏洞，并检查 Web 生产依赖的高严重度公告。前端静态检查和单元测试与 Chromium 并行执行。Chromium 使用本次提交的生产网页验证登录、草稿恢复和 MCP 连接等流程，成功后上传这份产物供双架构候选使用。构建作业使用固定提交的 Action，双架构候选随镜像生成 SBOM。Docker Hub 写令牌请限定至本项目需要的仓库和操作。 [后端检查](../../../../.github/workflows/backend-tests.yml) · [Web 检查](../../../../.github/workflows/frontend-tests.yml) · [Chromium 检查](../../../../.github/workflows/frontend-browser-tests.yml) · [发布工作流](../../../../.github/workflows/cat-two-container.yml)
 
 ## 检查 SQLite 更新
 
@@ -30,7 +30,9 @@ docker build -f scripts/Dockerfile \
 
 把独立测试项目的 `compose.yaml` 中的 `image` 改为 `cat-two:local`，执行 `docker compose up -d`。 [项目 Compose](../../../../compose.yaml)
 
-普通推送会按路径判断构建范围。例如只改 `web/tests/` 或 `web/src/` 下的 README 会跳过镜像构建，和源码放在一起的 Web 单元测试仍匹配 `web/**`。本地冒烟未传入候选镜像时，会在临时目录准备 Docker 上下文和前端产物。跨 runner 可恢复 Go 模块下载层，编译阶段离线运行。
+普通推送按路径选择检查。只改 `web/tests/` 或 Vitest、Biome 配置时运行相应的网页检查。单独修改 SQLite 版本检查工具时，使用本地样本运行该包的测试和静态检查。
+
+普通 AMD64 容器冒烟按整个 `web/` 目录、Web 安装 Action 和根 `.gitignore` 的 Git 对象标识精确复用生产网页。正式发布从当前运行的 Chromium 作业取得产物。普通冒烟与双架构发布各自写入 BuildKit 缓存索引，两者均可读取已有镜像层。本地冒烟在临时目录准备前端产物，Docker 通过只读挂载读取编译输入并离线编译。新增 Go 源码目录或嵌入资源时，同步更新构建上下文清单。 [构建上下文](../../../../.dockerignore) · [Dockerfile](../../../../scripts/Dockerfile)
 
 ## 验证发布
 

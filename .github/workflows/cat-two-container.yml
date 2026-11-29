@@ -15,6 +15,8 @@ on:
       - '!web/docs/**'
       - '!web/tests/**'
       - '!web/src/**/README.md'
+      - '!web/biome.json'
+      - '!web/vitest.config.mts'
       - 'proto/gen/openapi.yaml'
       - 'server/frontend/dist/**'
       - 'store/migration/**'
@@ -72,6 +74,12 @@ jobs:
     with:
       release-verification: true
 
+  frontend-browser:
+    if: github.repository == 'Tiger-zero/Cat_two' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish dockerhub]')))
+    uses: ./.github/workflows/frontend-browser-tests.yml
+    with:
+      release-verification: true
+
   proto:
     if: github.repository == 'Tiger-zero/Cat_two' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish dockerhub]')))
     uses: ./.github/workflows/proto-linter.yml
@@ -102,7 +110,7 @@ jobs:
             jq -e '
               # Match the pull_request path filters above.
               def container_input:
-                (test("^(web/(docs|tests)/|web/src/(.*/)?README[.]md$)") | not)
+                (test("^web/((docs|tests)/|src/(.*/)?README[.]md$|biome[.]json$|vitest[.]config[.]mts$)") | not)
                 and (
                   (endswith(".go") and (endswith("_test.go") | not) and (startswith("scripts/checksqlite/") | not))
                   or test("^(web/|server/frontend/dist/|store/(migration|seed)/|[.]github/actions/setup-web/)")
@@ -147,11 +155,25 @@ jobs:
           python3 -B scripts/cat_two_docker_release_test.py
           bash scripts/entrypoint_test.sh
 
-      - uses: ./.github/actions/setup-web
+      - name: Identify the web build inputs
+        id: web-inputs
         if: steps.scope.outputs.skip != 'true' && env.RELEASE_REQUESTED != 'true'
+        run: |
+          echo "key=smoke-web-v1-$(git rev-parse HEAD:web)-$(git rev-parse HEAD:.github/actions/setup-web)-$(git rev-parse HEAD:.gitignore)" >> "$GITHUB_OUTPUT"
+
+      - name: Reuse the web build for identical inputs
+        id: web-bundle
+        if: steps.scope.outputs.skip != 'true' && env.RELEASE_REQUESTED != 'true'
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+        with:
+          path: server/frontend/dist
+          key: ${{ steps.web-inputs.outputs.key }}
+
+      - uses: ./.github/actions/setup-web
+        if: steps.scope.outputs.skip != 'true' && env.RELEASE_REQUESTED != 'true' && steps.web-bundle.outputs.cache-hit != 'true'
 
       - name: Build the embedded web app
-        if: steps.scope.outputs.skip != 'true' && env.RELEASE_REQUESTED != 'true'
+        if: steps.scope.outputs.skip != 'true' && env.RELEASE_REQUESTED != 'true' && steps.web-bundle.outputs.cache-hit != 'true'
         working-directory: web
         run: pnpm release
 
@@ -177,8 +199,10 @@ jobs:
           build-args: |
             VERSION=${{ steps.version.outputs.version }}
             COMMIT=${{ github.sha }}
-          cache-from: type=gha,scope=cat-two-container
-          cache-to: type=gha,mode=max,scope=cat-two-container,ignore-error=true
+          cache-from: |
+            type=gha,scope=cat-two-smoke-amd64
+            type=gha,scope=cat-two-container
+          cache-to: type=gha,mode=max,scope=cat-two-smoke-amd64,ignore-error=true
 
       - name: Verify the web app and persistent SQLite data
         if: steps.scope.outputs.skip != 'true' && env.RELEASE_REQUESTED != 'true'
@@ -187,7 +211,7 @@ jobs:
   stage:
     name: Build the container candidate
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[publish dockerhub]'))
-    needs: [verify, backend, frontend, proto]
+    needs: [verify, backend, frontend, frontend-browser, proto]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -240,7 +264,9 @@ jobs:
           build-args: |
             VERSION=${{ needs.verify.outputs.version }}
             COMMIT=${{ github.sha }}
-          cache-from: type=gha,scope=cat-two-container
+          cache-from: |
+            type=gha,scope=cat-two-container
+            type=gha,scope=cat-two-smoke-amd64
           cache-to: type=gha,mode=max,scope=cat-two-container,ignore-error=true
 
   smoke:

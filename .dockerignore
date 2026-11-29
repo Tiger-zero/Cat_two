@@ -1,27 +1,23 @@
-# Build and local output
-/build/
-/bin/
-/tmp/
-/memos
-/memos.exe
-coverage.out
-/.pnpm-store/
-/.worktrees/
+# Send only the inputs used to build or run the release image.
+**
+!go.mod
+!go.sum
+!LICENSE
+!cmd/**/*.go
+!core/**/*.go
+!filter/**/*.go
+!internal/**/*.go
+!markdown/**/*.go
+!proto/**/*.go
+!server/**/*.go
+!store/**/*.go
+**/*_test.go
+**/test/**
+**/testutil/**
 
-# Not used by the image build
-/web/
-/.agents/
-/.github/
-*.md
-/.gitignore
-/.dockerignore
-/.golangci.yaml
-
-# Local metadata and secrets
-/.git/
-/.env
-/.env.*
-/.idea/
-/.vscode/
-/.claude/
-**/.DS_Store
+# Non-Go files embedded by the server binary, including the production SPA.
+!proto/gen/openapi.yaml
+!store/migration/sqlite/*.sql
+!server/frontend/dist/**
+!scripts/check_frontend_build.sh
+!scripts/entrypoint.sh

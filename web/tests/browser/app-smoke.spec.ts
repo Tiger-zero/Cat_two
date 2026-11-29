@@ -138,7 +138,7 @@ test("sets up the instance, writes notes with attachments, and manages MCP witho
     await expect(page.getByRole("button", { name: "导入其他文件", exact: true })).toBeVisible();
   });
 
-  await test.step("Use the MCP service address displayed by the split Vite setup", async () => {
+  await test.step("Use the MCP service address displayed for the browser origin", async () => {
     await page.goto("/?settings=mcp");
     await expect(page.getByRole("heading", { name: "MCP", exact: true })).toBeVisible();
     const create = page.getByRole("button", { name: "创建 MCP 连接", exact: true });

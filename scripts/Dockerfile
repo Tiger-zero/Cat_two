@@ -9,21 +9,18 @@ RUN apk add --no-cache git ca-certificates
 COPY go.mod go.sum ./
 RUN go mod download
 
-# Copy source code (use .dockerignore to exclude unnecessary files)
-COPY . .
-
-# Please build frontend first, so that the static files are available.
-# Refer to `pnpm release` in package.json for the build command.
+# Mount the filtered source and prebuilt SPA without storing them in another image layer.
 ARG TARGETOS TARGETARCH VERSION COMMIT=unknown
-RUN --network=none --mount=type=cache,target=/root/.cache/go-build \
+RUN --network=none --mount=type=bind,target=/src --mount=type=cache,target=/root/.cache/go-build \
     : "${VERSION:?Pass VERSION from scripts/release_version.sh development-version or a release tag}" && \
+    cd /src && \
     sh scripts/check_frontend_build.sh server/frontend/dist && \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -mod=readonly \
       -trimpath \
       -ldflags="-s -w -X github.com/usememos/memos/internal/version.Version=${VERSION} -X github.com/usememos/memos/internal/version.Commit=${COMMIT} -extldflags '-static'" \
       -tags netgo,osusergo \
-      -o memos \
+      -o /backend-build/memos \
       ./cmd/memos
 
 # Use minimal Alpine with security updates
@@ -39,7 +36,7 @@ RUN apk upgrade --no-cache && \
 
 # Copy binary and entrypoint to /usr/local/memos
 COPY --from=backend /backend-build/memos /usr/local/memos/memos
-COPY --from=backend --chmod=755 /backend-build/scripts/entrypoint.sh /usr/local/memos/entrypoint.sh
+COPY --chmod=755 scripts/entrypoint.sh /usr/local/memos/entrypoint.sh
 COPY LICENSE /usr/share/licenses/cat-two/LICENSE
 
 # Start as root to prepare empty volumes before dropping privileges.

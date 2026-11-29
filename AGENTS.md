@@ -157,12 +157,14 @@ localization, accessibility, and desktop verification. Read it before editing fr
 
 - Workflows install toolchains through `.github/actions/setup-go` (Go version from `go.mod`) and `.github/actions/setup-web`
   (pnpm from `web/package.json`, Node 24, `pnpm install`); change versions there, not per workflow.
-- Backend CI: Go 1.27.4, `go mod tidy`, `go fix -diff ./...`, golangci-lint v2.14.0 (including goimports), test groups
-  `store`, `server`, `internal`, `other` (`cmd`, `core`, `markdown`, `filter`, `proto` and Cat_two script tests).
+- Backend CI runs `go mod tidy`, `go fix -diff ./...`, golangci-lint and three test jobs. The store job uses SQLite,
+  the server job runs with `-race`, and the third runs the remaining application packages with `-race` plus the script tests.
+  A change confined to `scripts/checksqlite/` gets package-level checks in the SQLite Release Check workflow.
 - Backend, frontend and Proto workflows use changed-path filters. The container workflow checks its input paths on ordinary
   pushes and always builds for manual or explicit publish requests.
 - Backend store tests use SQLite. The [container smoke script](scripts/release_smoke_test.sh) tests a fresh candidate and its
   persistent data after container recreation.
-- Frontend CI: Node 24, pnpm 11.0.1, `pnpm lint` and `pnpm test`. The container workflow builds the production web assets.
+- Frontend CI runs `pnpm lint` and `pnpm test`. During releases a parallel Chromium job tests the production web bundle
+  and passes it to the container build. For new Go source directories or embedded assets, update `.dockerignore` to include them.
 - Proto CI: `buf lint` and `buf format` check.
 - Docker runtime uses Alpine 3.24 and runs the application as a non-root user on port 5230. Cat_two publishes amd64 and arm64. See `scripts/Dockerfile`.

@@ -119,3 +119,4 @@ Cat_two 是单账户、自托管的个人笔记应用。新实例首次设置时
 - **2026-11-29 18:21**　将 SQLite 引擎从 3.53.3 升至 3.54.1，Go 驱动更新为 `modernc.org/sqlite v1.63.0`。使用锁定的驱动执行 `sqlite_version()` 和 `sqlite_source_id()`，版本和源码标识均与官方发布一致。全量 Go 测试和构建通过。 [SQLite 发布记录](https://sqlite.org/releaselog/3_54_1.html) · [部署与升级](../cat-two-product-development/references/deployment.md#备份和升级)
 - **2026-11-29 18:31**　发布 Docker Hub `0.27`。核对三个标签和双平台软件物料清单，正式 AMD64 应用查询返回 SQLite 3.54.1，复用 `0.26` 数据卷通过读写、附件和重启验证。 [发布记录](references/development-log.md#镜像-027)
 - **2026-11-29 18:32**　镜像发布增加 SQLite 上游稳定版核对，在当前发布对话和 GitHub Actions 中提醒新系列及值得关注的修复。已核对真实官网的 3.54.1 和历史补丁，使用模拟响应验证常规补丁、重要补丁、页面异常和离线处理。 [检查说明](references/container-release.md#检查-sqlite-更新)
+- **2026-11-29 18:46**　根据 0.26 和 0.27 的发布记录，将前端单测与生产网页的 Chromium 验证并行。后端三个测试作业覆盖全部 Go 包；SQLite 版本工具单独变更时按包验证。普通容器冒烟按 Web 输入复用产物，独立写入 AMD64 缓存；正式镜像使用本次浏览器验证过的网页。 [构建与发布](references/container-release.md)
