@@ -213,8 +213,11 @@ set_current_base_url() {
 connect_rpc() {
   local procedure="$1" payload="$2" token="${3:-}"
   local -a authorization=()
+  if [[ -n "${4:-}" ]]; then
+    authorization+=(--header "@$4")
+  fi
   if [[ -n "$token" ]]; then
-    authorization=(--header "Authorization: Bearer $token")
+    authorization+=(--header "Authorization: Bearer $token")
   fi
   curl --fail-with-body --silent --show-error --max-time 30 \
     --header 'Content-Type: application/json' \
@@ -268,8 +271,12 @@ assert_candidate_commit() {
 
 create_admin() {
   local payload response
+  local setup_header="$temp_dir/first-setup.header"
+  (umask 077; printf 'X-Cat-Two-Setup-Token: ' > "$setup_header")
+  docker exec "$fresh_container" cat /var/opt/memos/setup-token >> "$setup_header"
   payload='{"user":{"username":"smoke-admin","password":"smoke-password","email":"smoke@example.test"}}'
-  response="$(connect_rpc 'UserService/CreateUser' "$payload")"
+  response="$(connect_rpc 'UserService/CreateUser' "$payload" "" "$setup_header")"
+  rm -f "$setup_header"
   jq -e '.username == "smoke-admin" and .role == "ADMIN"' <<<"$response" >/dev/null
 }
 

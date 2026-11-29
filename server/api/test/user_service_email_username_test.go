@@ -52,38 +52,6 @@ func TestUserServiceWithEmailLikeUsername(t *testing.T) {
 		require.Equal(t, "users/alice@example.com", got.Name)
 	})
 
-	t.Run("BatchGetUsers accepts email-like legacy username", func(t *testing.T) {
-		ts := NewTestService(t)
-		defer ts.Cleanup()
-
-		user, err := ts.CreateRegularUser(ctx, "batch@example.com")
-		require.NoError(t, err)
-
-		resp, err := ts.Service.BatchGetUsers(ctx, &apipb.BatchGetUsersRequest{
-			Names: []string{"users/ batch@example.com ", "users/missing@example.com", "users/batch@example.com"},
-		})
-		require.NoError(t, err)
-		require.Len(t, resp.Users, 1)
-		require.Equal(t, user.Username, resp.Users[0].Username)
-		require.Equal(t, "users/batch@example.com", resp.Users[0].Name)
-	})
-
-	t.Run("BatchGetUsers accepts underscore legacy username", func(t *testing.T) {
-		ts := NewTestService(t)
-		defer ts.Cleanup()
-
-		user, err := ts.CreateRegularUser(ctx, "legacy_batch")
-		require.NoError(t, err)
-
-		resp, err := ts.Service.BatchGetUsers(ctx, &apipb.BatchGetUsersRequest{
-			Names: []string{"users/legacy_batch"},
-		})
-		require.NoError(t, err)
-		require.Len(t, resp.Users, 1)
-		require.Equal(t, user.Username, resp.Users[0].Username)
-		require.Equal(t, "users/legacy_batch", resp.Users[0].Name)
-	})
-
 	t.Run("ListUserSettings accepts email-like username in parent", func(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()

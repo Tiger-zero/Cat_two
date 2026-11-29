@@ -22,7 +22,6 @@ vi.mock("@/contexts/MemoFilterContext", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/contexts/MemoFilterContext")>()),
   useMemoFilterContext: () => ({ getFiltersByFactor: () => [], addFilter: vi.fn(), removeFilter: vi.fn() }),
 }));
-vi.mock("@/contexts/MentionResolutionContext", () => ({ useResolvedMentionUsernames: () => new Set<string>() }));
 vi.mock("@/hooks/useNavigateTo", () => ({ default: () => vi.fn() }));
 
 const setup = () => {

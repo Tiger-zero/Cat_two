@@ -5,9 +5,12 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	stderrors "errors"
 	"io"
+	"log/slog"
 	"os"
 	"strings"
+	"time"
 
 	"github.com/pkg/errors"
 )
@@ -20,6 +23,9 @@ const memoBodyStagePrefix = ".memo-body-"
 var errMemoBodyDigestMismatch = errors.New("memo body digest does not match its file")
 
 type memoBodyDriver interface {
+	PendingMemoBodies(context.Context, string) ([]MemoBodyCleanup, error)
+	QueueMemoBody(context.Context, string) error
+	CompleteMemoBody(context.Context, string) error
 	GetMemoBodyNamespace(context.Context) (string, error)
 	ListMemoBodyDigests(context.Context) ([]string, error)
 	ListMemoBodyReferences(context.Context, int32, int) ([]MemoBodyReference, error)
@@ -31,21 +37,19 @@ func (s *Store) memoBodiesEnabled() bool {
 }
 
 // SweepMemoBodies removes unreferenced files from this database's namespace.
-// Run with exclusive access before serving requests.
+// Startup uses this to recover files left by interrupted writes.
 func (s *Store) SweepMemoBodies(ctx context.Context) error {
+	s.memoBodyFiles.Lock()
+	defer s.memoBodyFiles.Unlock()
 	if !s.memoBodiesEnabled() {
 		return nil
-	}
-	driver, ok := s.driver.(memoBodyDriver)
-	if !ok {
-		return errors.New("database driver does not implement memo body storage")
 	}
 	notes, err := s.openMemoBodyDirectory(ctx, true)
 	if err != nil {
 		return err
 	}
 	defer notes.Close()
-	return sweepMemoBodies(ctx, driver, notes)
+	return sweepMemoBodies(ctx, s.driver, notes)
 }
 
 func (s *Store) stageMemoBody(ctx context.Context, content string) (string, error) {
@@ -113,11 +117,7 @@ func (s *Store) bodyNamespace(ctx context.Context) (string, error) {
 	if s.memoBodyNamespace != "" {
 		return s.memoBodyNamespace, nil
 	}
-	driver, ok := s.driver.(memoBodyDriver)
-	if !ok {
-		return "", errors.New("database driver does not implement memo bodies")
-	}
-	namespace, err := driver.GetMemoBodyNamespace(ctx)
+	namespace, err := s.driver.GetMemoBodyNamespace(ctx)
 	if err != nil {
 		return "", errors.Wrap(err, "read memo body namespace")
 	}
@@ -316,6 +316,97 @@ func sweepMemoBodies(ctx context.Context, driver memoBodyDriver, notes *os.Root)
 		}
 		if errors.Is(readErr, io.EOF) {
 			return syncMemoBodyDirectory(notes)
+		}
+	}
+}
+
+// MemoBodyCleanup describes a digest retired by a committed edit or deletion.
+type MemoBodyCleanup struct {
+	Digest     string
+	Referenced bool
+}
+
+// saveMemoBody protects the interval between publishing an immutable file and
+// committing its reference. Readers protect their SQLite snapshot through hydration.
+func (s *Store) saveMemoBody(ctx context.Context, content string, replaces bool, commit func(string) error) error {
+	if !s.memoBodiesEnabled() {
+		return commit("")
+	}
+	s.memoBodyFiles.RLock()
+	digest, err := s.stageMemoBody(ctx, content)
+	if err == nil {
+		err = commit(digest)
+	}
+	s.memoBodyFiles.RUnlock()
+	if digest != "" && (err != nil || replaces) {
+		failedDigest := ""
+		if err != nil {
+			failedDigest = digest
+		}
+		s.cleanAfterMemoWrite(ctx, failedDigest)
+	}
+	return err
+}
+
+func (s *Store) cleanAfterMemoWrite(ctx context.Context, failedDigest string) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if failedDigest != "" {
+		if err := s.driver.QueueMemoBody(ctx, failedDigest); err != nil {
+			slog.Warn("queue uncommitted Markdown body for cleanup", "error", err)
+		}
+	}
+	if err := s.CleanRetiredMemoBodies(ctx); err != nil {
+		slog.Warn("Markdown cleanup pending", "error", err)
+	}
+}
+
+// CleanRetiredMemoBodies drains the transactionally queued digests. A failed
+// unlink stays queued for maintenance. The full startup sweep also recovers
+// files from an interrupted publication before a database transaction began.
+func (s *Store) CleanRetiredMemoBodies(ctx context.Context) error {
+	if !s.memoBodiesEnabled() {
+		return nil
+	}
+	s.memoBodyFiles.Lock()
+	defer s.memoBodyFiles.Unlock()
+	var after string
+	var failures error
+	var notes *os.Root
+	defer func() {
+		if notes != nil {
+			_ = notes.Close()
+		}
+	}()
+	for {
+		jobs, err := s.driver.PendingMemoBodies(ctx, after)
+		if err != nil {
+			return stderrors.Join(failures, err)
+		}
+		if len(jobs) == 0 {
+			return failures
+		}
+		for _, job := range jobs {
+			after = job.Digest
+			if !validMemoBodyHex(job.Digest, sha256.Size) {
+				return errors.New("invalid queued memo body digest")
+			}
+			if !job.Referenced {
+				if notes == nil {
+					notes, err = s.openMemoBodyDirectory(ctx, true)
+					if err != nil {
+						return err
+					}
+				}
+				err = notes.Remove(job.Digest + ".md")
+				if err != nil && !errors.Is(err, os.ErrNotExist) {
+					failures = stderrors.Join(failures, err)
+					continue
+				}
+			}
+			if err := s.driver.CompleteMemoBody(ctx, job.Digest); err != nil {
+				return stderrors.Join(failures, err)
+			}
 		}
 	}
 }

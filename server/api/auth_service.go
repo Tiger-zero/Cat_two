@@ -4,11 +4,11 @@ import (
 	"context"
 	"log/slog"
 
-	"golang.org/x/crypto/bcrypt"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	coreuser "github.com/usememos/memos/core/user"
 	"github.com/usememos/memos/internal/clientip"
 	"github.com/usememos/memos/internal/ratelimit"
 	apipb "github.com/usememos/memos/proto/gen/api"
@@ -99,7 +99,7 @@ func (s *APIService) SignIn(ctx context.Context, request *apipb.SignInRequest) (
 		if user != nil && user.PasswordHash != "" {
 			hash = user.PasswordHash
 		}
-		match := bcrypt.CompareHashAndPassword([]byte(hash), []byte(passwordCredentials.Password)) == nil
+		match := coreuser.PasswordMatches(hash, passwordCredentials.Password)
 		if user == nil || user.PasswordHash == "" || !match {
 			if loginIP != "" {
 				_, blocked, err := s.Store.RecordLoginIPFailure(ctx, loginIP, loginIPFailureLimit)

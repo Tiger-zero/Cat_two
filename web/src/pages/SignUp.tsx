@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
-import { Button } from "@usememos/ui";
+import { Button, Field, Input } from "@usememos/ui";
 import { useState } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router-dom";
 import { setAccessToken } from "@/auth-state";
@@ -13,6 +13,7 @@ import { useInstance } from "@/contexts/InstanceContext";
 import useLoading from "@/hooks/useLoading";
 import useNavigateTo from "@/hooks/useNavigateTo";
 import { getErrorMessage } from "@/lib/error";
+import { isValidNewPassword } from "@/lib/password";
 import { ROUTES } from "@/router/routes";
 import { UserSchema } from "@/types/proto/api/user_service_pb";
 import { AUTH_REASON_PARAM, AUTH_REASON_SIGNUPS_CLOSED, AUTH_REDIRECT_PARAM, getSafeRedirectPath } from "@/utils/auth-redirect";
@@ -24,6 +25,7 @@ const SignUp = () => {
   const actionBtnLoadingState = useLoading(false);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [setupToken, setSetupToken] = useState("");
   const [errorMessage, setErrorMessage] = useState("");
   const { initialize: initAuth } = useAuth();
   const { profile, initialize: initInstance } = useInstance();
@@ -34,7 +36,12 @@ const SignUp = () => {
   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (username === "" || password === "") {
+    if (!username || !password || !setupToken.trim()) {
+      return;
+    }
+
+    if (!isValidNewPassword(password)) {
+      setErrorMessage(t("auth.setup-password-rule"));
       return;
     }
 
@@ -45,7 +52,11 @@ const SignUp = () => {
     try {
       actionBtnLoadingState.setLoading();
       setErrorMessage("");
-      await userServiceClient.createUser({ user: create(UserSchema, { username, password }) });
+      await userServiceClient.createUser(
+        { user: create(UserSchema, { username, password }) },
+        { headers: { "X-Cat-Two-Setup-Token": setupToken.trim() } },
+      );
+      setSetupToken("");
       const response = await authServiceClient.signIn({
         credentials: {
           case: "passwordCredentials",
@@ -62,7 +73,6 @@ const SignUp = () => {
       await initInstance();
       navigateTo(redirectTarget || ROUTES.HOME, { replace: true });
     } catch (error: unknown) {
-      console.error(error);
       setErrorMessage(getErrorMessage(error, t("error.sign-up-failed")));
     }
     actionBtnLoadingState.setFinish();
@@ -79,6 +89,23 @@ const SignUp = () => {
   return (
     <AuthPageLayout title={t("auth.setup-title")} description={t("auth.setup-description")}>
       <form className="flex w-full flex-col gap-4" onSubmit={handleFormSubmit}>
+        <Field.Root>
+          <Field.Label>{t("auth.setup-token")}</Field.Label>
+          <Input
+            type="password"
+            value={setupToken}
+            onChange={(event) => {
+              setSetupToken(event.target.value);
+              setErrorMessage("");
+            }}
+            autoComplete="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            readOnly={actionBtnLoadingState.isLoading}
+            required
+          />
+          <Field.Description>{t("auth.setup-token-location")}</Field.Description>
+        </Field.Root>
         <CredentialFields
           idPrefix="signup"
           username={username}
@@ -94,6 +121,7 @@ const SignUp = () => {
             setErrorMessage("");
           }}
         />
+        <p className="mu-caption text-mu-text-secondary">{t("auth.setup-password-rule")}</p>
         {errorMessage && <AuthNotice tone="error">{errorMessage}</AuthNotice>}
         <Button variant="primary" type="submit" loading={actionBtnLoadingState.isLoading} loadingLabel={submitLabel}>
           {submitLabel}

@@ -1,7 +1,7 @@
 import { Menu, menuClasses } from "@usememos/ui";
 import { ChevronRightIcon, GlobeIcon, LogOutIcon, type LucideIcon, PaletteIcon, SettingsIcon } from "lucide-react";
 import { useState } from "react";
-import { hasStoredToken } from "@/auth-state";
+import { getAccessToken } from "@/auth-state";
 import { ScopePanelRowIcon } from "@/components/AppSidebar/SidebarRow";
 import { SCOPE_PANEL_ICON_CLASSES, SCOPE_PANEL_ROW_CLASSES, SIDEBAR_LEADING_SLOT_CLASSES } from "@/components/AppSidebar/sidebar-layout";
 import UserAvatar from "@/components/UserAvatar";
@@ -123,7 +123,7 @@ const UserMenu = ({ onOpenSettings }: { onOpenSettings: () => void }) => {
       return;
     }
     // A newer same-origin login might have supplied a different session.
-    if (hasStoredToken()) return;
+    if (getAccessToken()) return;
     try {
       const keysToPreserve = ["memos-theme", "memos-locale", "memos-view-setting", "tag-view-as-tree", "memos_signed_out_session"];
       const keysToRemove: string[] = [];

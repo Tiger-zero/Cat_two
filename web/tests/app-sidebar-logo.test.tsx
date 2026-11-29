@@ -198,7 +198,7 @@ describe("App sidebar", () => {
       </MemoryRouter>,
     );
 
-    expect(filteredStatsHook).toHaveBeenCalledWith(expect.objectContaining({ context: "home", userName: "users/test" }));
+    expect(filteredStatsHook).toHaveBeenCalledWith(expect.objectContaining({ userName: "users/test" }));
     expect(tagsSectionHook).toHaveBeenCalledWith(expect.objectContaining({ scope: "users/test:home" }));
   });
 
@@ -342,7 +342,7 @@ describe("App sidebar", () => {
     expect(trash).toHaveClass("bg-(--memos-sidebar-selected)", "text-(--memos-on-sidebar-selected)");
     expect(screen.getByText("Calendar")).toBe(calendar);
     expect(screen.getByText("Tags")).toBe(tags);
-    expect(filteredStatsHook).toHaveBeenLastCalledWith(expect.objectContaining({ context: "home" }));
+    expect(filteredStatsHook).toHaveBeenLastCalledWith(expect.objectContaining({ userName: "users/test" }));
     expect(tagsSectionHook).toHaveBeenLastCalledWith(expect.objectContaining({ destination: path }));
   });
 

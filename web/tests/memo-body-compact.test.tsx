@@ -1,7 +1,10 @@
+import { create } from "@bufbuild/protobuf";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CLAMP_PREVIEW_HEIGHT_PX, CLAMP_TRIGGER_HEIGHT_PX } from "@/components/ClampedSection";
+import { MemoPreview } from "@/components/MemoPreview";
 import MemoBody from "@/components/MemoView/components/MemoBody";
+import { MemoSchema } from "@/types/proto/api/memo_service_pb";
 
 const mockState = vi.hoisted(() => ({
   memo: {
@@ -22,11 +25,9 @@ vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string) => key,
 }));
 
-vi.mock("@/hooks/useCurrentUser", () => ({ default: () => undefined }));
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ userTagsSetting: { tags: { private: { blurContent: true } } } }) }));
 
-vi.mock("@/contexts/MentionResolutionContext", () => ({
-  useResolvedMentionUsernames: () => new Set<string>(),
-}));
+vi.mock("@/hooks/useCurrentUser", () => ({ default: () => undefined }));
 
 vi.mock("@/components/MemoEditor/MemoEditor", () => ({
   MemoEditor: ({ name }: { name: string }) => <div data-testid="memo-text">{mockState.memo.content ?? name}</div>,
@@ -37,8 +38,8 @@ vi.mock("@/hooks/useMemoQueries", () => ({
 }));
 
 vi.mock("@/components/MemoMetadata", () => ({
-  AttachmentGallery: () => null,
-  MemoMetadataRows: () => null,
+  AttachmentGallery: () => <div data-testid="attachment-gallery" />,
+  MemoMetadataRows: () => <div data-testid="attachment-rows" />,
 }));
 
 vi.mock("@/components/MemoReactionListView", () => ({
@@ -133,6 +134,20 @@ describe("<MemoBody /> compact body clamp", () => {
     expect(mockState.toggleBlurVisibility).toHaveBeenCalledOnce();
   });
 
+  it.each([false, true])("uses a resource name for a sensitive preview without mounting its content (truncate=%s)", (truncate) => {
+    const memo = create(MemoSchema, {
+      name: "memos/example",
+      content: "Private content",
+      snippet: "Private snippet",
+      tags: ["private"],
+      attachments: [{ name: "attachments/a", filename: "Private.jpg", type: "image/jpeg" }],
+    });
+    render(<MemoPreview memo={memo} truncate={truncate} />);
+    expect(screen.getByText(memo.name)).toBeVisible();
+    expect(screen.queryByText(/Private/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
   it("scopes the sensitive-content overlay to the memo body", () => {
     mockState.blurred = true;
     mockState.memo = createMemo("sensitive content");
@@ -150,13 +165,16 @@ describe("<MemoBody /> compact body clamp", () => {
     mockState.blurred = true;
     mockState.memo = createMemo("sensitive content", [{ reactionType: "👍", creator: "users/alice" }]);
 
-    render(<MemoBody compact={false} />);
-
+    const { rerender } = render(<MemoBody compact={false} />);
     const reaction = screen.getByRole("button", { name: "memo-reaction" });
-    const blurredContent = screen.getByText("sensitive content").closest(".blur-lg");
-
-    expect(blurredContent).not.toBeNull();
-    expect(blurredContent).not.toContainElement(reaction);
+    expect(screen.queryByText("sensitive content")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("attachment-gallery")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("attachment-rows")).not.toBeInTheDocument();
+    mockState.showBlurredContent = true;
+    rerender(<MemoBody compact={false} />);
+    expect(screen.getByText("sensitive content")).toBeVisible();
+    expect(screen.getByTestId("attachment-gallery")).toBeVisible();
+    expect(screen.getByTestId("attachment-rows")).toBeVisible();
     expect(reaction.closest('[data-slot="memo-body"]')).toBeNull();
 
     fireEvent.click(reaction);

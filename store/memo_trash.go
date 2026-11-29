@@ -90,5 +90,14 @@ func (s *Store) ApplyMemoTrash(ctx context.Context, mutation *MemoTrashMutation)
 	default:
 		return nil, errors.New("invalid memo recycle-bin action")
 	}
+	if mutation.Action == MemoTrashPurge && s.memoBodiesEnabled() {
+		s.memoBodyFiles.RLock()
+		attachments, err := s.driver.ApplyMemoTrash(ctx, mutation)
+		s.memoBodyFiles.RUnlock()
+		if err == nil {
+			s.cleanAfterMemoWrite(ctx, "")
+		}
+		return attachments, err
+	}
 	return s.driver.ApplyMemoTrash(ctx, mutation)
 }

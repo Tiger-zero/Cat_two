@@ -31,14 +31,22 @@ func (c NetworkConfiguration) ProxyAddress() string {
 	return address.String()
 }
 
-// NetworkUpdate updates the Telegram proxy. An empty URL keeps the saved value.
-type NetworkUpdate struct {
+type savedNetwork struct {
 	Enabled  bool   `json:"enabled"`
 	ProxyURL string `json:"proxyUrl,omitempty"`
 }
 
+// NetworkUpdate preserves the address and credentials unless ProxyURL is supplied.
+type NetworkUpdate struct {
+	Enabled  bool
+	ProxyURL *string
+}
+
 func (u NetworkUpdate) apply(saved *savedConfiguration) error {
-	proxyURL := secretOrCurrent(u.ProxyURL, saved.network().ProxyURL)
+	proxyURL := saved.network().ProxyURL
+	if u.ProxyURL != nil {
+		proxyURL = strings.TrimSpace(*u.ProxyURL)
+	}
 	if u.Enabled || proxyURL != "" {
 		parsed, err := validateProxyURL(proxyURL)
 		if err != nil {
@@ -46,7 +54,7 @@ func (u NetworkUpdate) apply(saved *savedConfiguration) error {
 		}
 		proxyURL = parsed.String()
 	}
-	saved.Network = &NetworkUpdate{Enabled: u.Enabled, ProxyURL: proxyURL}
+	saved.Network = &savedNetwork{Enabled: u.Enabled, ProxyURL: proxyURL}
 	return nil
 }
 

@@ -38,9 +38,6 @@ const (
 	UserServiceListUsersProcedure = "/memos.api.UserService/ListUsers"
 	// UserServiceGetUserProcedure is the fully-qualified name of the UserService's GetUser RPC.
 	UserServiceGetUserProcedure = "/memos.api.UserService/GetUser"
-	// UserServiceBatchGetUsersProcedure is the fully-qualified name of the UserService's BatchGetUsers
-	// RPC.
-	UserServiceBatchGetUsersProcedure = "/memos.api.UserService/BatchGetUsers"
 	// UserServiceCreateUserProcedure is the fully-qualified name of the UserService's CreateUser RPC.
 	UserServiceCreateUserProcedure = "/memos.api.UserService/CreateUser"
 	// UserServiceUpdateUserProcedure is the fully-qualified name of the UserService's UpdateUser RPC.
@@ -56,9 +53,6 @@ const (
 	// UserServiceUpdateUserSettingProcedure is the fully-qualified name of the UserService's
 	// UpdateUserSetting RPC.
 	UserServiceUpdateUserSettingProcedure = "/memos.api.UserService/UpdateUserSetting"
-	// UserServiceListUserStatsProcedure is the fully-qualified name of the UserService's ListUserStats
-	// RPC.
-	UserServiceListUserStatsProcedure = "/memos.api.UserService/ListUserStats"
 	// UserServiceGetUserStatsProcedure is the fully-qualified name of the UserService's GetUserStats
 	// RPC.
 	UserServiceGetUserStatsProcedure = "/memos.api.UserService/GetUserStats"
@@ -84,9 +78,6 @@ type UserServiceClient interface {
 	ListUsers(context.Context, *connect.Request[api.ListUsersRequest]) (*connect.Response[api.ListUsersResponse], error)
 	// GetUser gets a user by resource name.
 	GetUser(context.Context, *connect.Request[api.GetUserRequest]) (*connect.Response[api.User], error)
-	// BatchGetUsers gets active users by username. Usernames that match no
-	// active user are omitted from the response.
-	BatchGetUsers(context.Context, *connect.Request[api.BatchGetUsersRequest]) (*connect.Response[api.BatchGetUsersResponse], error)
 	// CreateUser creates a user. The first user of an instance becomes an admin.
 	// Otherwise, unless an admin calls it, the instance must allow user
 	// registration and password sign-up, and the new user gets the USER role.
@@ -104,12 +95,8 @@ type UserServiceClient interface {
 	// GetUserSetting gets a user setting. Only the user may call it.
 	GetUserSetting(context.Context, *connect.Request[api.GetUserSettingRequest]) (*connect.Response[api.UserSetting], error)
 	// UpdateUserSetting updates a user setting. Only the user may call it, and
-	// only the GENERAL and TAGS settings can be updated.
+	// only GENERAL, TAGS and EDITOR fields can be updated.
 	UpdateUserSetting(context.Context, *connect.Request[api.UpdateUserSettingRequest]) (*connect.Response[api.UserSetting], error)
-	// ListUserStats returns memo statistics for every user who created at least
-	// one matching memo the caller can read. Use the parent users/- for all
-	// users, or users/{user} for one user.
-	ListUserStats(context.Context, *connect.Request[api.ListUserStatsRequest]) (*connect.Response[api.ListUserStatsResponse], error)
 	// GetUserStats returns memo statistics for one user, counting the user's
 	// memos that the caller can read.
 	GetUserStats(context.Context, *connect.Request[api.GetUserStatsRequest]) (*connect.Response[api.UserStats], error)
@@ -159,12 +146,6 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(userServiceMethods.ByName("GetUser")),
 			connect.WithClientOptions(opts...),
 		),
-		batchGetUsers: connect.NewClient[api.BatchGetUsersRequest, api.BatchGetUsersResponse](
-			httpClient,
-			baseURL+UserServiceBatchGetUsersProcedure,
-			connect.WithSchema(userServiceMethods.ByName("BatchGetUsers")),
-			connect.WithClientOptions(opts...),
-		),
 		createUser: connect.NewClient[api.CreateUserRequest, api.User](
 			httpClient,
 			baseURL+UserServiceCreateUserProcedure,
@@ -199,12 +180,6 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			httpClient,
 			baseURL+UserServiceUpdateUserSettingProcedure,
 			connect.WithSchema(userServiceMethods.ByName("UpdateUserSetting")),
-			connect.WithClientOptions(opts...),
-		),
-		listUserStats: connect.NewClient[api.ListUserStatsRequest, api.ListUserStatsResponse](
-			httpClient,
-			baseURL+UserServiceListUserStatsProcedure,
-			connect.WithSchema(userServiceMethods.ByName("ListUserStats")),
 			connect.WithClientOptions(opts...),
 		),
 		getUserStats: connect.NewClient[api.GetUserStatsRequest, api.UserStats](
@@ -250,14 +225,12 @@ func NewUserServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 type userServiceClient struct {
 	listUsers              *connect.Client[api.ListUsersRequest, api.ListUsersResponse]
 	getUser                *connect.Client[api.GetUserRequest, api.User]
-	batchGetUsers          *connect.Client[api.BatchGetUsersRequest, api.BatchGetUsersResponse]
 	createUser             *connect.Client[api.CreateUserRequest, api.User]
 	updateUser             *connect.Client[api.UpdateUserRequest, api.User]
 	deleteUser             *connect.Client[api.DeleteUserRequest, emptypb.Empty]
 	listUserSettings       *connect.Client[api.ListUserSettingsRequest, api.ListUserSettingsResponse]
 	getUserSetting         *connect.Client[api.GetUserSettingRequest, api.UserSetting]
 	updateUserSetting      *connect.Client[api.UpdateUserSettingRequest, api.UserSetting]
-	listUserStats          *connect.Client[api.ListUserStatsRequest, api.ListUserStatsResponse]
 	getUserStats           *connect.Client[api.GetUserStatsRequest, api.UserStats]
 	getUserUsage           *connect.Client[api.GetUserUsageRequest, api.UserUsage]
 	listUserNotifications  *connect.Client[api.ListUserNotificationsRequest, api.ListUserNotificationsResponse]
@@ -274,11 +247,6 @@ func (c *userServiceClient) ListUsers(ctx context.Context, req *connect.Request[
 // GetUser calls memos.api.UserService.GetUser.
 func (c *userServiceClient) GetUser(ctx context.Context, req *connect.Request[api.GetUserRequest]) (*connect.Response[api.User], error) {
 	return c.getUser.CallUnary(ctx, req)
-}
-
-// BatchGetUsers calls memos.api.UserService.BatchGetUsers.
-func (c *userServiceClient) BatchGetUsers(ctx context.Context, req *connect.Request[api.BatchGetUsersRequest]) (*connect.Response[api.BatchGetUsersResponse], error) {
-	return c.batchGetUsers.CallUnary(ctx, req)
 }
 
 // CreateUser calls memos.api.UserService.CreateUser.
@@ -309,11 +277,6 @@ func (c *userServiceClient) GetUserSetting(ctx context.Context, req *connect.Req
 // UpdateUserSetting calls memos.api.UserService.UpdateUserSetting.
 func (c *userServiceClient) UpdateUserSetting(ctx context.Context, req *connect.Request[api.UpdateUserSettingRequest]) (*connect.Response[api.UserSetting], error) {
 	return c.updateUserSetting.CallUnary(ctx, req)
-}
-
-// ListUserStats calls memos.api.UserService.ListUserStats.
-func (c *userServiceClient) ListUserStats(ctx context.Context, req *connect.Request[api.ListUserStatsRequest]) (*connect.Response[api.ListUserStatsResponse], error) {
-	return c.listUserStats.CallUnary(ctx, req)
 }
 
 // GetUserStats calls memos.api.UserService.GetUserStats.
@@ -352,9 +315,6 @@ type UserServiceHandler interface {
 	ListUsers(context.Context, *connect.Request[api.ListUsersRequest]) (*connect.Response[api.ListUsersResponse], error)
 	// GetUser gets a user by resource name.
 	GetUser(context.Context, *connect.Request[api.GetUserRequest]) (*connect.Response[api.User], error)
-	// BatchGetUsers gets active users by username. Usernames that match no
-	// active user are omitted from the response.
-	BatchGetUsers(context.Context, *connect.Request[api.BatchGetUsersRequest]) (*connect.Response[api.BatchGetUsersResponse], error)
 	// CreateUser creates a user. The first user of an instance becomes an admin.
 	// Otherwise, unless an admin calls it, the instance must allow user
 	// registration and password sign-up, and the new user gets the USER role.
@@ -372,12 +332,8 @@ type UserServiceHandler interface {
 	// GetUserSetting gets a user setting. Only the user may call it.
 	GetUserSetting(context.Context, *connect.Request[api.GetUserSettingRequest]) (*connect.Response[api.UserSetting], error)
 	// UpdateUserSetting updates a user setting. Only the user may call it, and
-	// only the GENERAL and TAGS settings can be updated.
+	// only GENERAL, TAGS and EDITOR fields can be updated.
 	UpdateUserSetting(context.Context, *connect.Request[api.UpdateUserSettingRequest]) (*connect.Response[api.UserSetting], error)
-	// ListUserStats returns memo statistics for every user who created at least
-	// one matching memo the caller can read. Use the parent users/- for all
-	// users, or users/{user} for one user.
-	ListUserStats(context.Context, *connect.Request[api.ListUserStatsRequest]) (*connect.Response[api.ListUserStatsResponse], error)
 	// GetUserStats returns memo statistics for one user, counting the user's
 	// memos that the caller can read.
 	GetUserStats(context.Context, *connect.Request[api.GetUserStatsRequest]) (*connect.Response[api.UserStats], error)
@@ -423,12 +379,6 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(userServiceMethods.ByName("GetUser")),
 		connect.WithHandlerOptions(opts...),
 	)
-	userServiceBatchGetUsersHandler := connect.NewUnaryHandler(
-		UserServiceBatchGetUsersProcedure,
-		svc.BatchGetUsers,
-		connect.WithSchema(userServiceMethods.ByName("BatchGetUsers")),
-		connect.WithHandlerOptions(opts...),
-	)
 	userServiceCreateUserHandler := connect.NewUnaryHandler(
 		UserServiceCreateUserProcedure,
 		svc.CreateUser,
@@ -463,12 +413,6 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 		UserServiceUpdateUserSettingProcedure,
 		svc.UpdateUserSetting,
 		connect.WithSchema(userServiceMethods.ByName("UpdateUserSetting")),
-		connect.WithHandlerOptions(opts...),
-	)
-	userServiceListUserStatsHandler := connect.NewUnaryHandler(
-		UserServiceListUserStatsProcedure,
-		svc.ListUserStats,
-		connect.WithSchema(userServiceMethods.ByName("ListUserStats")),
 		connect.WithHandlerOptions(opts...),
 	)
 	userServiceGetUserStatsHandler := connect.NewUnaryHandler(
@@ -513,8 +457,6 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceListUsersHandler.ServeHTTP(w, r)
 		case UserServiceGetUserProcedure:
 			userServiceGetUserHandler.ServeHTTP(w, r)
-		case UserServiceBatchGetUsersProcedure:
-			userServiceBatchGetUsersHandler.ServeHTTP(w, r)
 		case UserServiceCreateUserProcedure:
 			userServiceCreateUserHandler.ServeHTTP(w, r)
 		case UserServiceUpdateUserProcedure:
@@ -527,8 +469,6 @@ func NewUserServiceHandler(svc UserServiceHandler, opts ...connect.HandlerOption
 			userServiceGetUserSettingHandler.ServeHTTP(w, r)
 		case UserServiceUpdateUserSettingProcedure:
 			userServiceUpdateUserSettingHandler.ServeHTTP(w, r)
-		case UserServiceListUserStatsProcedure:
-			userServiceListUserStatsHandler.ServeHTTP(w, r)
 		case UserServiceGetUserStatsProcedure:
 			userServiceGetUserStatsHandler.ServeHTTP(w, r)
 		case UserServiceGetUserUsageProcedure:
@@ -558,10 +498,6 @@ func (UnimplementedUserServiceHandler) GetUser(context.Context, *connect.Request
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.UserService.GetUser is not implemented"))
 }
 
-func (UnimplementedUserServiceHandler) BatchGetUsers(context.Context, *connect.Request[api.BatchGetUsersRequest]) (*connect.Response[api.BatchGetUsersResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.UserService.BatchGetUsers is not implemented"))
-}
-
 func (UnimplementedUserServiceHandler) CreateUser(context.Context, *connect.Request[api.CreateUserRequest]) (*connect.Response[api.User], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.UserService.CreateUser is not implemented"))
 }
@@ -584,10 +520,6 @@ func (UnimplementedUserServiceHandler) GetUserSetting(context.Context, *connect.
 
 func (UnimplementedUserServiceHandler) UpdateUserSetting(context.Context, *connect.Request[api.UpdateUserSettingRequest]) (*connect.Response[api.UserSetting], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.UserService.UpdateUserSetting is not implemented"))
-}
-
-func (UnimplementedUserServiceHandler) ListUserStats(context.Context, *connect.Request[api.ListUserStatsRequest]) (*connect.Response[api.ListUserStatsResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.UserService.ListUserStats is not implemented"))
 }
 
 func (UnimplementedUserServiceHandler) GetUserStats(context.Context, *connect.Request[api.GetUserStatsRequest]) (*connect.Response[api.UserStats], error) {

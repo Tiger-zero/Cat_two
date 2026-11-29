@@ -173,7 +173,6 @@ func convertUserSettingFromStore(storeSetting *storepb.UserSetting, user *store.
 			setting.Value = &apipb.UserSetting_GeneralSetting_{
 				GeneralSetting: &apipb.UserSetting_GeneralSetting{
 					Locale:            general.Locale,
-					MemoVisibility:    general.MemoVisibility,
 					Theme:             general.Theme,
 					SaveMediaMetadata: general.SaveMediaMetadata,
 				},
@@ -208,19 +207,6 @@ func convertUserSettingToStore(apiSetting *apipb.UserSetting, userID int32, key 
 	}
 
 	switch key {
-	case storepb.UserSetting_GENERAL:
-		if general := apiSetting.GetGeneralSetting(); general != nil {
-			storeSetting.Value = &storepb.UserSetting_General{
-				General: &storepb.GeneralUserSetting{
-					Locale:            general.Locale,
-					MemoVisibility:    general.MemoVisibility,
-					Theme:             general.Theme,
-					SaveMediaMetadata: general.SaveMediaMetadata,
-				},
-			}
-		} else {
-			return nil, errors.Errorf("general setting is required")
-		}
 	case storepb.UserSetting_TAGS:
 		if tags := apiSetting.GetTagsSetting(); tags != nil {
 			storeSetting.Value = &storepb.UserSetting_Tags{

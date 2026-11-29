@@ -69,6 +69,14 @@ function applyMarkdownEdits(markdown: string, edits: MarkdownEdit[]): string {
   return nextMarkdown;
 }
 
+/** Toggle one rendered task in a raw Markdown list without reserializing its other text. */
+export function toggleTaskMarker(markdown: string, index: number, visibleTasks: number): string {
+  const tasks = parseTaskItems(markdown);
+  const task = tasks[index];
+  if (!task || tasks.length !== visibleTasks) return markdown;
+  return applyMarkdownEdits(markdown, [{ ...task.checkboxMarker, replacement: task.checked ? " " : "x" }]);
+}
+
 function setAllTaskMarkers(markdown: string, checked: boolean): string {
   const marker = checked ? "x" : " ";
   const edits = parseTaskItems(markdown)

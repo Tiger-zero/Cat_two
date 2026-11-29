@@ -9,22 +9,28 @@ import (
 )
 
 const enqueueAttachmentStorageCleanupSQL = `
-        INSERT INTO attachment_storage_cleanup (attachment_id, uid, creator_id, memo_id, storage_type, reference, payload)
-        VALUES (?, ?, ?, ?, ?, ?, ?)`
+        INSERT INTO attachment_storage_cleanup (uid, creator_id, memo_id, storage_type, reference, payload)
+        VALUES (?, ?, ?, ?, ?, ?)`
 
-func (d *DB) ListMemoTrashAttachmentCleanup(ctx context.Context, afterID int32, nowTs int64, limit int) ([]*store.Attachment, error) {
+func (d *DB) ListMemoTrashAttachmentCleanup(ctx context.Context, afterID int32, nowTs int64, limit int, uid string) ([]*store.Attachment, error) {
 	var attachments []*store.Attachment
-	err := appendDeleteUserAttachments(ctx, d.db, `
-        SELECT attachment_id, uid, creator_id, memo_id, storage_type, reference, '{}'
+	query := `
+        SELECT job_id, uid, creator_id, memo_id, storage_type, reference, '{}'
         FROM attachment_storage_cleanup
-        WHERE attachment_id > ? AND next_attempt_ts <= ? ORDER BY attachment_id LIMIT ?`,
-		[]any{afterID, nowTs, limit}, make(map[int32]struct{}), &attachments)
+        WHERE job_id > ? AND next_attempt_ts <= ?`
+	args := []any{afterID, nowTs}
+	if uid != "" {
+		query += " AND uid = ?"
+		args = append(args, uid)
+	}
+	query += " ORDER BY job_id LIMIT ?"
+	err := appendDeleteUserAttachments(ctx, d.db, query, append(args, limit), make(map[int32]struct{}), &attachments)
 	return attachments, err
 }
 
 func (d *DB) ClaimMemoTrashAttachmentCleanup(ctx context.Context, attachmentID int32, nowTs, retryTs int64) (bool, error) {
 	result, err := d.db.ExecContext(ctx, `UPDATE attachment_storage_cleanup SET next_attempt_ts = ?
-        WHERE attachment_id = ? AND next_attempt_ts <= ?`, retryTs, attachmentID, nowTs)
+        WHERE job_id = ? AND next_attempt_ts <= ?`, retryTs, attachmentID, nowTs)
 	if err != nil {
 		return false, err
 	}
@@ -34,7 +40,7 @@ func (d *DB) ClaimMemoTrashAttachmentCleanup(ctx context.Context, attachmentID i
 
 func (d *DB) CompleteMemoTrashAttachmentCleanup(ctx context.Context, attachmentID int32, retryTs int64) error {
 	_, err := d.db.ExecContext(ctx, `DELETE FROM attachment_storage_cleanup
-        WHERE attachment_id = ? AND next_attempt_ts = ?`, attachmentID, retryTs)
+        WHERE job_id = ? AND next_attempt_ts = ?`, attachmentID, retryTs)
 	return err
 }
 

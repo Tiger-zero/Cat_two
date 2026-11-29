@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 )
 
@@ -37,14 +38,22 @@ type MCPConnection struct {
 }
 
 // CreateMCPConnection persists a connection without changing a previous record.
-func (s *Store) CreateMCPConnection(ctx context.Context, connection *MCPConnection) error {
+func (s *Store) CreateMCPConnection(ctx context.Context, connection *MCPConnection, proof *UserSecurityProof) error {
 	if connection.Permission == "" {
 		connection.Permission = MCPConnectionReadWrite
 	}
 	if connection.Permission != MCPConnectionReadWrite && connection.Permission != MCPConnectionReadOnly {
 		return errors.New("invalid MCP connection permission")
 	}
-	return s.driver.CreateMCPConnection(ctx, connection)
+	return s.runSerializable(ctx, func(tx *sql.Tx) error {
+		if proof != nil && proof.UserID != connection.UserID {
+			return ErrUserTwoFactorChanged
+		}
+		if err := s.checkUserSecurityProof(ctx, tx, proof, connection.UserID); err != nil {
+			return err
+		}
+		return s.driver.CreateMCPConnectionTx(ctx, tx, connection)
+	})
 }
 
 // ListMCPConnections returns one user's connections, newest first.

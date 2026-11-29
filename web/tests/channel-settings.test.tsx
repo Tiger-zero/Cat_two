@@ -157,6 +157,17 @@ describe("Notification and network settings", () => {
     }
   });
 
+  it("explains a paused Telegram proxy and allows explicit recovery to direct mode", async () => {
+    authenticatedFetch
+      .mockResolvedValueOnce(Response.json({ enabled: false, hasProxyUrl: false, source: "unreadable" }))
+      .mockResolvedValueOnce(Response.json({ enabled: false, hasProxyUrl: false, source: "settings" }));
+    renderSettings(<NetworkSection />);
+    expect(await screen.findByText(/Telegram capture is paused/)).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(lastRequestBody()).toEqual({ enabled: false });
+    expect(await screen.findByText("Connecting directly")).toBeVisible();
+  });
+
   it("shows the entered proxy and displays its endpoint after saving", async () => {
     const proxyAddress = "socks5h://proxy.example.test:1080";
     const enabled = { enabled: true, hasProxyUrl: true, proxyAddress, source: "settings" };
@@ -205,5 +216,22 @@ describe("Notification and network settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(lastRequestBody()).toEqual({ enabled: true });
     await waitFor(() => expect(proxy).not.toHaveAttribute("readonly"));
+  });
+  it("clears the saved proxy and credentials only after disabling and saving", async () => {
+    const proxyAddress = "https://proxy.example.test:8443";
+    authenticatedFetch
+      .mockResolvedValueOnce(Response.json({ enabled: true, hasProxyUrl: true, proxyAddress, source: "settings" }))
+      .mockResolvedValueOnce(Response.json({ enabled: false, hasProxyUrl: false, source: "settings" }));
+    renderSettings(<NetworkSection />);
+    const proxy = await screen.findByRole("textbox", { name: "Proxy URL" });
+    fireEvent.change(proxy, { target: { value: "" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(authenticatedFetch).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("alert")).toBeVisible();
+    fireEvent.click(screen.getByRole("switch"));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(lastRequestBody()).toEqual({ enabled: false, proxyUrl: "" });
+    await waitFor(() => expect(proxy).not.toHaveAttribute("readonly"));
+    expect(proxy).toHaveValue("");
   });
 });

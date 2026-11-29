@@ -10,7 +10,6 @@ vi.mock("@/utils/i18n", async (importOriginal) => ({
 }));
 vi.mock("@/hooks/useUserQueries", () => ({
   useTagCounts: () => ({ data: {} }),
-  useUsersByUsernames: () => ({ data: undefined }),
   useUpdateUserEditorSetting: () => ({ mutate: vi.fn() }),
 }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => ({ name: "users/1" }) }));

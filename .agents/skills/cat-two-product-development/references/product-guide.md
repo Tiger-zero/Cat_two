@@ -8,7 +8,7 @@ Cat_two 是面向单账户使用的自托管笔记应用，通过 Docker 部署�
 
 | 功能 | 当前用法 | 代码入口 |
 | --- | --- | --- |
-| 登录和安全 | 首次启动按页面引导创建管理员，随后关闭网页注册。管理员可在「设置 → 系统」编辑服务器名称、选择每周起始日或修改密码。在「我的账户」可启用验证器两步验证。服务端会拒绝删除唯一管理员，并保留账户及其笔记。丢失验证器时可从运行中的容器恢复。 | [登录与会话](external-api.md#凭据和可见性) · [账户服务](../../../../server/api/user_service.go) · [恢复步骤](deployment.md#重置两步验证) |
+| 登录和安全 | 首次启动从数据卷读取一次性初始化码，再按页面引导创建管理员，随后关闭网页注册。管理员可在「设置 → 系统」编辑服务器名称、选择每周起始日或修改密码。在「我的账户」可启用验证器两步验证。服务端会拒绝删除唯一管理员，并保留账户及其笔记。丢失验证器时可从运行中的容器恢复。 | [登录与会话](external-api.md#凭据和可见性) · [账户服务](../../../../server/api/user_service.go) · [恢复步骤](deployment.md#重置两步验证) |
 | 日历和笔记列表 | 「日历」打开笔记列表。点侧栏日期只筛选当天的笔记，点筛选标签的「×」清除。例如，选中昨天并在今天首次保存网页草稿，笔记的创建日期仍是今天。日历、时间显示和日期筛选用 `Asia/Shanghai`。旧按日链接会转到当前列表。 | [首页](../../../../web/src/pages/Home.tsx) · [日期工具](../../../../web/src/lib/calendar-utils.ts) · [旧日历链接](../../../../web/src/router/LegacyCalendarRedirect.tsx) |
 | 笔记时间 | 网页笔记在服务端首次成功保存时取得创建时间。即使稍后编辑或切换排序，阅读卡片右下角始终显示这次保存的上海时间，格式为 `YYYY-MM-DD HH:mm`。点击时间可打开笔记详情。编辑已有笔记时可查看创建时间并调整更新时间。 | [卡片时间](../../../../web/src/components/MemoView/components/MemoTimestamp.tsx) · [编辑器时间控件](../../../../web/src/components/MemoEditor/edit/components/TimestampPopover.tsx) |
 | 待办清单 | 点击笔记输入框底部的「待办清单」，输入第一项，按 Enter 继续添加下一项。也可选中已有段落再转换。编辑时和保存后都可以直接勾选事项。完成项的文字会出现删除线，取消勾选即可恢复。 | [编辑器工具栏](../../../../web/src/components/MemoEditor/edit/Toolbar/FormattingControls.tsx) |
@@ -66,7 +66,7 @@ flowchart LR
 - 「设置 → 存储」集中显示数据目录和使用量。笔记正文保存在 `notes/` 的 Markdown 文件，新附件保存在 `assets/`。SQLite 管理账户、笔记元数据、标签、引用和搜索索引。通过网页或 MCP 修改内容，由应用一并更新文件和索引。 [存储设置](../../../../web/src/components/Settings/StorageSection.tsx)
 - 完整实例备份使用一致性快照，或先停止服务再复制数据目录和部署配置。同一次备份的 SQLite 和文件目录一起恢复。升级前的备份可用对应的旧镜像读取。用备份副本和独立 Compose 项目验证恢复。 [恢复操作](deployment.md#备份和升级)
 - 多选可导出最多 100 条笔记，也可在「设置 → 导出和导入」导出整个账户的笔记。ZIP 含 Markdown、笔记元数据和附件。导入时先预演，可保留现有、覆盖或创建副本。完成后根据逐项报告检查附件、引用、评论和置顶设置。 [导入导出](../../../../web/src/components/Settings/MemoExportSection.tsx) · [归档格式](../../../../core/memoexport/format.go)
-- 旧版 ZIP 中标为归档的卡片会作为普通笔记导入，并保留同一作者的评论层级。新导出的 ZIP 原样存储附件数据，易压缩文件较多时归档可能变大。导入会检查解压大小和压缩比。覆盖导入时，归档未携带的笔记引用仍保留。 [评论规则](../../../../store/memo_comment.go) · [ZIP 读写](../../../../core/memoexport/) · [导入实现](../../../../server/api/user_service_memo_import.go)
+- 旧版 ZIP 中标为归档的卡片会作为普通笔记导入，并保留同一作者的评论层级。ZIP 原样保存附件字节及 Live Photo 配对信息。恢复前校验附件摘要。覆盖时相同 UID 的附件变更与该篇笔记一起提交。导入会检查解压大小和压缩比。覆盖导入时，归档未携带的笔记引用仍保留。 [评论规则](../../../../store/memo_comment.go) · [ZIP 读写](../../../../core/memoexport/) · [导入实现](../../../../server/api/user_service_memo_import.go)
 
 ## 外部集成
 

@@ -14,7 +14,6 @@ vi.mock("@/contexts/AuthContext", () => ({
     currentUser: mocks.currentUser,
     userGeneralSetting: {
       locale: "en",
-      memoVisibility: "PRIVATE",
       theme: "system",
       saveMediaMetadata: false,
     },

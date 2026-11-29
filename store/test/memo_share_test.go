@@ -23,7 +23,7 @@ func TestMemoShareDeleteRequiresSelector(t *testing.T) {
 	require.NoError(t, err)
 
 	for _, uid := range []string{"memo-share-delete-first", "memo-share-delete-second"} {
-		_, err := ts.CreateMemoShare(ctx, &store.MemoShare{UID: uid, MemoID: memo.ID, CreatorID: owner.ID})
+		_, err := SeedLegacyMemoShare(ctx, ts, &store.MemoShare{UID: uid, MemoID: memo.ID, CreatorID: owner.ID})
 		require.NoError(t, err)
 	}
 
@@ -61,10 +61,10 @@ func TestMemoShareAuthorizedDeletion(t *testing.T) {
 			other, err := ts.CreateMemo(ctx, &store.Memo{UID: "other-share-memo", CreatorID: owner.ID,
 				Content: "other", Visibility: store.Public})
 			require.NoError(t, err)
-			share, err := ts.CreateMemoShare(ctx, &store.MemoShare{UID: "share-token", MemoID: memo.ID,
-				CreatorID: owner.ID, Policy: &store.MemoWritePolicy{ActorUserID: owner.ID}})
+			share, err := SeedLegacyMemoShare(ctx, ts, &store.MemoShare{UID: "share-token", MemoID: memo.ID,
+				CreatorID: owner.ID})
 			require.NoError(t, err)
-			keep, err := ts.CreateMemoShare(ctx, &store.MemoShare{UID: "keep-token", MemoID: memo.ID, CreatorID: owner.ID})
+			keep, err := SeedLegacyMemoShare(ctx, ts, &store.MemoShare{UID: "keep-token", MemoID: memo.ID, CreatorID: owner.ID})
 			require.NoError(t, err)
 			delete := &store.DeleteMemoShare{ID: &share.ID, MemoID: &memo.ID, Policy: &store.MemoWritePolicy{ActorUserID: owner.ID}}
 			var wantErr error
@@ -157,7 +157,7 @@ func TestMemoShareFiltersAndExpiryRoundTrip(t *testing.T) {
 		if i == 1 {
 			expiry = new(time.Now().Add(-time.Hour).Unix())
 		}
-		share, err := ts.CreateMemoShare(ctx, &store.MemoShare{UID: user.Username, MemoID: memo.ID, CreatorID: user.ID, ExpiresTs: expiry})
+		share, err := SeedLegacyMemoShare(ctx, ts, &store.MemoShare{UID: user.Username, MemoID: memo.ID, CreatorID: user.ID, ExpiresTs: expiry})
 		require.NoError(t, err)
 		shares = append(shares, share)
 	}
@@ -181,7 +181,7 @@ func TestMemoShareFiltersAndExpiryRoundTrip(t *testing.T) {
 	list, err := ts.ListMemoShares(ctx, find)
 	require.NoError(t, err)
 	require.Empty(t, list)
-	_, err = ts.CreateMemoShare(ctx, &store.MemoShare{UID: shares[0].UID, MemoID: shares[1].MemoID, CreatorID: peer.ID})
+	_, err = SeedLegacyMemoShare(ctx, ts, &store.MemoShare{UID: shares[0].UID, MemoID: shares[1].MemoID, CreatorID: peer.ID})
 	require.Error(t, err, "duplicate bearer token must not replace its original grant")
 	list, err = ts.ListMemoShares(ctx, &store.FindMemoShare{})
 	require.NoError(t, err)

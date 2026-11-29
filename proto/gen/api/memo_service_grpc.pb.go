@@ -35,9 +35,7 @@ const (
 	MemoService_DeleteMemoReaction_FullMethodName   = "/memos.api.MemoService/DeleteMemoReaction"
 	MemoService_UpsertMemoReaction_FullMethodName   = "/memos.api.MemoService/UpsertMemoReaction"
 	MemoService_ListMemoShares_FullMethodName       = "/memos.api.MemoService/ListMemoShares"
-	MemoService_CreateMemoShare_FullMethodName      = "/memos.api.MemoService/CreateMemoShare"
 	MemoService_DeleteMemoShare_FullMethodName      = "/memos.api.MemoService/DeleteMemoShare"
-	MemoService_GetSharedMemo_FullMethodName        = "/memos.api.MemoService/GetSharedMemo"
 	MemoService_GetLinkMetadata_FullMethodName      = "/memos.api.MemoService/GetLinkMetadata"
 	MemoService_BatchGetLinkMetadata_FullMethodName = "/memos.api.MemoService/BatchGetLinkMetadata"
 )
@@ -98,18 +96,10 @@ type MemoServiceClient interface {
 	// UpsertMemoReaction adds or updates the authenticated user's reaction on a
 	// memo. Requires read access to the memo.
 	UpsertMemoReaction(ctx context.Context, in *UpsertMemoReactionRequest, opts ...grpc.CallOption) (*Reaction, error)
-	// ListMemoShares lists all share links for a memo. Requires the memo creator
-	// or an instance administrator.
+	// ListMemoShares lists retired share records belonging to the authenticated memo owner.
 	ListMemoShares(ctx context.Context, in *ListMemoSharesRequest, opts ...grpc.CallOption) (*ListMemoSharesResponse, error)
-	// CreateMemoShare creates a share link for a memo. Requires the memo creator
-	// or an instance administrator. Only active memos can be shared.
-	CreateMemoShare(ctx context.Context, in *CreateMemoShareRequest, opts ...grpc.CallOption) (*MemoShare, error)
-	// DeleteMemoShare revokes a share link. Requires the memo creator or an
-	// instance administrator.
+	// DeleteMemoShare removes a retired share record belonging to the authenticated memo owner.
 	DeleteMemoShare(ctx context.Context, in *DeleteMemoShareRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
-	// GetSharedMemo resolves a share token to its memo. No authentication is
-	// required. Returns NOT_FOUND if the token is invalid or expired.
-	GetSharedMemo(ctx context.Context, in *GetSharedMemoRequest, opts ...grpc.CallOption) (*Memo, error)
 	// GetLinkMetadata fetches the title, description, and image of a link.
 	GetLinkMetadata(ctx context.Context, in *GetLinkMetadataRequest, opts ...grpc.CallOption) (*LinkMetadata, error)
 	// BatchGetLinkMetadata fetches the metadata of up to 10 links.
@@ -274,30 +264,10 @@ func (c *memoServiceClient) ListMemoShares(ctx context.Context, in *ListMemoShar
 	return out, nil
 }
 
-func (c *memoServiceClient) CreateMemoShare(ctx context.Context, in *CreateMemoShareRequest, opts ...grpc.CallOption) (*MemoShare, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(MemoShare)
-	err := c.cc.Invoke(ctx, MemoService_CreateMemoShare_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *memoServiceClient) DeleteMemoShare(ctx context.Context, in *DeleteMemoShareRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, MemoService_DeleteMemoShare_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *memoServiceClient) GetSharedMemo(ctx context.Context, in *GetSharedMemoRequest, opts ...grpc.CallOption) (*Memo, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Memo)
-	err := c.cc.Invoke(ctx, MemoService_GetSharedMemo_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -380,18 +350,10 @@ type MemoServiceServer interface {
 	// UpsertMemoReaction adds or updates the authenticated user's reaction on a
 	// memo. Requires read access to the memo.
 	UpsertMemoReaction(context.Context, *UpsertMemoReactionRequest) (*Reaction, error)
-	// ListMemoShares lists all share links for a memo. Requires the memo creator
-	// or an instance administrator.
+	// ListMemoShares lists retired share records belonging to the authenticated memo owner.
 	ListMemoShares(context.Context, *ListMemoSharesRequest) (*ListMemoSharesResponse, error)
-	// CreateMemoShare creates a share link for a memo. Requires the memo creator
-	// or an instance administrator. Only active memos can be shared.
-	CreateMemoShare(context.Context, *CreateMemoShareRequest) (*MemoShare, error)
-	// DeleteMemoShare revokes a share link. Requires the memo creator or an
-	// instance administrator.
+	// DeleteMemoShare removes a retired share record belonging to the authenticated memo owner.
 	DeleteMemoShare(context.Context, *DeleteMemoShareRequest) (*emptypb.Empty, error)
-	// GetSharedMemo resolves a share token to its memo. No authentication is
-	// required. Returns NOT_FOUND if the token is invalid or expired.
-	GetSharedMemo(context.Context, *GetSharedMemoRequest) (*Memo, error)
 	// GetLinkMetadata fetches the title, description, and image of a link.
 	GetLinkMetadata(context.Context, *GetLinkMetadataRequest) (*LinkMetadata, error)
 	// BatchGetLinkMetadata fetches the metadata of up to 10 links.
@@ -451,14 +413,8 @@ func (UnimplementedMemoServiceServer) UpsertMemoReaction(context.Context, *Upser
 func (UnimplementedMemoServiceServer) ListMemoShares(context.Context, *ListMemoSharesRequest) (*ListMemoSharesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListMemoShares not implemented")
 }
-func (UnimplementedMemoServiceServer) CreateMemoShare(context.Context, *CreateMemoShareRequest) (*MemoShare, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateMemoShare not implemented")
-}
 func (UnimplementedMemoServiceServer) DeleteMemoShare(context.Context, *DeleteMemoShareRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteMemoShare not implemented")
-}
-func (UnimplementedMemoServiceServer) GetSharedMemo(context.Context, *GetSharedMemoRequest) (*Memo, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetSharedMemo not implemented")
 }
 func (UnimplementedMemoServiceServer) GetLinkMetadata(context.Context, *GetLinkMetadataRequest) (*LinkMetadata, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetLinkMetadata not implemented")
@@ -757,24 +713,6 @@ func _MemoService_ListMemoShares_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
-func _MemoService_CreateMemoShare_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateMemoShareRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(MemoServiceServer).CreateMemoShare(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: MemoService_CreateMemoShare_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MemoServiceServer).CreateMemoShare(ctx, req.(*CreateMemoShareRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _MemoService_DeleteMemoShare_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteMemoShareRequest)
 	if err := dec(in); err != nil {
@@ -789,24 +727,6 @@ func _MemoService_DeleteMemoShare_Handler(srv interface{}, ctx context.Context, 
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MemoServiceServer).DeleteMemoShare(ctx, req.(*DeleteMemoShareRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _MemoService_GetSharedMemo_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetSharedMemoRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(MemoServiceServer).GetSharedMemo(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: MemoService_GetSharedMemo_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MemoServiceServer).GetSharedMemo(ctx, req.(*GetSharedMemoRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -915,16 +835,8 @@ var MemoService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _MemoService_ListMemoShares_Handler,
 		},
 		{
-			MethodName: "CreateMemoShare",
-			Handler:    _MemoService_CreateMemoShare_Handler,
-		},
-		{
 			MethodName: "DeleteMemoShare",
 			Handler:    _MemoService_DeleteMemoShare_Handler,
-		},
-		{
-			MethodName: "GetSharedMemo",
-			Handler:    _MemoService_GetSharedMemo_Handler,
 		},
 		{
 			MethodName: "GetLinkMetadata",

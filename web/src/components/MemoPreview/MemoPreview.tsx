@@ -2,10 +2,12 @@ import { create } from "@bufbuild/protobuf";
 import { FileIcon } from "lucide-react";
 import { useMemo } from "react";
 import { MemoContentView } from "@/components/MemoEditor/view/MemoContentView";
+import { useAuth } from "@/contexts/AuthContext";
 import { extractMemoIdFromName } from "@/lib/resource-names";
+import { isMemoBlurred } from "@/lib/tag";
 import { cn } from "@/lib/utils";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
-import { MemoSchema } from "@/types/proto/api/memo_service_pb";
+import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 import type { User } from "@/types/proto/api/user_service_pb";
 import { getAttachmentType, isMotionAttachment } from "@/utils/attachment";
 import { useTranslate } from "@/utils/i18n";
@@ -14,9 +16,7 @@ import { buildAttachmentVisualItems, countLogicalAttachmentItems } from "@/utils
 import { MemoViewContext, type MemoViewContextValue } from "../MemoView/MemoViewContext";
 
 interface MemoPreviewProps {
-  content: string;
-  attachments: Attachment[];
-  name?: string;
+  memo: Memo;
   compact?: boolean;
   className?: string;
   creator?: User;
@@ -107,9 +107,7 @@ const PreviewMeta = ({
 };
 
 const MemoPreview = ({
-  content,
-  attachments,
-  name,
+  memo,
   compact = true,
   className,
   creator,
@@ -118,10 +116,17 @@ const MemoPreview = ({
   truncate = false,
 }: MemoPreviewProps) => {
   const t = useTranslate();
+  const { name, attachments } = memo;
+  const content = truncate ? memo.snippet || memo.content : memo.content;
+  const { userTagsSetting } = useAuth();
   const hasContent = content.trim().length > 0;
   const attachmentOnlyItems = useMemo(() => filterInlineManagedAttachments(content, attachments), [content, attachments]);
   const hasAttachments = attachmentOnlyItems.length > 0;
   const showMeta = showCreator || showMemoId;
+
+  if (isMemoBlurred(memo, userTagsSetting)) {
+    return <span className={cn("truncate mu-caption text-mu-text-secondary", className)}>{name}</span>;
+  }
 
   if (!hasContent && !hasAttachments) {
     return null;

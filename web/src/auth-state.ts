@@ -1,13 +1,17 @@
 import { AUTH_REASON_IDLE_SESSION } from "@/utils/redirect-safety";
 
-// Access token storage using localStorage for persistence across tabs and sessions.
-// Tokens are cleared on logout or expiry.
+// A reload starts without a bearer token and resumes through the HttpOnly cookie.
 let accessToken: string | null = null;
 let tokenExpiresAt: Date | null = null;
 let signedOutInThisTab = false;
 
-const TOKEN_KEY = "memos_access_token";
-const EXPIRES_KEY = "memos_token_expires_at";
+// Discard credentials persisted by earlier versions without reading them.
+try {
+  localStorage.removeItem("memos_access_token");
+  localStorage.removeItem("memos_token_expires_at");
+} catch {
+  // Storage may be unavailable in private browsing.
+}
 const SIGNED_OUT_SESSION_KEY = "memos_signed_out_session";
 const IDLE_SIGNED_OUT_SESSION_KEY = "memos_idle_signed_out_session";
 
@@ -58,7 +62,8 @@ function isSameAccessSession(left: string | null, right: string | null): boolean
 function canAdoptAccessToken(token: string): boolean {
   const currentSession = accessSessionID(accessToken);
   const nextSession = accessSessionID(token);
-  return !signedOutInThisTab && !hasEnded(nextSession) && (!currentSession || currentSession === nextSession);
+  // Only a tab which has authenticated this session may adopt its refresh.
+  return currentSession !== "" && !signedOutInThisTab && !hasEnded(nextSession) && currentSession === nextSession;
 }
 
 function hasEnded(sessionID: string): boolean {
@@ -74,18 +79,7 @@ function hasEnded(sessionID: string): boolean {
 function applySessionEnd(sessionID: string, reason?: AccessSessionEndReason): void {
   if (!sessionID) return;
   signedOutSessions.add(sessionID);
-  let endedHere = accessSessionID(accessToken) === sessionID;
-  try {
-    const persisted = localStorage.getItem(TOKEN_KEY);
-    if (accessSessionID(persisted) === sessionID) {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(EXPIRES_KEY);
-      endedHere ||= accessToken === null;
-    }
-  } catch {
-    // A tab can retain its session in memory without localStorage.
-  }
-  if (endedHere) {
+  if (accessSessionID(accessToken) === sessionID) {
     signedOutInThisTab = true;
     accessToken = null;
     tokenExpiresAt = null;
@@ -108,11 +102,12 @@ function getTokenChannel(): BroadcastChannel | null {
         return;
       }
       const { token, expiresAt } = message;
-      if (token && expiresAt && canAdoptAccessToken(token)) {
+      const expiry = new Date(expiresAt);
+      if (token && expiry.getTime() > Date.now() && canAdoptAccessToken(token)) {
         // Another tab refreshed — adopt the token in-memory so we don't
         // fire our own refresh request.
         accessToken = token;
-        tokenExpiresAt = new Date(expiresAt);
+        tokenExpiresAt = expiry;
         notifyTokenChange();
       }
     };
@@ -121,6 +116,14 @@ function getTokenChannel(): BroadcastChannel | null {
     tokenChannel = null;
   }
   return tokenChannel;
+}
+
+function broadcast(message: TokenBroadcastMessage): void {
+  try {
+    getTokenChannel()?.postMessage(message);
+  } catch {
+    // The browser may disable cross-tab messaging. Each tab can refresh its cookie.
+  }
 }
 
 // Initialize the channel at module load so the listener is registered
@@ -144,63 +147,18 @@ export function onAccessSessionEnd(listener: (reason?: AccessSessionEndReason) =
   return () => sessionEndListeners.delete(listener);
 }
 
-export const getAccessToken = (): string | null => {
-  if (!accessToken) {
-    try {
-      const storedToken = localStorage.getItem(TOKEN_KEY);
-      const storedExpires = localStorage.getItem(EXPIRES_KEY);
+export const getAccessToken = (): string | null => accessToken;
 
-      if (storedToken && storedExpires && canAdoptAccessToken(storedToken)) {
-        const expiresAt = new Date(storedExpires);
-        if (expiresAt > new Date()) {
-          accessToken = storedToken;
-          tokenExpiresAt = expiresAt;
-        }
-        // Do NOT remove expired tokens here. getRequestToken() in connect.ts calls
-        // hasStoredToken() to decide whether to attempt a refresh — if we eagerly delete
-        // the expired token, it returns null immediately, skipping the refresh and sending
-        // the request without credentials.
-        // clearAccessToken() handles proper cleanup after a confirmed auth failure or logout.
-      }
-    } catch (e) {
-      // localStorage might not be available (e.g., in some privacy modes)
-      console.warn("Failed to access localStorage:", e);
-    }
-  }
-  return accessToken;
-};
-
-/** An expired access token still identifies the session behind its refresh cookie. */
-export function getAccessSessionToken(): string | null {
-  const token = getAccessToken();
-  if (token || signedOutInThisTab) return token;
-  try {
-    const stored = localStorage.getItem(TOKEN_KEY);
-    return hasEnded(accessSessionID(stored)) ? null : stored;
-  } catch {
-    return null;
-  }
-}
-
-// Refresh waiters need the shared token even when they have an older cached
-// token and the asynchronous BroadcastChannel notification has not arrived.
-export function adoptSharedAccessToken(previousToken: string | null): boolean {
-  try {
-    const storedToken = localStorage.getItem(TOKEN_KEY);
-    const storedExpires = localStorage.getItem(EXPIRES_KEY);
-    if (storedToken && storedToken !== previousToken && storedExpires && canAdoptAccessToken(storedToken)) {
-      const expiresAt = new Date(storedExpires);
-      if (expiresAt.getTime() > Date.now()) {
-        accessToken = storedToken;
-        tokenExpiresAt = expiresAt;
-        notifyTokenChange();
-        return true;
-      }
-    }
-  } catch {
-    // In-memory tokens remain usable if storage is unavailable.
-  }
-  return accessToken !== null && accessToken !== previousToken && !isTokenExpired(0);
+// A peer tab may have refreshed the cookie and broadcast its new token while
+// this tab was waiting for the refresh lock or handling a 401.
+export function hasRefreshedAccessToken(previousToken: string | null): boolean {
+  const previousSession = accessSessionID(previousToken);
+  return (
+    accessToken !== null &&
+    accessToken !== previousToken &&
+    (!previousSession || previousSession === accessSessionID(accessToken)) &&
+    !isTokenExpired(0)
+  );
 }
 
 export const setAccessToken = (token: string | null, expiresAt?: Date): void => {
@@ -209,20 +167,8 @@ export const setAccessToken = (token: string | null, expiresAt?: Date): void => 
   accessToken = token;
   tokenExpiresAt = expiresAt || null;
 
-  try {
-    if (token && expiresAt) {
-      localStorage.setItem(TOKEN_KEY, token);
-      localStorage.setItem(EXPIRES_KEY, expiresAt.toISOString());
-      // Broadcast to other tabs so they adopt the new token without refreshing.
-      const msg: TokenBroadcastMessage = { token, expiresAt: expiresAt.toISOString() };
-      getTokenChannel()?.postMessage(msg);
-    } else {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(EXPIRES_KEY);
-    }
-  } catch (e) {
-    // localStorage might not be available (e.g., in some privacy modes)
-    console.warn("Failed to write to localStorage:", e);
+  if (token && expiresAt) {
+    broadcast({ token, expiresAt: expiresAt.toISOString() });
   }
   notifyTokenChange();
 };
@@ -233,32 +179,9 @@ export const isTokenExpired = (bufferMs: number = REQUEST_TOKEN_EXPIRY_BUFFER_MS
   return new Date() >= new Date(tokenExpiresAt.getTime() - bufferMs);
 };
 
-// Returns true if a token exists in localStorage, even if it is expired.
-// Used to decide whether to attempt GetCurrentUser on app init — if no token
-// was ever stored, the user is definitively not logged in and there is nothing
-// to refresh, so we can skip the network round-trip entirely.
-export const hasStoredToken = (): boolean => {
-  if (accessToken) return true;
-  try {
-    return !!localStorage.getItem(TOKEN_KEY);
-  } catch {
-    return false;
-  }
-};
-
 export const clearAccessToken = (): void => {
-  const current = accessToken;
   accessToken = null;
   tokenExpiresAt = null;
-
-  try {
-    if ((!current && !signedOutInThisTab) || isSameAccessSession(current, localStorage.getItem(TOKEN_KEY))) {
-      localStorage.removeItem(TOKEN_KEY);
-      localStorage.removeItem(EXPIRES_KEY);
-    }
-  } catch (e) {
-    console.warn("Failed to clear localStorage:", e);
-  }
   notifyTokenChange();
 };
 
@@ -277,7 +200,7 @@ export function endAccessSession(token: string | null, reason?: AccessSessionEnd
     return;
   }
   applySessionEnd(sessionID, reason);
-  getTokenChannel()?.postMessage({ signedOutSession: sessionID, ...(reason ? { reason } : {}) } satisfies TokenBroadcastMessage);
+  broadcast({ signedOutSession: sessionID, ...(reason ? { reason } : {}) });
   try {
     if (reason === AUTH_REASON_IDLE_SESSION) localStorage.setItem(IDLE_SIGNED_OUT_SESSION_KEY, sessionID);
     localStorage.setItem(SIGNED_OUT_SESSION_KEY, sessionID);

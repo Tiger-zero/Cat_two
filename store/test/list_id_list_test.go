@@ -28,14 +28,11 @@ func TestListsAcceptLongIDLists(t *testing.T) {
 	const length = 250
 	ids := make([]int32, 0, length)
 	uids := make([]string, 0, length)
-	usernames := make([]string, 0, length)
 	for i := 1; i <= length; i++ {
 		ids = append(ids, int32(i))
 		uids = append(uids, fmt.Sprintf("absent-%d", i))
-		usernames = append(usernames, fmt.Sprintf("absent-%d", i))
 	}
 	uids[0] = memo.UID
-	usernames[0] = user.Username
 
 	memos, err := ts.ListMemos(ctx, &store.FindMemo{UIDList: uids})
 	require.NoError(t, err)
@@ -55,10 +52,6 @@ func TestListsAcceptLongIDLists(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, users, 1)
 	require.Equal(t, user.ID, users[0].ID)
-
-	users, err = ts.ListUsers(ctx, &store.FindUser{UsernameList: usernames})
-	require.NoError(t, err)
-	require.Len(t, users, 1)
 
 	reactions, err := ts.ListReactions(ctx, &store.FindReaction{MemoIDList: ids})
 	require.NoError(t, err)

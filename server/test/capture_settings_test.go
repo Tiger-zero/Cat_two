@@ -132,4 +132,11 @@ func TestPersonalCaptureSettings(t *testing.T) {
 	code, body = inst.do(t, http.MethodPatch, networkPath, admin, map[string]any{"enabled": true, "proxyUrl": "http://192.168.5.3:7890"})
 	require.Equal(t, http.StatusOK, code)
 	require.JSONEq(t, `{"enabled":true,"hasProxyUrl":true,"proxyAddress":"http://192.168.5.3:7890","source":"settings"}`, string(body))
+	code, _ = inst.do(t, http.MethodPatch, networkPath, admin, map[string]any{"enabled": true, "proxyUrl": ""})
+	require.Equal(t, http.StatusBadRequest, code)
+	code, body = inst.do(t, http.MethodPatch, networkPath, admin, map[string]any{"enabled": false, "proxyUrl": ""})
+	require.Equal(t, http.StatusOK, code)
+	require.JSONEq(t, `{"enabled":false,"hasProxyUrl":false,"source":"settings"}`, string(body))
+	code, _ = inst.do(t, http.MethodPatch, networkPath, admin, map[string]any{"enabled": true})
+	require.Equal(t, http.StatusBadRequest, code)
 }

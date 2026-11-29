@@ -50,7 +50,7 @@ Cat_two 是单账户、自托管的个人笔记应用。新实例首次设置时
 ## 部署、镜像和交付
 
 - 用统一的 `compose.yaml` 验证默认命名卷、NAS 目录绑定、运行身份、`/healthz` 和重建后的笔记及附件。从 `0.17`、`0.18` 升级时复用原卷；更早的不兼容数据库保留原卷，通过独立卷安装当前版本。 [备份与升级](../cat-two-product-development/references/deployment.md#备份和升级) · [Compose](../../../compose.yaml)
-- 容器发布用 Cat_two Container 工作流。普通提交按路径触发检查，前端生产构建随容器验证运行。 [构建与发布](references/container-release.md)
+- 日常修改验证后同步到 `main`，允许直接推送。普通提交按路径运行 CI 与容器检查。镜像发布使用 Cat_two Container 工作流。 [构建与发布](references/container-release.md)
 - Docker Hub 版本号按 `0.01` 递增，核对编号、`latest`、`sha-<完整提交 SHA>`，以及 AMD64、ARM64 两种平台。分别以 Git、Actions、注册表和 NAS 实例核实源码、构建、发布及部署状态。 [版本编号](../../../scripts/cat_two_docker_release.py) · [发布复盘](references/development-log.md)
 - 冒烟脚本在独立数据卷覆盖 Cat_two 新装、容器重建和数据回读。 [冒烟脚本](../../../scripts/release_smoke_test.sh)
 
@@ -109,3 +109,4 @@ Cat_two 是单账户、自托管的个人笔记应用。新实例首次设置时
 - **2026-11-29 13:14**　发布待办清单与浅色笔记菜单更新 `0.24`。核对三个标签及两种架构的源码提交，验证了正式镜像的待办输入、勾选和容器重启后回读。 [发布记录](references/development-log.md#镜像-024)
 - **2026-11-29 13:34**　外观设置支持账户主页壁纸、不透明度、浅深色预览及实例登录页必应壁纸开关。设置边框使用中性灰色。在隔离实例验证桌面、手机、重启回读、断网使用缓存及到期后联网换图。Go 全量测试、壁纸竞态测试、1388 项前端测试和生产构建通过。 [外观设置](../cat-two-product-development/references/product-guide.md#设置主页和登录页壁纸)
 - **2026-11-29 13:48**　核对单账户 SQLite 的产品与界面入口、MCP 工具、备份恢复和公网部署，修订项目及插件 Skill。用独立实例验证 JPEG 的 ZIP 往返结果，并核对 Docker Hub 双架构 `0.24` 与壁纸源码提交。 [部署与备份](../cat-two-product-development/references/deployment.md#备份和升级) · [发布核对](references/container-release.md)
+- **2026-11-29 14:13**　空卷注册增加部署主机初始化码，改密及高权限 MCP 令牌签发增加身份复核。修复永久删除后的文件回收、ZIP 原样恢复、复杂待办、敏感预览、代理清除及 Telegram 回执重试。实测 `0.24` 同卷升级后可登录、读回原笔记和附件、继续处理旧清理任务，两个独立实例的 JPEG 往返摘要一致。同步修订部署、协议与镜像发布说明。 [部署与升级](../cat-two-product-development/references/deployment.md#备份和升级) · [凭据](../cat-two-product-development/references/external-api.md#凭据和可见性) · [构建与发布](references/container-release.md)

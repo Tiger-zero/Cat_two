@@ -482,3 +482,7 @@ func TestMemoMutationReferenceReplacementPreservesCommentAndIncomingRelations(t 
 		})
 	}
 }
+
+func memoWritePolicy(actorUserID int32) *store.MemoWritePolicy {
+	return &store.MemoWritePolicy{ActorUserID: actorUserID}
+}

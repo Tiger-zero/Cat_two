@@ -8,7 +8,7 @@ import type { EditorController } from "@/components/MemoEditor/edit/types/editor
 import { getMemoSuggestions, type MemoSuggestion } from "@/lib/memo-suggestions";
 
 vi.mock("@/utils/i18n", () => ({ useTranslate: () => (key: string) => key }));
-vi.mock("@/hooks/useUserQueries", () => ({ useTagCounts: () => ({ data: {} }), useUsersByUsernames: () => ({ data: undefined }) }));
+vi.mock("@/hooks/useUserQueries", () => ({ useTagCounts: () => ({ data: {} }) }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ userTagsSetting: undefined }) }));
 
 /** A caret at `offset` in block `block`. */

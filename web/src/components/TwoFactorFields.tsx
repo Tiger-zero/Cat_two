@@ -1,15 +1,18 @@
 import { Field, Input } from "@usememos/ui";
+import useCurrentUser from "@/hooks/useCurrentUser";
+import { useTwoFactorStatus } from "@/hooks/useTwoFactor";
 import { useTranslate } from "@/utils/i18n";
 
 interface CodeFieldProps {
   value: string;
   onChange: (value: string) => void;
   error?: string;
+  required?: boolean;
   readOnly?: boolean;
   autoFocus?: boolean;
 }
 
-export function TwoFactorCodeField({ value, onChange, error, readOnly, autoFocus }: CodeFieldProps) {
+export function TwoFactorCodeField({ value, onChange, error, readOnly, autoFocus, required = true }: CodeFieldProps) {
   const t = useTranslate();
   return (
     <Field.Root invalid={Boolean(error)}>
@@ -21,13 +24,47 @@ export function TwoFactorCodeField({ value, onChange, error, readOnly, autoFocus
         autoFocus={autoFocus}
         pattern="[0-9]{6}"
         maxLength={6}
-        required
+        required={required}
         readOnly={readOnly}
         value={value}
         onChange={(event) => onChange(event.target.value.replace(/[^0-9]/g, "").slice(0, 6))}
       />
       {error && <Field.Error match>{error}</Field.Error>}
     </Field.Root>
+  );
+}
+
+/** Recheck the signed-in account immediately before a sensitive change. */
+export function CurrentCredentialFields({
+  password,
+  code,
+  onPassword,
+  onCode,
+}: {
+  password: string;
+  code: string;
+  onPassword: (value: string) => void;
+  onCode: (value: string) => void;
+}) {
+  const t = useTranslate();
+  const user = useCurrentUser();
+  const status = useTwoFactorStatus(user?.name);
+  return (
+    <>
+      <Field.Root>
+        <Field.Label>{t("two-factor.current-password")}</Field.Label>
+        <Input
+          type="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(event) => onPassword(event.target.value)}
+        />
+      </Field.Root>
+      {(status.data?.enabled || status.isError) && (
+        <TwoFactorCodeField value={code} onChange={onCode} required={status.data?.enabled === true} />
+      )}
+    </>
   );
 }
 

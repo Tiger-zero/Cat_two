@@ -205,24 +205,31 @@ func (s *APIService) processAndSaveAttachment(ctx context.Context, create *store
 	return s.persistAttachment(ctx, create)
 }
 
+// detectAndroidMotionPhoto derives the container metadata from the original
+// JPEG, including when restoring an archive that predates motionMedia.
+func detectAndroidMotionPhoto(source io.ReaderAt, file *store.Attachment) error {
+	detected, err := motionphoto.DetectJPEGReader(source, file.Size)
+	if err != nil || detected == nil {
+		return err
+	}
+	file.Payload = ensureAttachmentPayload(file.Payload)
+	file.Payload.MotionMedia = &storepb.MotionMedia{
+		Family:                  storepb.MotionMediaFamily_ANDROID_MOTION_PHOTO,
+		Role:                    storepb.MotionMediaRole_CONTAINER,
+		GroupId:                 file.UID,
+		PresentationTimestampUs: detected.PresentationTimestampUs,
+		HasEmbeddedVideo:        true,
+	}
+	return nil
+}
+
 // processAndStoreContent strips EXIF metadata and writes the content to the
 // local filesystem, filling in create's storage fields. A newly uploaded
 // Android motion photo keeps its embedded video. This does not create a database row.
 func (s *APIService) processAndStoreContent(ctx context.Context, create *store.Attachment, source attachmentSource, replacing bool) error {
 	if !replacing && create.Payload.GetMotionMedia() == nil && (create.Type == "image/jpeg" || create.Type == "image/jpg") {
-		detected, err := motionphoto.DetectJPEGReader(source, create.Size)
-		if err != nil {
+		if err := detectAndroidMotionPhoto(source, create); err != nil {
 			return status.Errorf(codes.Internal, "failed to inspect motion photo: %v", err)
-		}
-		if detected != nil {
-			create.Payload = ensureAttachmentPayload(create.Payload)
-			create.Payload.MotionMedia = &storepb.MotionMedia{
-				Family:                  storepb.MotionMediaFamily_ANDROID_MOTION_PHOTO,
-				Role:                    storepb.MotionMediaRole_CONTAINER,
-				GroupId:                 create.UID,
-				PresentationTimestampUs: detected.PresentationTimestampUs,
-				HasEmbeddedVideo:        true,
-			}
 		}
 	}
 

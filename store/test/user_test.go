@@ -137,11 +137,6 @@ func TestUsernameEqualityIsCaseSensitive(t *testing.T) {
 		found, err := ts.GetUser(ctx, &store.FindUser{Username: &username})
 		require.NoError(t, err)
 		require.Equal(t, wantID, found.ID)
-
-		listed, err := ts.ListUsers(ctx, &store.FindUser{UsernameList: []string{username}})
-		require.NoError(t, err)
-		require.Len(t, listed, 1)
-		require.Equal(t, wantID, listed[0].ID)
 	}
 }
 

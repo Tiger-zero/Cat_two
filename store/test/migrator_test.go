@@ -73,7 +73,14 @@ func TestSQLiteRemovesMemoArchiveStateOnUpgrade(t *testing.T) {
 	require.NoError(t, err)
 
 	// Recreate the previous release's memo column, partial index and version stamps.
-	_, err = before.GetDriver().GetDB().ExecContext(ctx, `ALTER TABLE memo ADD COLUMN row_status TEXT NOT NULL
+	_, err = before.GetDriver().GetDB().ExecContext(ctx, `DROP TRIGGER queue_deleted_memo_body;
+        DROP TRIGGER queue_changed_memo_body;
+        DROP TABLE memo_body_cleanup;
+        DROP TRIGGER queue_replaced_attachment;
+        DROP INDEX idx_attachment_cleanup_uid;
+        ALTER TABLE attachment_storage_cleanup RENAME COLUMN job_id TO attachment_id;
+        DROP TABLE telegram_confirmation;
+        ALTER TABLE memo ADD COLUMN row_status TEXT NOT NULL
 		CHECK (row_status IN ('NORMAL', 'ARCHIVED')) DEFAULT 'NORMAL';
 		UPDATE memo SET row_status = 'ARCHIVED' WHERE uid IN ('archived', 'trashed');
 		DROP INDEX idx_memo_owner_pinned_created;

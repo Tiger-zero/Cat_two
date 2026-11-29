@@ -223,12 +223,14 @@ func (s *Store) CreateMemo(ctx context.Context, create *Memo) (*Memo, error) {
 	if err := validateMemoCreate(create); err != nil {
 		return nil, err
 	}
-	digest, err := s.stageMemoBody(ctx, create.Content)
-	if err != nil {
-		return nil, err
-	}
-	create.BodyDigest = digest
-	return s.driver.CreateMemo(ctx, create)
+	var result *Memo
+	err := s.saveMemoBody(ctx, create.Content, false, func(digest string) error {
+		create.BodyDigest = digest
+		var err error
+		result, err = s.driver.CreateMemo(ctx, create)
+		return err
+	})
+	return result, err
 }
 
 // CreateMemoComment atomically creates one independent memo and its immutable
@@ -265,6 +267,10 @@ func validateMemoCreate(create *Memo) error {
 }
 
 func (s *Store) ListMemos(ctx context.Context, find *FindMemo) ([]*Memo, error) {
+	if !find.ExcludeContent && s.memoBodiesEnabled() {
+		s.memoBodyFiles.RLock()
+		defer s.memoBodyFiles.RUnlock()
+	}
 	memos, err := s.driver.ListMemos(ctx, find)
 	if err != nil || find.ExcludeContent {
 		return memos, err
@@ -331,11 +337,10 @@ func (s *Store) UpdateMemo(ctx context.Context, update *UpdateMemo) error {
 		return err
 	}
 	if update.Content != nil {
-		digest, err := s.stageMemoBody(ctx, *update.Content)
-		if err != nil {
-			return err
-		}
-		update.BodyDigest = digest
+		return s.saveMemoBody(ctx, *update.Content, true, func(digest string) error {
+			update.BodyDigest = digest
+			return s.driver.UpdateMemo(ctx, update)
+		})
 	}
 	return s.driver.UpdateMemo(ctx, update)
 }

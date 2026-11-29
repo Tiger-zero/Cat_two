@@ -43,7 +43,6 @@ const CollectionSidebarContent = ({ desktop, unframedHome, destination }: Collec
   const { isInitialized: authInitialized } = useAuth();
   const { isInitialized: instanceInitialized } = useInstance();
   const { statistics, tags, summary, loading } = useFilteredMemoStats({
-    context: currentUser ? "home" : "collection",
     userName: currentUser?.name,
     enabled: authInitialized && instanceInitialized && (md || mobileOpen),
   });

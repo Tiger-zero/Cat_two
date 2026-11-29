@@ -20,9 +20,10 @@ export function useLoginWallpaper(enabled: boolean) {
     let timer: number;
     let due = 0;
     let loading = false;
+    let disabled = false;
     let displayedUrl: string | undefined;
     async function refresh() {
-      if (loading || controller.signal.aborted) return;
+      if (loading || disabled || controller.signal.aborted) return;
       loading = true;
       window.clearTimeout(timer);
       let delay = RETRY_DELAY;
@@ -30,6 +31,7 @@ export function useLoginWallpaper(enabled: boolean) {
         const response = await fetch("/auth/wallpaper", { signal: controller.signal, cache: "no-store", credentials: "omit" });
         if (response.status === 404) {
           // The administrator may have turned the wallpaper off since the last rotation.
+          disabled = true;
           displayedUrl = undefined;
           if (!controller.signal.aborted) setWallpaper(null);
           return;
@@ -51,7 +53,7 @@ export function useLoginWallpaper(enabled: boolean) {
         // Keep the last loaded image during a temporary network or decode failure.
       } finally {
         loading = false;
-        if (!controller.signal.aborted) {
+        if (!controller.signal.aborted && !disabled) {
           due = Date.now() + delay;
           timer = window.setTimeout(refresh, delay);
         }

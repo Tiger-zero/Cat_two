@@ -2,7 +2,6 @@ import { forwardRef, memo, Suspense, useCallback, useEffect, useImperativeHandle
 import { useLocation } from "react-router-dom";
 import { useColumnGridUntrapped } from "@/components/ColumnGrid/ColumnGridContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { useResolvedUser } from "@/contexts/MentionResolutionContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { isMemoBlurred } from "@/lib/tag";
@@ -32,7 +31,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
 
   const currentUser = useCurrentUser();
   const { userTagsSetting } = useAuth();
-  const creator = useResolvedUser(memoData.creator, { enabled: Boolean(showCreator || props.shareImageDialogOpen) });
+  const creator = currentUser?.name === memoData.creator ? currentUser : undefined;
   const readonly = !canManageMemo(memoData, currentUser);
   const { doubleClickEdit } = useDevicePreferences();
   const location = useLocation();

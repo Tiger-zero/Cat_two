@@ -208,7 +208,7 @@ func TestServeAttachmentFile_LegacyShareTokenDoesNotAuthorizeAttachment(t *testi
 	memoUID := strings.TrimPrefix(parentMemo.Name, "memos/")
 	storedMemo, err := stores.GetMemo(ctx, &store.FindMemo{UID: &memoUID})
 	require.NoError(t, err)
-	share, err := stores.CreateMemoShare(ctx, &store.MemoShare{
+	share, err := teststore.SeedLegacyMemoShare(ctx, stores, &store.MemoShare{
 		UID: "legacy-share-token", MemoID: storedMemo.ID, CreatorID: creator.ID,
 	})
 	require.NoError(t, err)
@@ -478,6 +478,14 @@ func TestServeAttachmentFile_MotionClip(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	require.Equal(t, "video/mp4", rec.Header().Get("Content-Type"))
 	require.Contains(t, rec.Body.String(), "ftyp")
+	fullSize := rec.Body.Len()
+	req.Header.Set("Range", "bytes=4-7")
+	rec = httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+	require.Equal(t, http.StatusPartialContent, rec.Code)
+	require.Equal(t, "ftyp", rec.Body.String())
+	require.Equal(t, fmt.Sprintf("bytes 4-7/%d", fullSize), rec.Header().Get("Content-Range"))
+	require.NoDirExists(t, filepath.Join(fs.Profile.Data, ".motion_cache"))
 }
 
 func TestServeAttachmentFile_SVGThumbnailServedAsImageWithSecurityHeaders(t *testing.T) {

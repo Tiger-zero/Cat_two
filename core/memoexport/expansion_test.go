@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -66,7 +67,25 @@ func TestWriteAttachmentRoundTripsHighlyCompressibleBytes(t *testing.T) {
 	require.NoError(t, err)
 	archive, err := Read(file, info.Size())
 	require.NoError(t, err)
-	restored, err := archive.ReadAttachment(attachment)
+	restored, err := archive.OpenAttachment(attachment)
 	require.NoError(t, err)
-	require.Equal(t, attachment.Size, int64(len(restored)))
+	defer restored.Close()
+	copied, err := io.Copy(io.Discard, restored)
+	require.NoError(t, err)
+	require.Equal(t, attachment.Size, copied)
+}
+
+func TestWriteTextKeepsHighlyCompressibleNotesImportable(t *testing.T) {
+	var output bytes.Buffer
+	writer := NewWriter(&output, time.Time{})
+	// Exercise the boundary once earlier entries have consumed the slack.
+	writer.deflateRoom = 0
+	content := bytes.Repeat([]byte("same line\n"), 100)
+	require.NoError(t, writer.writeText("first.md", content))
+	require.NoError(t, writer.writeText("second.md", content))
+	require.NoError(t, writer.zip.Close())
+	archive, err := zip.NewReader(bytes.NewReader(output.Bytes()), int64(output.Len()))
+	require.NoError(t, err)
+	require.Equal(t, zip.Store, archive.File[0].Method)
+	require.Equal(t, zip.Deflate, archive.File[1].Method)
 }

@@ -12,6 +12,7 @@ import (
 
 	"github.com/usememos/memos/core/mcpconnection"
 	"github.com/usememos/memos/internal/httphandler"
+	"github.com/usememos/memos/server/auth"
 	"github.com/usememos/memos/store"
 )
 
@@ -23,23 +24,12 @@ func (s *APIService) registerMCPConnectionRoutes(mux *http.ServeMux, authorizer 
 }
 
 func authorizeMCPConnectionManagement(authorizer *Authorizer, handler func(http.ResponseWriter, *http.Request, int32) error) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		setAPIResponseNoStoreHeaders(w.Header())
-		ctx := r.Context()
-		result := authorizer.Authenticate(ctx, r.Header.Get("Authorization"))
-		if result == nil {
-			writeHTTPAuthorizationError(w, ErrUnauthenticated)
-			return
-		}
-		if err := authorizer.Throttle(ctx, "", result); err != nil {
-			writeHTTPStatusError(w, err)
-			return
-		}
+	return requireWebSession(authorizer, func(w http.ResponseWriter, r *http.Request) {
 		r.Body = http.MaxBytesReader(w, r.Body, 2048)
-		if err := handler(w, r, result.Claims.UserID); err != nil {
+		if err := handler(w, r, auth.GetUserID(r.Context())); err != nil {
 			writeHTTPStatusError(w, err)
 		}
-	}
+	})
 }
 
 func (s *APIService) listMCPConnections(w http.ResponseWriter, r *http.Request, userID int32) error {
@@ -59,15 +49,31 @@ func (s *APIService) listMCPConnections(w http.ResponseWriter, r *http.Request, 
 
 func (s *APIService) createMCPConnection(w http.ResponseWriter, r *http.Request, userID int32) error {
 	var request struct {
-		Label      string                        `json:"label"`
-		Duration   string                        `json:"duration"`
-		Permission store.MCPConnectionPermission `json:"permission"`
+		CurrentPassword string                        `json:"currentPassword"`
+		OTPCode         string                        `json:"otpCode"`
+		Label           string                        `json:"label"`
+		Duration        string                        `json:"duration"`
+		Permission      store.MCPConnectionPermission `json:"permission"`
 	}
 	decoder := json.NewDecoder(r.Body)
 	if err := decoder.Decode(&request); err != nil || decoder.Decode(new(any)) != io.EOF {
 		return status.Error(codes.InvalidArgument, "expected a connection name and optional duration and permission")
 	}
-	connection, token, err := mcpconnection.Issue(r.Context(), s.Store, userID, request.Label, request.Duration, request.Permission, time.Now())
+	var proof *store.UserSecurityProof
+	if request.Duration == "permanent" || request.Permission == "" || request.Permission == store.MCPConnectionReadWrite {
+		user, err := s.twoFactorUser(r.Context())
+		if err != nil {
+			return err
+		}
+		proof, err = s.verifySensitiveAction(r.Context(), user, request.CurrentPassword, request.OTPCode)
+		if err != nil {
+			return err
+		}
+	}
+	connection, token, err := mcpconnection.Issue(r.Context(), s.Store, userID, request.Label, request.Duration, request.Permission, time.Now(), proof)
+	if errors.Is(err, store.ErrUserTwoFactorChanged) {
+		return twoFactorStoreError(err)
+	}
 	if errors.Is(err, mcpconnection.ErrInvalidLabel) || errors.Is(err, mcpconnection.ErrInvalidDuration) || errors.Is(err, mcpconnection.ErrInvalidPermission) {
 		return status.Error(codes.InvalidArgument, err.Error())
 	}

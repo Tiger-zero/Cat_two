@@ -18,8 +18,6 @@ import (
 const (
 	importMemosProcedure = "/memos.api.UserService/ImportMemos"
 	memoImportTempPrefix = ".memos-rpc-import-"
-	// maxMemoImportBytes caps one staged archive.
-	maxMemoImportBytes = 4 << 30
 )
 
 // memoImportState is what a staged archive carries besides its bytes: the
@@ -69,7 +67,7 @@ func (s *APIService) ImportMemos(ctx context.Context, request *apipb.ImportMemos
 		if err := s.throttleAndCharge(ratelimit.ScopeArchiveUser, userKey(user.ID), 1); err != nil {
 			return nil, err
 		}
-		if u.Spec.TotalSize < 0 || u.Spec.TotalSize > maxMemoImportBytes {
+		if u.Spec.TotalSize < 0 || u.Spec.TotalSize > memoexport.MaxArchiveBytes {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid total_size")
 		}
 		if request.WriteOffset != 0 {

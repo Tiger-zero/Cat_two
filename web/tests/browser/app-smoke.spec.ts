@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import { expect, type Locator, test } from "@playwright/test";
 
 const admin = { username: "smoke-admin", password: "browser-smoke-password" };
@@ -21,6 +22,11 @@ test("sets up the instance, writes notes with attachments, and manages MCP witho
     try {
       await setup.goto(`${baseURL}/`);
       await expect(setup.getByRole("heading", { name: "初始化实例" })).toBeVisible({ timeout: 45_000 });
+      const dataDir = await readFile(resolve(__dirname, "../../node_modules/.cache/app-smoke-data-path"), "utf8");
+      const setupCode = await readFile(join(dataDir, "setup-token"), "utf8");
+      const codeField = setup.getByLabel("一次性初始化码");
+      await expect(codeField).toBeVisible();
+      await codeField.fill(setupCode.trim());
       await setup.getByLabel("用户名").fill(admin.username);
       await setup.getByLabel("密码", { exact: true }).fill(admin.password);
       await setup.getByRole("button", { name: "创建管理员账号", exact: true }).click();
@@ -138,6 +144,8 @@ test("sets up the instance, writes notes with attachments, and manages MCP witho
     const dialog = page.getByRole("dialog", { name: "创建 MCP 连接", exact: true });
     await dialog.getByLabel("连接名称").fill("Browser smoke");
     await dialog.getByRole("radio", { name: "只读", exact: true }).click();
+    await dialog.getByRole("radio", { name: "永久有效", exact: true }).click();
+    await dialog.getByLabel("当前密码", { exact: true }).fill(admin.password);
     await dialog.getByRole("button", { name: "创建", exact: true }).click();
     const address = dialog.getByText(`${baseURL}/mcp`, { exact: true });
     await expect(address).toBeVisible();

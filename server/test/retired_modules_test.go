@@ -20,6 +20,10 @@ func TestPersonalServerRejectsRetiredModuleAccess(t *testing.T) {
 		body      any
 	}{
 		{"/memos.api.SpaceService/ListSpaces", nil},
+		{"/memos.api.UserService/BatchGetUsers", nil},
+		{"/memos.api.UserService/ListUserStats", nil},
+		{"/memos.api.MemoService/CreateMemoShare", nil},
+		{"/memos.api.MemoService/GetSharedMemo", nil},
 		{"/memos.api.IdentityProviderService/ListIdentityProviders", nil},
 		{"/memos.api.UserService/ListUserWebhooks", parent},
 		{"/memos.api.UserService/GetUserWebhookSigningSecret", map[string]string{"name": "users/" + testAdminUsername + "/webhooks/removed"}},

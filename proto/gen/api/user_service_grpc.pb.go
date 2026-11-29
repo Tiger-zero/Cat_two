@@ -22,14 +22,12 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	UserService_ListUsers_FullMethodName              = "/memos.api.UserService/ListUsers"
 	UserService_GetUser_FullMethodName                = "/memos.api.UserService/GetUser"
-	UserService_BatchGetUsers_FullMethodName          = "/memos.api.UserService/BatchGetUsers"
 	UserService_CreateUser_FullMethodName             = "/memos.api.UserService/CreateUser"
 	UserService_UpdateUser_FullMethodName             = "/memos.api.UserService/UpdateUser"
 	UserService_DeleteUser_FullMethodName             = "/memos.api.UserService/DeleteUser"
 	UserService_ListUserSettings_FullMethodName       = "/memos.api.UserService/ListUserSettings"
 	UserService_GetUserSetting_FullMethodName         = "/memos.api.UserService/GetUserSetting"
 	UserService_UpdateUserSetting_FullMethodName      = "/memos.api.UserService/UpdateUserSetting"
-	UserService_ListUserStats_FullMethodName          = "/memos.api.UserService/ListUserStats"
 	UserService_GetUserStats_FullMethodName           = "/memos.api.UserService/GetUserStats"
 	UserService_GetUserUsage_FullMethodName           = "/memos.api.UserService/GetUserUsage"
 	UserService_ListUserNotifications_FullMethodName  = "/memos.api.UserService/ListUserNotifications"
@@ -48,9 +46,6 @@ type UserServiceClient interface {
 	ListUsers(ctx context.Context, in *ListUsersRequest, opts ...grpc.CallOption) (*ListUsersResponse, error)
 	// GetUser gets a user by resource name.
 	GetUser(ctx context.Context, in *GetUserRequest, opts ...grpc.CallOption) (*User, error)
-	// BatchGetUsers gets active users by username. Usernames that match no
-	// active user are omitted from the response.
-	BatchGetUsers(ctx context.Context, in *BatchGetUsersRequest, opts ...grpc.CallOption) (*BatchGetUsersResponse, error)
 	// CreateUser creates a user. The first user of an instance becomes an admin.
 	// Otherwise, unless an admin calls it, the instance must allow user
 	// registration and password sign-up, and the new user gets the USER role.
@@ -68,12 +63,8 @@ type UserServiceClient interface {
 	// GetUserSetting gets a user setting. Only the user may call it.
 	GetUserSetting(ctx context.Context, in *GetUserSettingRequest, opts ...grpc.CallOption) (*UserSetting, error)
 	// UpdateUserSetting updates a user setting. Only the user may call it, and
-	// only the GENERAL and TAGS settings can be updated.
+	// only GENERAL, TAGS and EDITOR fields can be updated.
 	UpdateUserSetting(ctx context.Context, in *UpdateUserSettingRequest, opts ...grpc.CallOption) (*UserSetting, error)
-	// ListUserStats returns memo statistics for every user who created at least
-	// one matching memo the caller can read. Use the parent users/- for all
-	// users, or users/{user} for one user.
-	ListUserStats(ctx context.Context, in *ListUserStatsRequest, opts ...grpc.CallOption) (*ListUserStatsResponse, error)
 	// GetUserStats returns memo statistics for one user, counting the user's
 	// memos that the caller can read.
 	GetUserStats(ctx context.Context, in *GetUserStatsRequest, opts ...grpc.CallOption) (*UserStats, error)
@@ -122,16 +113,6 @@ func (c *userServiceClient) GetUser(ctx context.Context, in *GetUserRequest, opt
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(User)
 	err := c.cc.Invoke(ctx, UserService_GetUser_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *userServiceClient) BatchGetUsers(ctx context.Context, in *BatchGetUsersRequest, opts ...grpc.CallOption) (*BatchGetUsersResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(BatchGetUsersResponse)
-	err := c.cc.Invoke(ctx, UserService_BatchGetUsers_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -192,16 +173,6 @@ func (c *userServiceClient) UpdateUserSetting(ctx context.Context, in *UpdateUse
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(UserSetting)
 	err := c.cc.Invoke(ctx, UserService_UpdateUserSetting_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *userServiceClient) ListUserStats(ctx context.Context, in *ListUserStatsRequest, opts ...grpc.CallOption) (*ListUserStatsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListUserStatsResponse)
-	err := c.cc.Invoke(ctx, UserService_ListUserStats_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -278,9 +249,6 @@ type UserServiceServer interface {
 	ListUsers(context.Context, *ListUsersRequest) (*ListUsersResponse, error)
 	// GetUser gets a user by resource name.
 	GetUser(context.Context, *GetUserRequest) (*User, error)
-	// BatchGetUsers gets active users by username. Usernames that match no
-	// active user are omitted from the response.
-	BatchGetUsers(context.Context, *BatchGetUsersRequest) (*BatchGetUsersResponse, error)
 	// CreateUser creates a user. The first user of an instance becomes an admin.
 	// Otherwise, unless an admin calls it, the instance must allow user
 	// registration and password sign-up, and the new user gets the USER role.
@@ -298,12 +266,8 @@ type UserServiceServer interface {
 	// GetUserSetting gets a user setting. Only the user may call it.
 	GetUserSetting(context.Context, *GetUserSettingRequest) (*UserSetting, error)
 	// UpdateUserSetting updates a user setting. Only the user may call it, and
-	// only the GENERAL and TAGS settings can be updated.
+	// only GENERAL, TAGS and EDITOR fields can be updated.
 	UpdateUserSetting(context.Context, *UpdateUserSettingRequest) (*UserSetting, error)
-	// ListUserStats returns memo statistics for every user who created at least
-	// one matching memo the caller can read. Use the parent users/- for all
-	// users, or users/{user} for one user.
-	ListUserStats(context.Context, *ListUserStatsRequest) (*ListUserStatsResponse, error)
 	// GetUserStats returns memo statistics for one user, counting the user's
 	// memos that the caller can read.
 	GetUserStats(context.Context, *GetUserStatsRequest) (*UserStats, error)
@@ -344,9 +308,6 @@ func (UnimplementedUserServiceServer) ListUsers(context.Context, *ListUsersReque
 func (UnimplementedUserServiceServer) GetUser(context.Context, *GetUserRequest) (*User, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetUser not implemented")
 }
-func (UnimplementedUserServiceServer) BatchGetUsers(context.Context, *BatchGetUsersRequest) (*BatchGetUsersResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method BatchGetUsers not implemented")
-}
 func (UnimplementedUserServiceServer) CreateUser(context.Context, *CreateUserRequest) (*User, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateUser not implemented")
 }
@@ -364,9 +325,6 @@ func (UnimplementedUserServiceServer) GetUserSetting(context.Context, *GetUserSe
 }
 func (UnimplementedUserServiceServer) UpdateUserSetting(context.Context, *UpdateUserSettingRequest) (*UserSetting, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateUserSetting not implemented")
-}
-func (UnimplementedUserServiceServer) ListUserStats(context.Context, *ListUserStatsRequest) (*ListUserStatsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListUserStats not implemented")
 }
 func (UnimplementedUserServiceServer) GetUserStats(context.Context, *GetUserStatsRequest) (*UserStats, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetUserStats not implemented")
@@ -439,24 +397,6 @@ func _UserService_GetUser_Handler(srv interface{}, ctx context.Context, dec func
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(UserServiceServer).GetUser(ctx, req.(*GetUserRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _UserService_BatchGetUsers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(BatchGetUsersRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(UserServiceServer).BatchGetUsers(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: UserService_BatchGetUsers_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(UserServiceServer).BatchGetUsers(ctx, req.(*BatchGetUsersRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -565,24 +505,6 @@ func _UserService_UpdateUserSetting_Handler(srv interface{}, ctx context.Context
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(UserServiceServer).UpdateUserSetting(ctx, req.(*UpdateUserSettingRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _UserService_ListUserStats_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListUserStatsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(UserServiceServer).ListUserStats(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: UserService_ListUserStats_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(UserServiceServer).ListUserStats(ctx, req.(*ListUserStatsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -711,10 +633,6 @@ var UserService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _UserService_GetUser_Handler,
 		},
 		{
-			MethodName: "BatchGetUsers",
-			Handler:    _UserService_BatchGetUsers_Handler,
-		},
-		{
 			MethodName: "CreateUser",
 			Handler:    _UserService_CreateUser_Handler,
 		},
@@ -737,10 +655,6 @@ var UserService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateUserSetting",
 			Handler:    _UserService_UpdateUserSetting_Handler,
-		},
-		{
-			MethodName: "ListUserStats",
-			Handler:    _UserService_ListUserStats_Handler,
 		},
 		{
 			MethodName: "GetUserStats",

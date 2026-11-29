@@ -19,6 +19,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"golang.org/x/crypto/bcrypt"
 
+	"github.com/usememos/memos/internal/totp"
 	"github.com/usememos/memos/server/auth"
 	"github.com/usememos/memos/store"
 )
@@ -164,6 +165,66 @@ func TestTwoFactorAuthenticationAndSessionReset(t *testing.T) {
 	requireStatus(call(http.MethodPost, "/memos.api.AuthService/GetCurrentUser", legacyPAT, nil, map[string]any{}), http.StatusUnauthorized)
 	access, _ := session(signIn(""))
 	requireStatus(call(http.MethodPost, "/memos.api.AuthService/GetCurrentUser", access, nil, map[string]any{}), http.StatusOK)
+}
+
+// Each sensitive write checks the already enrolled factor, even for a browser
+// that signed in with a password and authenticator only moments ago.
+func TestSensitiveWritesCheckEnrolledFactor(t *testing.T) {
+	const username = "account-owner"
+	for _, tc := range []struct {
+		name, path string
+		body       map[string]any
+		success    int
+	}{
+		{"password", "/memos.api.UserService/UpdateUser", map[string]any{"user": map[string]string{"name": "users/" + username, "password": "replacement-password"}, "updateMask": "password"}, http.StatusOK},
+		{"MCP", "/internal/mcpConnections", map[string]any{"label": "Elevated reader", "duration": "permanent", "permission": "read_only"}, http.StatusCreated},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := t.Context()
+			ts := NewTestService(t)
+			t.Cleanup(ts.Cleanup)
+			ts.Profile.Personal = true
+			owner, err := ts.CreateHostUser(ctx, username)
+			require.NoError(t, err)
+			setFixturePassword(t, ts, owner)
+			secret, err := totp.GenerateSecret()
+			require.NoError(t, err)
+			sealed, err := auth.SealTwoFactorSecret(ts.Secret, owner.ID, secret)
+			require.NoError(t, err)
+			require.NoError(t, ts.Store.UpdateUserTwoFactor(ctx, owner.ID, &owner.PasswordHash, func(state *store.UserTwoFactor) error {
+				state.ActiveSecret = sealed
+				state.SessionRevision = "enrolled-test"
+				return nil
+			}))
+			handler := ts.Service.NewHandler()
+			post := func(path, token string, body any) *httptest.ResponseRecorder {
+				t.Helper()
+				encoded, err := json.Marshal(body)
+				require.NoError(t, err)
+				req := httptest.NewRequestWithContext(ctx, http.MethodPost, path, bytes.NewReader(encoded))
+				req.Header.Set("Content-Type", "application/json")
+				if token != "" {
+					req.Header.Set("Authorization", "Bearer "+token)
+				}
+				res := httptest.NewRecorder()
+				handler.ServeHTTP(res, req)
+				return res
+			}
+			step := time.Now().Unix() / 30
+			login := post("/memos.api.AuthService/SignIn", "", map[string]any{"passwordCredentials": map[string]string{"username": username, "password": fixturePassword, "otpCode": generateIntegrationOTP(t, secret, step)}})
+			require.Equal(t, http.StatusOK, login.Code, "%s", login.Body)
+			var session struct {
+				AccessToken string `json:"accessToken"`
+			}
+			require.NoError(t, json.Unmarshal(login.Body.Bytes(), &session))
+			tc.body["currentPassword"] = fixturePassword
+			denied := post(tc.path, session.AccessToken, tc.body)
+			require.Equal(t, http.StatusBadRequest, denied.Code, "%s", denied.Body)
+			tc.body["otpCode"] = generateIntegrationOTP(t, secret, step+1)
+			success := post(tc.path, session.AccessToken, tc.body)
+			require.Equal(t, tc.success, success.Code, "%s", success.Body)
+		})
+	}
 }
 
 func generateIntegrationOTP(t *testing.T, secret string, step int64) string {

@@ -15,11 +15,6 @@ import (
 	"github.com/usememos/memos/store"
 )
 
-// CreateMemoShare is disabled because notes are private to their authors.
-func (*APIService) CreateMemoShare(context.Context, *apipb.CreateMemoShareRequest) (*apipb.MemoShare, error) {
-	return nil, status.Error(codes.FailedPrecondition, "memo sharing is disabled")
-}
-
 // ListMemoShares lists all share links for a memo.
 // Only the memo's creator may call this.
 func (s *APIService) ListMemoShares(ctx context.Context, request *apipb.ListMemoSharesRequest) (*apipb.ListMemoSharesResponse, error) {
@@ -102,11 +97,6 @@ func (s *APIService) DeleteMemoShare(ctx context.Context, request *apipb.DeleteM
 		return nil, mapMemoWriteError(err, "failed to delete memo share")
 	}
 	return &emptypb.Empty{}, nil
-}
-
-// GetSharedMemo no longer grants access through a legacy share token.
-func (*APIService) GetSharedMemo(context.Context, *apipb.GetSharedMemoRequest) (*apipb.Memo, error) {
-	return nil, status.Error(codes.NotFound, "not found")
 }
 
 // convertMemoShareFromStore converts a store MemoShare to the proto MemoShare message.

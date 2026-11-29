@@ -3,6 +3,7 @@ package test
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -73,7 +74,7 @@ func TestMemoBodiesSweepLiveAndTrashWithinDatabaseNamespace(t *testing.T) {
 	require.Empty(t, read.CreationRequestDigest)
 	_, err = st.ApplyMemoTrash(ctx, &store.MemoTrashMutation{MemoID: trashed.ID, ActorUserID: owner.ID, Action: store.MemoTrashPurge, NowTs: now})
 	require.NoError(t, err)
-	require.FileExists(t, trashedPath, "an active reader may hold the previous database snapshot")
+	require.NoFileExists(t, trashedPath, "the last reference was purged")
 
 	otherProfile := *p
 	otherProfile.DSN = filepath.Join(p.Data, "other.db")
@@ -147,8 +148,8 @@ func TestMemoBodiesWriteThroughMutationAndReadVerifiedFiles(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, search, 1)
 	require.Equal(t, next, search[0].Content)
-	require.FileExists(t, initialPath)
-	require.FileExists(t, directPath)
+	require.NoFileExists(t, initialPath)
+	require.NoFileExists(t, directPath)
 
 	require.NoError(t, st.SweepMemoBodies(ctx))
 	require.NoFileExists(t, initialPath)
@@ -241,4 +242,68 @@ func TestMemoMarkdownPagesKeepTheirOffsetAtByteLimit(t *testing.T) {
 	require.Len(t, page.Memos, 1)
 	require.Equal(t, "尾", page.Memos[0].Content)
 	require.False(t, page.HasMore)
+}
+
+func TestMemoBodyCleanupProtectsSharedContentAndRetries(t *testing.T) {
+	ctx := t.Context()
+	p := getTestingProfile(t)
+	p.Personal = true
+	st := openMemoBodyStore(t, p)
+	owner, err := createTestingHostUser(ctx, st)
+	require.NoError(t, err)
+	create := func(uid string) *store.Memo {
+		memo, err := st.CreateMemo(ctx, &store.Memo{UID: uid, CreatorID: owner.ID, Content: "shared", Visibility: store.Private})
+		require.NoError(t, err)
+		return memo
+	}
+	a, b := create("left"), create("right")
+	path := assertMemoBodyFile(t, st, a.ID, "shared")
+	require.NoError(t, st.UpdateMemo(ctx, &store.UpdateMemo{ID: a.ID, Content: new("left changed")}))
+	require.FileExists(t, path)
+	require.NoError(t, os.Remove(path))
+	require.NoError(t, os.Mkdir(path, 0700))
+	require.NoError(t, os.WriteFile(filepath.Join(path, "busy"), []byte("test"), 0600))
+	require.NoError(t, st.UpdateMemo(ctx, &store.UpdateMemo{ID: b.ID, Content: new("right changed")}))
+	var pending int
+	require.NoError(t, st.GetDriver().GetDB().QueryRowContext(ctx, "SELECT COUNT(*) FROM memo_body_cleanup").Scan(&pending))
+	require.Equal(t, 1, pending)
+	require.NoError(t, os.Remove(filepath.Join(path, "busy")))
+	require.NoError(t, st.Close())
+	st = openMemoBodyStore(t, p)
+	require.NoError(t, st.CleanRetiredMemoBodies(ctx))
+	require.NoDirExists(t, path)
+	assertMemoBodyFile(t, st, a.ID, "left changed")
+	assertMemoBodyFile(t, st, b.ID, "right changed")
+}
+
+func TestMemoBodyCleanupDuringConcurrentReads(t *testing.T) {
+	ctx := t.Context()
+	p := getTestingProfile(t)
+	p.Personal = true
+	st := openMemoBodyStore(t, p)
+	owner, err := createTestingHostUser(ctx, st)
+	require.NoError(t, err)
+	memo, err := st.CreateMemo(ctx, &store.Memo{CreatorID: owner.ID, UID: "changing", Content: "even", Visibility: store.Private})
+	require.NoError(t, err)
+	reader := make(chan error, 1)
+	go func() {
+		for range 60 {
+			n, err := st.GetMemo(ctx, &store.FindMemo{ID: &memo.ID})
+			if err != nil {
+				reader <- err
+				return
+			}
+			if n == nil || (n.Content != "even" && n.Content != "odd") {
+				reader <- errors.New("incomplete read")
+				return
+			}
+		}
+		reader <- nil
+	}()
+	for range 12 {
+		for _, content := range []string{"odd", "even"} {
+			require.NoError(t, st.UpdateMemo(ctx, &store.UpdateMemo{ID: memo.ID, Content: &content}))
+		}
+	}
+	require.NoError(t, <-reader)
 }

@@ -47,7 +47,7 @@ func TestDeleteUserBatchBoundariesAndRollback(t *testing.T) {
 			keepInbox, err := ts.CreateInbox(ctx, &store.Inbox{SenderID: peer.ID, ReceiverID: peer.ID, Status: store.UNREAD,
 				Message: &storepb.InboxMessage{Type: storepb.InboxMessage_MEMO_MENTION}})
 			require.NoError(t, err)
-			keepShare, err := ts.CreateMemoShare(ctx, &store.MemoShare{UID: "keep-share", MemoID: keepMemo.ID, CreatorID: peer.ID})
+			keepShare, err := SeedLegacyMemoShare(ctx, ts, &store.MemoShare{UID: "keep-share", MemoID: keepMemo.ID, CreatorID: peer.ID})
 			require.NoError(t, err)
 			keepReaction, err := ts.UpsertReaction(ctx, &store.Reaction{CreatorID: peer.ID, MemoID: keepMemo.ID, ReactionType: "keep"})
 			require.NoError(t, err)
@@ -71,7 +71,7 @@ func TestDeleteUserBatchBoundariesAndRollback(t *testing.T) {
 				}
 				_, err = ts.UpsertReaction(ctx, &store.Reaction{CreatorID: peer.ID, MemoID: memo.ID, ReactionType: "thumbs-up"})
 				require.NoError(t, err)
-				_, err = ts.CreateMemoShare(ctx, &store.MemoShare{UID: uid, MemoID: memo.ID, CreatorID: peer.ID})
+				_, err = SeedLegacyMemoShare(ctx, ts, &store.MemoShare{UID: uid, MemoID: memo.ID, CreatorID: peer.ID})
 				require.NoError(t, err)
 				_, err = ts.CreateInbox(ctx, &store.Inbox{SenderID: owner.ID, ReceiverID: peer.ID, Status: store.UNREAD,
 					Message: &storepb.InboxMessage{Type: storepb.InboxMessage_MEMO_MENTION}})
@@ -261,19 +261,19 @@ func TestDeleteUserCleansRelatedData(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, err = ts.CreateMemoShare(ctx, &store.MemoShare{
+	_, err = SeedLegacyMemoShare(ctx, ts, &store.MemoShare{
 		UID:       "delete-owner-share",
 		MemoID:    peerMemo.ID,
 		CreatorID: user.ID,
 	})
 	require.NoError(t, err)
-	_, err = ts.CreateMemoShare(ctx, &store.MemoShare{
+	_, err = SeedLegacyMemoShare(ctx, ts, &store.MemoShare{
 		UID:       "delete-memo-share",
 		MemoID:    ownMemo.ID,
 		CreatorID: peer.ID,
 	})
 	require.NoError(t, err)
-	peerShareToKeep, err := ts.CreateMemoShare(ctx, &store.MemoShare{
+	peerShareToKeep, err := SeedLegacyMemoShare(ctx, ts, &store.MemoShare{
 		UID:       "keep-peer-share",
 		MemoID:    peerMemo.ID,
 		CreatorID: peer.ID,

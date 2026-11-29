@@ -7,8 +7,6 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 
 	apipb "github.com/usememos/memos/proto/gen/api"
 	storepb "github.com/usememos/memos/proto/gen/store"
@@ -165,10 +163,6 @@ func TestGetUserStats_TagCountPreservesExactIdentity(t *testing.T) {
 		decomposedTag:        1,
 	}
 	require.Equal(t, want, response.TagCounts)
-	listed, err := ts.Service.ListUserStats(userCtx, &apipb.ListUserStatsRequest{Parent: fmt.Sprintf("users/%s", user.Username)})
-	require.NoError(t, err)
-	require.Len(t, listed.UserStats, 1)
-	require.Equal(t, want, listed.UserStats[0].TagCounts)
 }
 
 func TestGetUserStats_MemoUpdatedTimestamps(t *testing.T) {
@@ -263,12 +257,6 @@ func TestGetUserStats_DailyActivity(t *testing.T) {
 	require.Equal(t, map[string]int32{"2026-05-04": 3}, stats.DailyActivity.UpdatedCounts)
 	require.Empty(t, stats.MemoCreatedTimestamps)
 	require.Empty(t, stats.MemoUpdatedTimestamps)
-
-	listed, err := ts.Service.ListUserStats(userCtx, &apipb.ListUserStatsRequest{Parent: request.Name})
-	require.NoError(t, err)
-	require.Len(t, listed.UserStats, 1)
-	require.Len(t, listed.UserStats[0].MemoCreatedTimestamps, 3)
-	require.Nil(t, listed.UserStats[0].DailyActivity)
 }
 
 func TestGetUserStats_PinnedMemoUsesCanonicalResourceName(t *testing.T) {
@@ -294,7 +282,7 @@ func TestGetUserStats_PinnedMemoUsesCanonicalResourceName(t *testing.T) {
 	require.Equal(t, []string{"memos/pinned-stats-memo"}, resp.PinnedMemos)
 }
 
-func TestListUserStats_FilterExcludesPrivateMemos(t *testing.T) {
+func TestGetUserStats_FilterExcludesPrivateMemos(t *testing.T) {
 	ctx := context.Background()
 
 	ts := NewTestService(t)
@@ -321,20 +309,18 @@ func TestListUserStats_FilterExcludesPrivateMemos(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	unfilteredResp, err := ts.Service.ListUserStats(userCtx, &apipb.ListUserStatsRequest{Parent: "users/-"})
+	unfilteredResp, err := ts.Service.GetUserStats(userCtx, &apipb.GetUserStatsRequest{Name: "users/stats-filter-user"})
 	require.NoError(t, err)
-	require.Len(t, unfilteredResp.UserStats, 1)
-	require.Equal(t, int32(1), unfilteredResp.UserStats[0].TagCounts["public"])
-	require.Equal(t, int32(1), unfilteredResp.UserStats[0].TagCounts["private"])
+	require.Equal(t, int32(1), unfilteredResp.TagCounts["public"])
+	require.Equal(t, int32(1), unfilteredResp.TagCounts["private"])
 
-	filteredResp, err := ts.Service.ListUserStats(userCtx, &apipb.ListUserStatsRequest{
-		Parent: "users/-",
+	filteredResp, err := ts.Service.GetUserStats(userCtx, &apipb.GetUserStatsRequest{
+		Name:   "users/stats-filter-user",
 		Filter: `visibility in ["PUBLIC", "PROTECTED"]`,
 	})
 	require.NoError(t, err)
-	require.Len(t, filteredResp.UserStats, 1)
-	require.Equal(t, int32(1), filteredResp.UserStats[0].TagCounts["public"])
-	require.NotContains(t, filteredResp.UserStats[0].TagCounts, "private")
+	require.Equal(t, int32(1), filteredResp.TagCounts["public"])
+	require.NotContains(t, filteredResp.TagCounts, "private")
 }
 
 func TestUserStatsRequireMemoOwnerToRevealCounts(t *testing.T) {
@@ -401,37 +387,4 @@ func TestGetUserStats_AttachmentStorage(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, stats.AttachmentStorageBytes)
 	require.Zero(t, *stats.AttachmentStorageBytes)
-}
-
-func TestListUserStatsParent(t *testing.T) {
-	ctx := context.Background()
-	ts := NewTestService(t)
-	defer ts.Cleanup()
-
-	alice, err := ts.CreateRegularUser(ctx, "stats-alice")
-	require.NoError(t, err)
-	bob, err := ts.CreateRegularUser(ctx, "stats-bob")
-	require.NoError(t, err)
-	for _, user := range []*store.User{alice, bob} {
-		_, err := ts.Service.CreateMemo(ts.CreateUserContext(ctx, user.ID), &apipb.CreateMemoRequest{
-			Memo: &apipb.Memo{Content: "public memo", Visibility: apipb.Visibility_PUBLIC},
-		})
-		require.NoError(t, err)
-	}
-	aliceCtx := ts.CreateUserContext(ctx, alice.ID)
-
-	all, err := ts.Service.ListUserStats(aliceCtx, &apipb.ListUserStatsRequest{Parent: "users/-"})
-	require.NoError(t, err)
-	require.Len(t, all.UserStats, 1)
-	require.Equal(t, "users/stats-alice/stats", all.UserStats[0].Name)
-
-	one, err := ts.Service.ListUserStats(aliceCtx, &apipb.ListUserStatsRequest{Parent: "users/stats-bob"})
-	require.NoError(t, err)
-	require.Empty(t, one.UserStats)
-
-	_, err = ts.Service.ListUserStats(aliceCtx, &apipb.ListUserStatsRequest{Parent: "users/missing"})
-	require.Equal(t, codes.NotFound, status.Code(err))
-
-	_, err = ts.Service.ListUserStats(aliceCtx, &apipb.ListUserStatsRequest{})
-	require.Equal(t, codes.InvalidArgument, status.Code(err))
 }

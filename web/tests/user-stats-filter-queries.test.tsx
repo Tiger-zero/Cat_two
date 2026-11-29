@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useWelcomeGuide } from "@/components/WelcomeGuide/useWelcomeGuide";
 import { useFilteredMemoStats } from "@/hooks/useFilteredMemoStats";
-import { useAllUserStats, useTagCounts, useUserStats } from "@/hooks/useUserQueries";
+import { useTagCounts, useUserStats } from "@/hooks/useUserQueries";
 
 const clients = vi.hoisted(() => ({
   getUserStats: vi.fn(),
@@ -52,8 +52,8 @@ describe("User statistics filter queries", () => {
     });
     const { result, rerender } = renderHook(
       () => ({
-        sidebar: useFilteredMemoStats({ context: "home", userName: "users/test" }),
-        editor: useTagCounts(true),
+        sidebar: useFilteredMemoStats({ enabled: true, userName: "users/test" }),
+        editor: useTagCounts(),
         guide: useWelcomeGuide(true),
       }),
       { wrapper: createWrapper() },
@@ -94,19 +94,11 @@ describe("User statistics filter queries", () => {
     expect(clients.getUserStats).not.toHaveBeenCalled();
   });
 
-  it("sends a Space filter with per-user statistics", async () => {
-    const filter = 'space == "spaces/product"';
+  it("sends the tags settings filter with per-user statistics", async () => {
+    const filter = '"work" in tags';
     const { result } = renderHook(() => useUserStats("users/test", { filter }), { wrapper: createWrapper() });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(clients.getUserStats).toHaveBeenCalledWith({ name: "users/test", filter });
-  });
-
-  it("sends an explicit unassigned filter with grouped statistics", async () => {
-    const filter = "space == null";
-    const { result } = renderHook(() => useAllUserStats({ filter }), { wrapper: createWrapper() });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(clients.listUserStats).toHaveBeenCalledWith(expect.objectContaining({ parent: "users/-", filter }));
   });
 });

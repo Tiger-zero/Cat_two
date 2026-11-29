@@ -18,6 +18,7 @@ import (
 	"github.com/usememos/memos/internal/httphandler"
 	"github.com/usememos/memos/internal/ratelimit"
 	apipb "github.com/usememos/memos/proto/gen/api"
+	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/server/api"
 	"github.com/usememos/memos/server/auth"
 	"github.com/usememos/memos/store"
@@ -215,6 +216,10 @@ type stubExporter struct {
 	err     error
 }
 
+func (e *stubExporter) CheckMemoExportCapacity(context.Context, *store.User, ...string) error {
+	return e.err
+}
+
 func (e *stubExporter) WriteMemoExport(ctx context.Context, _ *store.User, w io.Writer, _ time.Time, _ ...string) error {
 	if e.err != nil {
 		return e.err
@@ -281,4 +286,57 @@ func TestServeMemoExport_RouteDisabledWithoutExporter(t *testing.T) {
 
 	f.fs.MemoExporter = nil
 	require.Equal(t, http.StatusNotFound, f.request(ctx, t, http.MethodGet, f.member.Username, f.member).Code)
+}
+
+type exportDeadlineRecorder struct {
+	*httptest.ResponseRecorder
+	deadlines []time.Time
+	writes    []int
+	failAfter int
+}
+
+func (w *exportDeadlineRecorder) SetWriteDeadline(d time.Time) error {
+	w.deadlines = append(w.deadlines, d)
+	return nil
+}
+
+func (w *exportDeadlineRecorder) Write(p []byte) (int, error) {
+	w.writes = append(w.writes, len(p))
+	if len(w.writes) == w.failAfter {
+		return 0, context.DeadlineExceeded
+	}
+	return len(p), nil
+}
+
+func TestExportRenewsWriteDeadlineAndStopsOnStalledChunk(t *testing.T) {
+	rec := &exportDeadlineRecorder{ResponseRecorder: httptest.NewRecorder(), failAfter: 3}
+	body := &commitOnWrite{ResponseWriter: rec, controller: http.NewResponseController(rec)}
+	start := time.Now()
+	n, err := body.Write(make([]byte, 300<<10))
+	require.ErrorIs(t, err, context.DeadlineExceeded)
+	require.Equal(t, 128<<10, n)
+	require.Equal(t, []int{64 << 10, 64 << 10, 64 << 10}, rec.writes)
+	require.Len(t, rec.deadlines, 4)
+	for _, deadline := range rec.deadlines[:3] {
+		require.WithinDuration(t, start.Add(30*time.Second), deadline, time.Second)
+	}
+	require.True(t, rec.deadlines[3].IsZero())
+}
+
+func TestExportCapacityRejectsOversizedSelectionBeforeReadingFiles(t *testing.T) {
+	ctx := t.Context()
+	f, cleanup := newMemoExportFixture(ctx, t)
+	defer cleanup()
+	notes, err := f.stores.ListMemos(ctx, &store.FindMemo{CreatorID: &f.admin.ID})
+	require.NoError(t, err)
+	// Account for a real-size attachment through its metadata. A capacity
+	// refusal must happen before any file is opened or response body starts.
+	_, err = f.stores.CreateAttachment(ctx, &store.Attachment{UID: "capacity001", CreatorID: f.admin.ID, MemoID: &notes[0].ID, Filename: "large.mp4", Type: "video/mp4", Size: memoexport.MaxArchiveBytes, StorageType: storepb.AttachmentStorageType_LOCAL, Reference: "assets/not-opened"})
+	require.NoError(t, err)
+	for _, method := range []string{http.MethodHead, http.MethodGet} {
+		res := f.request(ctx, t, method, f.admin.Username, f.admin)
+		require.Equal(t, http.StatusRequestEntityTooLarge, res.Code)
+		require.Empty(t, res.Header().Get("Content-Disposition"))
+	}
+	require.NoError(t, f.svc.CheckMemoExportCapacity(ctx, f.admin, notes[1].UID))
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/pkg/errors"
 
 	"github.com/usememos/memos/core/memopayload"
+	coreuser "github.com/usememos/memos/core/user"
 	"github.com/usememos/memos/internal/clientip"
 	"github.com/usememos/memos/internal/httphandler"
 	"github.com/usememos/memos/internal/profile"
@@ -97,12 +98,18 @@ func NewServer(ctx context.Context, profile *profile.Profile, store *store.Store
 		return httphandler.Text(w, http.StatusOK, "Service ready.")
 	}), nil))
 
+	setupToken, err := coreuser.PrepareSetupToken(ctx, store, profile.Data)
+	if err != nil {
+		return nil, errors.Wrap(err, "prepare administrator setup token")
+	}
 	apiService := api.NewAPIService(s.Secret, profile, store)
+	apiService.SetupToken = setupToken
 	s.apiService = apiService
-	s.loginWallpaper = loginwallpaper.New(profile.Data, func(ctx context.Context) (bool, error) {
-		general, err := s.Store.GetInstanceGeneralSetting(ctx)
-		return !general.GetDisableLoginWallpaper(), err
-	})
+	general, settingErr := s.Store.GetInstanceGeneralSetting(ctx)
+	if settingErr != nil {
+		slog.Warn("login wallpaper disabled until settings are saved", "error", settingErr)
+	}
+	s.loginWallpaper = loginwallpaper.New(profile.Data, settingErr == nil && !general.GetDisableLoginWallpaper())
 	apiService.LoginWallpaperEnabledChanged = s.loginWallpaper.SetEnabled
 	s.loginWallpaper.RegisterRoutes(mux)
 	if err := s.configureMessageCapture(ctx, mux); err != nil {

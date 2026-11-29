@@ -10,9 +10,10 @@ import SettingSection from "./SettingSection";
 import useAdminSettingsRequest from "./useAdminSettingsRequest";
 
 interface ChannelStatus {
+  pausedByNetwork?: boolean;
   enabled: boolean;
   configured: boolean;
-  source: "environment" | "settings" | "";
+  source: "environment" | "settings" | "unreadable" | "";
   userId: string;
 }
 
@@ -112,11 +113,15 @@ function ChannelForm({
     }
   };
 
-  const statusLabel = status.enabled
-    ? t("setting.notification.enabled")
-    : status.configured
-      ? t("setting.notification.disabled")
-      : t("setting.notification.not-configured");
+  const statusLabel = status.pausedByNetwork
+    ? t("setting.notification.network-paused")
+    : status.source === "unreadable"
+      ? t("setting.notification.unreadable")
+      : status.enabled
+        ? t("setting.notification.enabled")
+        : status.configured
+          ? t("setting.notification.disabled")
+          : t("setting.notification.not-configured");
 
   return (
     <form className="flex min-w-0 flex-col gap-3" onSubmit={handleSubmit}>

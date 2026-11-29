@@ -185,19 +185,6 @@ func listUsers(ctx context.Context, q dbExecutor, find *store.FindUser) ([]*stor
 			return list
 		}()...)
 	}
-	if len(find.UsernameList) > 0 {
-		placeholders := make([]string, 0, len(find.UsernameList))
-		for range find.UsernameList {
-			placeholders = append(placeholders, "?")
-		}
-		where, args = append(where, fmt.Sprintf("username IN (%s)", strings.Join(placeholders, ", "))), append(args, func() []any {
-			list := make([]any, 0, len(find.UsernameList))
-			for _, username := range find.UsernameList {
-				list = append(list, username)
-			}
-			return list
-		}()...)
-	}
 	if v := find.RowStatus; v != nil {
 		where, args = append(where, "row_status = ?"), append(args, *v)
 	}

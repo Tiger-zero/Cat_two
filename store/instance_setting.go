@@ -39,8 +39,6 @@ func encodeInstanceSetting(upsert *storepb.InstanceSetting) (*InstanceSetting, e
 		valueBytes, err = protojson.Marshal(upsert.GetTagsSetting())
 	} else if upsert.Key == storepb.InstanceSettingKey_NOTIFICATION {
 		valueBytes, err = protojson.Marshal(upsert.GetNotificationSetting())
-	} else if upsert.Key == storepb.InstanceSettingKey_AI {
-		valueBytes, err = protojson.Marshal(upsert.GetAiSetting())
 	} else if upsert.Key == storepb.InstanceSettingKey_ACCESS {
 		valueBytes, err = protojson.Marshal(upsert.GetAccessSetting())
 	} else if upsert.Key == storepb.InstanceSettingKey_USAGE_LIMITS {
@@ -270,26 +268,6 @@ func (s *Store) GetInstanceNotificationSetting(ctx context.Context) (*storepb.In
 	return instanceNotificationSetting, nil
 }
 
-// GetInstanceAISetting gets the AI provider settings for the instance.
-func (s *Store) GetInstanceAISetting(ctx context.Context) (*storepb.InstanceAISetting, error) {
-	instanceSetting, err := s.GetInstanceSetting(ctx, &FindInstanceSetting{
-		Name: storepb.InstanceSettingKey_AI.String(),
-	})
-	if err != nil {
-		return nil, errors.Wrap(err, "failed to get instance AI setting")
-	}
-
-	instanceAISetting := &storepb.InstanceAISetting{}
-	if instanceSetting != nil {
-		instanceAISetting = instanceSetting.GetAiSetting()
-	}
-	s.cacheInstanceSetting(ctx, &storepb.InstanceSetting{
-		Key:   storepb.InstanceSettingKey_AI,
-		Value: &storepb.InstanceSetting_AiSetting{AiSetting: instanceAISetting},
-	})
-	return instanceAISetting, nil
-}
-
 func convertInstanceSettingFromRaw(instanceSettingRaw *InstanceSetting) (*storepb.InstanceSetting, error) {
 	instanceSetting := &storepb.InstanceSetting{
 		Key: storepb.InstanceSettingKey(storepb.InstanceSettingKey_value[instanceSettingRaw.Name]),
@@ -319,12 +297,6 @@ func convertInstanceSettingFromRaw(instanceSettingRaw *InstanceSetting) (*storep
 			return nil, err
 		}
 		instanceSetting.Value = &storepb.InstanceSetting_NotificationSetting{NotificationSetting: notificationSetting}
-	case storepb.InstanceSettingKey_AI.String():
-		aiSetting := &storepb.InstanceAISetting{}
-		if err := protojsonUnmarshaler.Unmarshal([]byte(instanceSettingRaw.Value), aiSetting); err != nil {
-			return nil, err
-		}
-		instanceSetting.Value = &storepb.InstanceSetting_AiSetting{AiSetting: aiSetting}
 	case storepb.InstanceSettingKey_ACCESS.String():
 		accessSetting := &storepb.InstanceAccessSetting{}
 		if err := protojsonUnmarshaler.Unmarshal([]byte(instanceSettingRaw.Value), accessSetting); err != nil {

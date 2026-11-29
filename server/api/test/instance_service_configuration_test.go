@@ -53,11 +53,12 @@ func TestConfigurationGuard(t *testing.T) {
 	defer ts.Cleanup()
 	admin, err := ts.CreateHostUser(ctx, "admin")
 	require.NoError(t, err)
-	adminCtx := ts.CreateUserContext(ctx, admin.ID)
+	setFixturePassword(t, ts, admin)
+	adminCtx := ts.CreateSessionContext(ctx, admin.ID)
 	applyConfiguration(ctx, t, ts, map[string]string{
 		"general.json": `{"instanceSettings":[{"name":"instance/settings/GENERAL","generalSetting":{"customProfile":{"title":"Company"}}}],
 			"lifecycle":[{"resource":"instance/settings/GENERAL","ignoreChanges":["generalSetting.weekStartDayOffset"]}]}`,
-		"users.json": `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"pw"}]}`,
+		"users.json": `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"fixture-old-password"}]}`,
 	})
 
 	// Instance settings: a managed change is refused, with the file and the field.
@@ -88,7 +89,7 @@ func TestConfigurationGuard(t *testing.T) {
 	// Users: username and role are managed; the profile and the password are not.
 	update := func(user *apipb.User, paths ...string) error {
 		user.Name = "users/admin"
-		_, err := ts.Service.UpdateUser(adminCtx, &apipb.UpdateUserRequest{User: user, UpdateMask: &fieldmaskpb.FieldMask{Paths: paths}})
+		_, err := ts.Service.UpdateUser(adminCtx, &apipb.UpdateUserRequest{CurrentPassword: fixturePassword, User: user, UpdateMask: &fieldmaskpb.FieldMask{Paths: paths}})
 		return err
 	}
 	require.Equal(t, "role", requireManaged(t, update(&apipb.User{Role: apipb.User_USER}, "role"), "users/admin")["fields"])

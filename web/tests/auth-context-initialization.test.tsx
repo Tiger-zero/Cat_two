@@ -15,7 +15,6 @@ vi.mock("@/auth-state", () => ({
   onAccessSessionEnd: () => () => undefined,
   onAccessTokenChange: () => () => undefined,
   getAccessToken: () => (authState.hasToken ? "token" : undefined),
-  getAccessSessionToken: () => null,
   accessSessionID: () => "",
 }));
 

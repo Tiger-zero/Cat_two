@@ -3,11 +3,9 @@ import { Code, ConnectError, createClient, type Interceptor } from "@connectrpc/
 import { createConnectTransport } from "@connectrpc/connect-web";
 import {
   accessSessionID,
-  adoptSharedAccessToken,
   endAccessSession,
-  getAccessSessionToken,
   getAccessToken,
-  hasStoredToken,
+  hasRefreshedAccessToken,
   isTokenExpired,
   mayRefreshAccessSession,
   REQUEST_TOKEN_EXPIRY_BUFFER_MS,
@@ -114,11 +112,11 @@ export function isSessionIdleExpiredError(error: unknown): boolean {
 
 // The manager deduplicates within this tab. Web Locks serialize rotation
 // of the shared refresh cookie across tabs on supported origins.
-export async function refreshAccessToken(previousToken = getAccessSessionToken()): Promise<void> {
+export async function refreshAccessToken(previousToken = getAccessToken()): Promise<void> {
   return tokenRefreshManager.refresh(async () => {
     const refresh = async () => {
       if (!mayRefreshAccessSession()) throw new ConnectError("Session signed out", Code.Unauthenticated);
-      if (!adoptSharedAccessToken(previousToken)) {
+      if (!hasRefreshedAccessToken(previousToken)) {
         await doRefreshAccessToken(previousToken);
       }
     };
@@ -137,8 +135,15 @@ export async function refreshAccessToken(previousToken = getAccessSessionToken()
         throw new ConnectError(SESSION_IDLE_EXPIRED_MESSAGE, Code.Unauthenticated);
       }
       // LAN HTTP can lack Web Locks. A 401 may race a successful refresh in another tab.
-      if (!navigator.locks && error instanceof ConnectError && error.code === Code.Unauthenticated && adoptSharedAccessToken(previousToken))
-        return;
+      if (!navigator.locks && error instanceof ConnectError && error.code === Code.Unauthenticated) {
+        if (hasRefreshedAccessToken(previousToken)) return;
+        if (error.rawMessage === "invalid refresh token" || error.rawMessage === "refresh token revoked") {
+          // A simultaneous tab may still be receiving the replacement cookie.
+          await new Promise((resolve) => setTimeout(resolve, 250));
+          await refresh();
+          return;
+        }
+      }
       throw error;
     }
   });
@@ -177,15 +182,7 @@ async function refreshAndGetAccessToken(previousToken?: string | null): Promise<
 
 export async function getRequestToken(): Promise<string | null> {
   let token = getAccessToken();
-  if (!token) {
-    if (!hasStoredToken()) return null;
-    try {
-      token = await refreshAndGetAccessToken(getAccessSessionToken());
-    } catch {
-      return null;
-    }
-    return token;
-  }
+  if (!token) return null;
 
   // Preflight refresh: avoid sending requests with expired access tokens.
   // This is especially important for public endpoints (e.g. ListMemos), where
@@ -206,7 +203,7 @@ export async function getRequestToken(): Promise<string | null> {
 
 function handleRefreshFailure(error: unknown, previousToken: string | null): void {
   if (!(error instanceof ConnectError) || error.code !== Code.Unauthenticated || isSessionIdleExpiredError(error)) return;
-  if (!mayRefreshAccessSession() || accessSessionID(getAccessSessionToken()) !== accessSessionID(previousToken)) return;
+  if (!mayRefreshAccessSession() || accessSessionID(getAccessToken()) !== accessSessionID(previousToken)) return;
   redirectOnAuthFailure();
 }
 
@@ -264,7 +261,7 @@ const authInterceptor: Interceptor = (next) => async (req) => {
 
     let newToken: string;
     try {
-      newToken = await refreshAndGetAccessToken(token ?? getAccessSessionToken());
+      newToken = await refreshAndGetAccessToken(token ?? getAccessToken());
     } catch (refreshError) {
       handleRefreshFailure(refreshError, token);
       throw refreshError;

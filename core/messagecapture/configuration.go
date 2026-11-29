@@ -20,6 +20,8 @@ const (
 	SourceEnvironment Source = "environment"
 	// SourceSettings identifies a configuration saved by an administrator.
 	SourceSettings Source = "settings"
+	// SourceUnreadable marks a disabled saved integration awaiting explicit repair.
+	SourceUnreadable Source = "unreadable"
 )
 
 // Telegram configures one Telegram bot and the authorized private-chat sender.
@@ -112,10 +114,11 @@ type WeComUpdate struct {
 
 // Configuration describes the effective configuration of both external inboxes.
 type Configuration struct {
-	Telegram       Telegram
-	WeCom          WeCom
-	TelegramSource Source
-	WeComSource    Source
+	Telegram                Telegram
+	WeCom                   WeCom
+	TelegramSource          Source
+	TelegramPausedByNetwork bool
+	WeComSource             Source
 }
 
 // FromEnvironment reads the original container configuration used for channels without saved settings.

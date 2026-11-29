@@ -7,6 +7,7 @@ package clientip
 
 import (
 	"context"
+	"mime"
 	"net"
 	"net/http"
 	"net/netip"
@@ -160,13 +161,47 @@ func FromContext(ctx context.Context) string {
 	return ""
 }
 
+type secureTransportKey struct{}
+
+// IsHTTPS indicates TLS or an HTTPS declaration from the configured edge proxy.
+func IsHTTPS(ctx context.Context) bool {
+	secure, ok := ctx.Value(secureTransportKey{}).(bool)
+	return ok && secure
+}
+
+func (r *Resolver) isHTTPS(req *http.Request) bool {
+	if req.TLS != nil {
+		return true
+	}
+	peer, ok := parseAddr(req.RemoteAddr)
+	if !ok || !r.Trusts(peer) {
+		return false
+	}
+	// The nearest trusted proxy must overwrite X-Forwarded-Proto with its
+	// observed scheme. Ambiguous or appended values are not authoritative.
+	if scheme := req.Header.Values("X-Forwarded-Proto"); len(scheme) != 0 {
+		return len(scheme) == 1 && strings.EqualFold(strings.TrimSpace(scheme[0]), "https")
+	}
+	forwarded := req.Header.Values("Forwarded")
+	if len(forwarded) != 1 || strings.ContainsAny(forwarded[0], ",\\") {
+		return false
+	}
+	// Parse quoted values as a unit so text inside another parameter cannot supply the scheme.
+	_, params, err := mime.ParseMediaType("forwarded;" + forwarded[0])
+	return err == nil && strings.EqualFold(params["proto"], "https")
+}
+
 // Middleware resolves the client address once per request and stores it in
 // the request context, where both API transports and the file server read it.
 func Middleware(resolver *Resolver) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			ip := resolver.Resolve(r.RemoteAddr, r.Header)
-			next.ServeHTTP(w, r.WithContext(WithClientIP(r.Context(), ip)))
+			ctx := WithClientIP(r.Context(), ip)
+			if resolver.isHTTPS(r) {
+				ctx = context.WithValue(ctx, secureTransportKey{}, true)
+			}
+			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}
 }

@@ -8,6 +8,8 @@ import (
 // Driver is an interface for store driver.
 // It contains all methods that store database driver should implement.
 type Driver interface {
+	memoBodyDriver
+	TelegramConfirmations
 	GetDB() *sql.DB
 	Close() error
 
@@ -25,7 +27,7 @@ type Driver interface {
 	DeleteAttachments(ctx context.Context, deletes []*DeleteAttachment) error
 	DeleteAttachmentsWithPolicy(ctx context.Context, policy *AttachmentDeletionPolicy, attachmentIDs []int32) error
 	ApplyMemoMutation(ctx context.Context, mutation *MemoMutation) error
-	ListMemoTrashAttachmentCleanup(ctx context.Context, afterID int32, nowTs int64, limit int) ([]*Attachment, error)
+	ListMemoTrashAttachmentCleanup(ctx context.Context, afterID int32, nowTs int64, limit int, uid string) ([]*Attachment, error)
 	ClaimMemoTrashAttachmentCleanup(ctx context.Context, attachmentID int32, nowTs, retryTs int64) (bool, error)
 	CompleteMemoTrashAttachmentCleanup(ctx context.Context, attachmentID int32, retryTs int64) error
 	ListLocalAttachmentStorageMatches(ctx context.Context, basename, suffixPattern string, replacingID int32, includePending bool) (*sql.Rows, error)
@@ -96,7 +98,7 @@ type Driver interface {
 	UnblockLoginIP(ctx context.Context, ip string) (bool, error)
 
 	// MCP connection requests and authorization states.
-	CreateMCPConnection(ctx context.Context, connection *MCPConnection) error
+	CreateMCPConnectionTx(ctx context.Context, tx *sql.Tx, connection *MCPConnection) error
 	ListMCPConnections(ctx context.Context, userID int32) ([]*MCPConnection, error)
 	GetMCPConnectionByHash(ctx context.Context, tokenHash string) (*MCPConnection, RowStatus, error)
 	RecordMCPConnectionFirstUse(ctx context.Context, tokenHash string, requestedAt int64, remoteIP string) error
@@ -119,7 +121,6 @@ type Driver interface {
 	DeleteReaction(ctx context.Context, delete *DeleteReaction) error
 
 	// MemoShare model related methods.
-	CreateMemoShare(ctx context.Context, create *MemoShare) (*MemoShare, error)
 	ListMemoShares(ctx context.Context, find *FindMemoShare) ([]*MemoShare, error)
 	GetMemoShare(ctx context.Context, find *FindMemoShare) (*MemoShare, error)
 	DeleteMemoShare(ctx context.Context, delete *DeleteMemoShare) error

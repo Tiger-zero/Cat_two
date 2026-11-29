@@ -39,9 +39,6 @@ const (
 	// thumbnailCacheFolder is the folder name where thumbnail images are stored.
 	thumbnailCacheFolder = ".thumbnail_cache"
 
-	// motionCacheFolder is the folder name where extracted motion clips are stored.
-	motionCacheFolder = ".motion_cache"
-
 	// thumbnailMaxSize is the maximum dimension (width or height) for thumbnails.
 	thumbnailMaxSize = 600
 
@@ -550,52 +547,27 @@ func (s *FileServerService) serveMotionClip(w http.ResponseWriter, r *http.Reque
 		return &httphandler.Error{Code: http.StatusBadRequest, Message: "attachment does not have motion clip"}
 	}
 
-	clipBlob, err := s.getOrExtractMotionClip(attachment)
+	file, err := os.Open(s.resolveLocalPath(attachment.Reference))
 	if err != nil {
-		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to get motion clip", Cause: err}
+		if errors.Is(err, fs.ErrNotExist) {
+			return &httphandler.Error{Code: http.StatusNotFound, Message: "attachment file not found"}
+		}
+		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to open motion photo", Cause: err}
 	}
-
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to inspect motion photo", Cause: err}
+	}
+	video, err := motionphoto.DetectJPEGReader(file, info.Size())
+	if err != nil || video == nil {
+		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to locate embedded video", Cause: err}
+	}
+	start := int64(video.VideoStart)
 	setSecurityHeaders(w)
 	setMediaHeaders(w, "video/mp4", "video/mp4")
-	modTime := time.Unix(attachment.UpdatedTs, 0)
-	http.ServeContent(w, r, attachment.UID+".mp4", modTime, bytes.NewReader(clipBlob))
+	http.ServeContent(w, r, attachment.UID+".mp4", time.Unix(attachment.UpdatedTs, 0), io.NewSectionReader(file, start, info.Size()-start))
 	return nil
-}
-
-func (s *FileServerService) getOrExtractMotionClip(attachment *store.Attachment) ([]byte, error) {
-	motionPath, err := s.getMotionPath(attachment)
-	if err != nil {
-		return nil, err
-	}
-
-	if blob, err := os.ReadFile(motionPath); err == nil {
-		return blob, nil
-	}
-
-	blob, err := os.ReadFile(s.resolveLocalPath(attachment.Reference))
-	if err != nil {
-		return nil, errors.Wrap(err, "failed to read attachment file")
-	}
-
-	videoBlob, _ := motionphoto.ExtractVideo(blob)
-	if len(videoBlob) == 0 {
-		return nil, errors.New("motion video not found")
-	}
-
-	if err := os.WriteFile(motionPath, videoBlob, 0644); err != nil {
-		return nil, errors.Wrap(err, "failed to cache motion clip")
-	}
-
-	return videoBlob, nil
-}
-
-func (s *FileServerService) getMotionPath(attachment *store.Attachment) (string, error) {
-	cacheFolder := filepath.Join(s.Profile.Data, motionCacheFolder)
-	if err := os.MkdirAll(cacheFolder, os.ModePerm); err != nil {
-		return "", errors.Wrap(err, "failed to create motion cache folder")
-	}
-
-	return filepath.Join(cacheFolder, attachment.UID+".mp4"), nil
 }
 
 // =============================================================================

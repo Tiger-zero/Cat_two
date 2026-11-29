@@ -89,7 +89,7 @@ export const MemoMarkdown = (props: MemoMarkdownProps) => {
     [editorRef],
   );
 
-  const decorations = useMemoDecorations(editor, value, editable, { onTagClick, onMentionClick });
+  const decorations = useMemoDecorations(editor, editable, { onTagClick, onMentionClick });
   const baseExtensions = useMemo(() => memoExtensions({ tags: decorations.tags, mentions: decorations.mentions }), [decorations]);
   const allExtensions = useMemo(
     () => (extensions?.length ? [...baseExtensions, ...extensions] : baseExtensions),

@@ -66,10 +66,6 @@ vi.mock("@/utils/i18n", () => ({
   translate: (key: string) => key,
 }));
 
-vi.mock("@/contexts/MentionResolutionContext", () => ({
-  MentionResolutionProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
-
 vi.mock("@/components/MemoFilters", () => ({
   default: () => <div data-testid="memo-filters" />,
 }));

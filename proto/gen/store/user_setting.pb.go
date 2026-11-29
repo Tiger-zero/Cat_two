@@ -216,8 +216,6 @@ type GeneralUserSetting struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The user's locale.
 	Locale string `protobuf:"bytes,1,opt,name=locale,proto3" json:"locale,omitempty"`
-	// The user's memo visibility setting.
-	MemoVisibility string `protobuf:"bytes,2,opt,name=memo_visibility,json=memoVisibility,proto3" json:"memo_visibility,omitempty"`
 	// The user's theme preference.
 	// This references a CSS file in the web/public/themes/ directory.
 	Theme string `protobuf:"bytes,3,opt,name=theme,proto3" json:"theme,omitempty"`
@@ -260,13 +258,6 @@ func (*GeneralUserSetting) Descriptor() ([]byte, []int) {
 func (x *GeneralUserSetting) GetLocale() string {
 	if x != nil {
 		return x.Locale
-	}
-	return ""
-}
-
-func (x *GeneralUserSetting) GetMemoVisibility() string {
-	if x != nil {
-		return x.MemoVisibility
 	}
 	return ""
 }
@@ -679,12 +670,11 @@ const file_store_user_setting_proto_rawDesc = "" +
 	"\x06EDITOR\x10\a\"\x04\b\x02\x10\x02\"\x04\b\x03\x10\x03\"\x04\b\x05\x10\x05*\n" +
 	"MEMO_VIEWS*\bWEBHOOKS*\x16PERSONAL_ACCESS_TOKENSB\a\n" +
 	"\x05valueJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\a\x10\bR\n" +
-	"memo_viewsR\bwebhooksR\x16personal_access_tokens\"\x9b\x01\n" +
+	"memo_viewsR\bwebhooksR\x16personal_access_tokens\"\x89\x01\n" +
 	"\x12GeneralUserSetting\x12\x16\n" +
-	"\x06locale\x18\x01 \x01(\tR\x06locale\x12'\n" +
-	"\x0fmemo_visibility\x18\x02 \x01(\tR\x0ememoVisibility\x12\x14\n" +
+	"\x06locale\x18\x01 \x01(\tR\x06locale\x12\x14\n" +
 	"\x05theme\x18\x03 \x01(\tR\x05theme\x12.\n" +
-	"\x13save_media_metadata\x18\x04 \x01(\bR\x11saveMediaMetadata\"4\n" +
+	"\x13save_media_metadata\x18\x04 \x01(\bR\x11saveMediaMetadataJ\x04\b\x02\x10\x03R\x0fmemo_visibility\"4\n" +
 	"\x11EditorUserSetting\x12\x1f\n" +
 	"\vsource_mode\x18\x01 \x01(\bR\n" +
 	"sourceMode\"s\n" +

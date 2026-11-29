@@ -24,7 +24,6 @@ const viewer = vi.hoisted(() => ({ name: "", state: 0, blur: false }));
 
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => viewer }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ userTagsSetting: { tags: { work: { blurContent: viewer.blur } } } }) }));
-vi.mock("@/contexts/MentionResolutionContext", () => ({ useResolvedUser: () => undefined, useResolvedMentionUsernames: () => new Set() }));
 vi.mock("@/components/MemoEditor/view/useTagNavigation", () => ({ useTagNavigation: () => () => {} }));
 vi.mock("@/hooks/useMemoQueries", () => ({
   useMemoByName: (name: string) => ({ data: [memo, otherMemo].find((item) => item.name === name) }),

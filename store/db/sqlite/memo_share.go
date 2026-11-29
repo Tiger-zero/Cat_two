@@ -9,53 +9,6 @@ import (
 	"github.com/usememos/memos/store"
 )
 
-func (d *DB) CreateMemoShare(ctx context.Context, create *store.MemoShare) (*store.MemoShare, error) {
-	if create.Policy == nil {
-		return createSQLiteMemoShare(ctx, d.db, create)
-	}
-	tx, err := d.db.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = tx.Rollback() }()
-	if _, err := validateSQLiteMemoWritePolicy(ctx, tx, create.MemoID, create.Policy, nil); err != nil {
-		return nil, err
-	}
-	result, err := createSQLiteMemoShare(ctx, tx, create)
-	if err != nil {
-		return nil, err
-	}
-	if err := tx.Commit(); err != nil {
-		return nil, err
-	}
-	return result, nil
-}
-
-type sqliteMemoShareCreator interface {
-	QueryRowContext(context.Context, string, ...any) *sql.Row
-}
-
-func createSQLiteMemoShare(ctx context.Context, executor sqliteMemoShareCreator, create *store.MemoShare) (*store.MemoShare, error) {
-	fields := []string{"`uid`", "`memo_id`", "`creator_id`"}
-	placeholders := []string{"?", "?", "?"}
-	args := []any{create.UID, create.MemoID, create.CreatorID}
-
-	if create.ExpiresTs != nil {
-		fields = append(fields, "`expires_ts`")
-		placeholders = append(placeholders, "?")
-		args = append(args, *create.ExpiresTs)
-	}
-
-	stmt := "INSERT INTO `memo_share` (" + strings.Join(fields, ", ") + ") VALUES (" + strings.Join(placeholders, ", ") + ") RETURNING `id`, `created_ts`"
-	if err := executor.QueryRowContext(ctx, stmt, args...).Scan(
-		&create.ID,
-		&create.CreatedTs,
-	); err != nil {
-		return nil, err
-	}
-	return create, nil
-}
-
 func (d *DB) ListMemoShares(ctx context.Context, find *store.FindMemoShare) ([]*store.MemoShare, error) {
 	where, args := []string{"1 = 1"}, []any{}
 

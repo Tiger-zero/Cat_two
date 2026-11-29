@@ -25,11 +25,9 @@ func TestPublicMethodsArePublic(t *testing.T) {
 		// User Service
 		"/memos.api.UserService/CreateUser",
 		"/memos.api.UserService/GetUser",
-		"/memos.api.UserService/BatchGetUsers",
 		// Link previews are independent of notes.
 		"/memos.api.MemoService/GetLinkMetadata",
 		"/memos.api.MemoService/BatchGetLinkMetadata",
-		"/memos.api.MemoService/GetSharedMemo",
 	}
 
 	for _, method := range publicMethods {
@@ -67,7 +65,6 @@ func TestProtectedMethodsRequireAuth(t *testing.T) {
 		"/memos.api.MemoService/ListMemoRelations",
 		"/memos.api.AttachmentService/GetAttachment",
 		"/memos.api.UserService/GetUserStats",
-		"/memos.api.UserService/ListUserStats",
 		// Attachment Service - write operations
 		"/memos.api.AttachmentService/CreateAttachment",
 		"/memos.api.AttachmentService/DeleteAttachment",
@@ -110,7 +107,7 @@ func TestAuthBootstrapMethodsAreSubsetOfPublic(t *testing.T) {
 // TestAuthBootstrapClassification verifies which endpoints remain reachable by
 // anonymous callers when the instance access mode is PRIVATE.
 func TestAuthBootstrapClassification(t *testing.T) {
-	// Reachable while private: sign-in flow, registration, instance metadata, and retired share links.
+	// Reachable while private: sign-in flow, registration, and instance metadata.
 	bootstrap := []string{
 		"/memos.api.AuthService/SignIn",
 		"/memos.api.AuthService/RefreshToken",
@@ -118,7 +115,6 @@ func TestAuthBootstrapClassification(t *testing.T) {
 		"/memos.api.InstanceService/GetInstanceProfile",
 		"/memos.api.InstanceService/GetInstanceSetting",
 		"/memos.api.InstanceService/BatchGetInstanceSettings",
-		"/memos.api.MemoService/GetSharedMemo",
 	}
 	for _, method := range bootstrap {
 		t.Run("bootstrap/"+method, func(t *testing.T) {
@@ -136,7 +132,6 @@ func TestAuthBootstrapClassification(t *testing.T) {
 		"/memos.api.MemoService/ListMemoRelations",
 		"/memos.api.AttachmentService/GetAttachment",
 		"/memos.api.UserService/GetUser",
-		"/memos.api.UserService/ListUserStats",
 	}
 	for _, method := range gatedWhilePrivate {
 		t.Run("gated/"+method, func(t *testing.T) {

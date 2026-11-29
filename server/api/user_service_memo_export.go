@@ -5,6 +5,7 @@ import (
 	"io"
 	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/pkg/errors"
@@ -30,51 +31,108 @@ type memoExportData struct {
 	ownedMemoUIDs        map[string]struct{}
 	usernames            map[int32]string
 	attachmentsCount     int
+	records              map[int32]*memoexport.Memo
 }
 
 // WriteMemoExport writes the user's selected memos and their attachments. With
 // no selection it exports all of the user's notes and comments outside the trash.
-// The manifest records exportTime, which callers also use to name the download. Every
-// memo row the archive needs is loaded before the first byte is written, so a
-// failure loading them surfaces before the response is committed. Attachment
-// content is read while writing; a failure there truncates the archive.
+// Only one batch of Markdown bodies is hydrated at a time.
 func (s *APIService) WriteMemoExport(ctx context.Context, user *store.User, w io.Writer, exportTime time.Time, memoUIDs ...string) error {
-	if user == nil {
-		return errors.New("user is required")
-	}
-	export, err := s.loadMemoExportData(ctx, user, memoUIDs)
+	export, manifest, err := s.prepareMemoExport(ctx, user, exportTime, memoUIDs)
 	if err != nil {
 		return err
 	}
-
-	exportTime = exportTime.UTC().Truncate(time.Second)
 	writer := memoexport.NewWriter(w, exportTime)
-	if err := writer.WriteManifest(&memoexport.Manifest{
-		Generator:  memoexport.Generator{Name: "memos", Version: s.Profile.Version},
-		ExportTime: memoexport.FormatTime(exportTime.Unix()),
-		Scope: memoexport.Scope{
-			Kind: memoexport.ScopeKindUser,
-			User: &memoexport.ScopeUser{Username: user.Username, DisplayName: user.Nickname},
-		},
-		Counts: &memoexport.Counts{Memos: len(export.memos), Attachments: export.attachmentsCount},
-	}); err != nil {
+	if err := writer.WriteManifest(manifest); err != nil {
 		return err
 	}
-
-	for _, memo := range export.memos {
-		record, err := s.buildMemoExportRecord(ctx, writer, user, export, memo)
+	for batch := range slices.Chunk(export.memos, 100) {
+		ids := make([]int32, 0, len(batch))
+		for _, memo := range batch {
+			ids = append(ids, memo.ID)
+		}
+		loaded, err := s.Store.ListMemos(ctx, &store.FindMemo{CreatorID: &user.ID, IDList: ids})
 		if err != nil {
 			return err
 		}
-		if err := writer.WriteMemo(record, []byte(memo.Content)); err != nil {
-			return err
+		bodies := make(map[int32]*store.Memo, len(loaded))
+		for _, m := range loaded {
+			bodies[m.ID] = m
+		}
+		for _, memo := range batch {
+			body := bodies[memo.ID]
+			if body == nil || body.Revision != memo.Revision {
+				return errors.New("a selected memo changed during export")
+			}
+			record := export.records[memo.ID]
+			for index, attachment := range export.attachmentsByID[memo.ID] {
+				entry := &record.Attachments[index]
+				if entry.Path == "" {
+					continue
+				}
+				content, err := s.openAttachmentContent(ctx, attachment)
+				if err != nil {
+					return err
+				}
+				digest, size, err := writer.WriteAttachment(entry.Path, io.LimitReader(content, entry.Size+1))
+				_ = content.Close()
+				if err != nil {
+					return err
+				}
+				if size != entry.Size {
+					return errors.Errorf("attachment %s changed size during export", entry.UID)
+				}
+				entry.SHA256 = digest
+			}
+			if err := writer.WriteMemo(record, []byte(body.Content)); err != nil {
+				return err
+			}
 		}
 	}
 	return writer.Close()
 }
 
+// CheckMemoExportCapacity runs the same limits as the actual download without
+// opening any Markdown or attachment files.
+func (s *APIService) CheckMemoExportCapacity(ctx context.Context, user *store.User, memoUIDs ...string) error {
+	_, _, err := s.prepareMemoExport(ctx, user, time.Now(), memoUIDs)
+	return err
+}
+
+func (s *APIService) prepareMemoExport(ctx context.Context, user *store.User, exportTime time.Time, uids []string) (*memoExportData, *memoexport.Manifest, error) {
+	if user == nil {
+		return nil, nil, errors.New("user is required")
+	}
+	export, err := s.loadMemoExportData(ctx, user, uids)
+	if err != nil {
+		return nil, nil, err
+	}
+	manifest := &memoexport.Manifest{
+		Generator:  memoexport.Generator{Name: "memos", Version: s.Profile.Version},
+		ExportTime: memoexport.FormatTime(exportTime.Unix()),
+		Scope:      memoexport.Scope{Kind: memoexport.ScopeKindUser, User: &memoexport.ScopeUser{Username: user.Username, DisplayName: user.Nickname}},
+		Counts:     &memoexport.Counts{Memos: len(export.memos), Attachments: export.attachmentsCount},
+	}
+	var budget memoexport.Capacity
+	if err := budget.AddManifest(manifest); err != nil {
+		return nil, nil, err
+	}
+	export.records = make(map[int32]*memoexport.Memo, len(export.memos))
+	for _, memo := range export.memos {
+		record, err := buildMemoExportRecord(user, export, memo)
+		if err != nil {
+			return nil, nil, err
+		}
+		if err := budget.AddMemo(record, memo.ContentSizeBytes); err != nil {
+			return nil, nil, err
+		}
+		export.records[memo.ID] = record
+	}
+	return export, manifest, nil
+}
+
 func (s *APIService) loadMemoExportData(ctx context.Context, user *store.User, memoUIDs []string) (*memoExportData, error) {
-	memos, err := s.Store.ListMemos(ctx, &store.FindMemo{CreatorID: &user.ID, UIDList: memoUIDs})
+	memos, err := s.Store.ListMemos(ctx, &store.FindMemo{CreatorID: &user.ID, UIDList: memoUIDs, ExcludeContent: true, IncludeContentSize: true})
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to list memos")
 	}
@@ -182,10 +240,11 @@ func (s *APIService) loadMemoExportData(ctx context.Context, user *store.User, m
 	return export, nil
 }
 
-func (s *APIService) buildMemoExportRecord(ctx context.Context, writer *memoexport.Writer, user *store.User, export *memoExportData, memo *store.Memo) (*memoexport.Memo, error) {
+func buildMemoExportRecord(user *store.User, export *memoExportData, memo *store.Memo) (*memoexport.Memo, error) {
 	record := &memoexport.Memo{
 		CreationChannel: memo.Payload.GetCreationChannel(),
 		UID:             memo.UID,
+		ContentPath:     memoexport.ContentPath(memo.UID),
 		Creator:         user.Username,
 		CreateTime:      memoexport.FormatTime(memo.CreatedTs),
 		UpdateTime:      memoexport.FormatTime(memo.UpdatedTs),
@@ -240,21 +299,18 @@ func (s *APIService) buildMemoExportRecord(ctx context.Context, writer *memoexpo
 			}
 			entry.MediaMetadata = raw
 		}
+		if motion := convertMotionMediaFromStore(getAttachmentMotionMedia(attachment)); motion != nil {
+			raw, err := protojson.Marshal(motion)
+			if err != nil {
+				return nil, errors.Wrapf(err, "failed to encode motion metadata of attachment %s", attachment.UID)
+			}
+			entry.MotionMedia = raw
+		}
 		if attachment.StorageType == storepb.AttachmentStorageType_EXTERNAL {
 			entry.ExternalLink = attachment.Reference
 		} else {
-			content, err := s.openAttachmentContent(ctx, attachment)
-			if err != nil {
-				return nil, errors.Wrapf(err, "failed to read attachment %s", attachment.UID)
-			}
 			entry.Path = memoexport.AttachmentPath(attachment.UID, attachment.Filename)
-			digest, size, err := writer.WriteAttachment(entry.Path, content)
-			_ = content.Close()
-			if err != nil {
-				return nil, err
-			}
-			entry.SHA256 = digest
-			entry.Size = size
+			entry.SHA256 = strings.Repeat("0", 64) // fixed wire size; filled from the file during download.
 		}
 		record.Attachments = append(record.Attachments, entry)
 	}

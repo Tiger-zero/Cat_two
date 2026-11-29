@@ -138,10 +138,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading: true,
     }));
 
-    // Try to get or refresh the access token.
-    // This handles PWA isolated storage scenarios (e.g., iOS Safari) where localStorage
-    // may be empty but a valid HTTP-only refresh token cookie still exists.
-    // getAccessToken() returns a cached token or loads from localStorage if valid.
+    // A newly loaded page obtains its first in-memory token from the HttpOnly cookie.
     const onAuthRoute = window.location.pathname === ROUTES.AUTH || window.location.pathname.startsWith(`${ROUTES.AUTH}/`);
     let sessionEndReason: AccessSessionEndReason | undefined;
     if (onAuthRoute && new URLSearchParams(window.location.search).get(AUTH_REASON_PARAM) === AUTH_REASON_IDLE_SESSION) {

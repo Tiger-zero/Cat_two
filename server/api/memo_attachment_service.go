@@ -58,6 +58,7 @@ func (s *APIService) SetMemoAttachments(ctx context.Context, request *apipb.SetM
 }
 
 type preparedMemoAttachments struct {
+	restored   []*store.Attachment
 	current    []*store.Attachment
 	normalized []*store.Attachment
 	removed    []*store.Attachment
@@ -244,6 +245,7 @@ func (s *APIService) applyMemoMutation(
 		MemoUpdate:                memoUpdate,
 		Bindings:                  bindings,
 		RemovedAttachmentIDs:      removedAttachmentIDs,
+		RestoredAttachments:       prepared.restored,
 		RequiredAttachmentIDs:     requiredAttachmentIDs,
 		ReplaceReferenceRelations: referenceRelations != nil,
 		Policy:                    policy,

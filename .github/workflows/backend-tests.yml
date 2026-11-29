@@ -48,10 +48,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Setup Go
         uses: ./.github/actions/setup-go
+
+      - name: Check reachable vulnerabilities in the release binary
+        if: inputs.release-verification
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./cmd/memos
 
       - name: Verify go.mod is tidy
         run: |
@@ -62,7 +66,7 @@ jobs:
         run: go fix -diff ./...
 
       - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v9
+        uses: golangci/golangci-lint-action@ba0d7d2ec06a0ea1cb5fa41b2e4a3ab91d21278a # v9
         with:
           version: v2.14.0
           args: --timeout=3m
@@ -77,7 +81,7 @@ jobs:
         test-group: [store, server, internal, other]
     steps:
       - name: Checkout code
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Setup Go
         uses: ./.github/actions/setup-go

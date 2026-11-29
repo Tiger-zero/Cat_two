@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"database/sql"
 
 	"github.com/pkg/errors"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -31,6 +32,47 @@ type RefreshTokenQueryResult struct {
 	RefreshToken *storepb.RefreshTokensUserSetting_RefreshToken
 }
 
+// DefaultUserLocale is the language for an account without saved preferences.
+const DefaultUserLocale = "zh-Hans"
+
+// UpdateUserGeneralSetting merges a preference change with the current SQLite row.
+// The caller's edit may run again if a concurrent transaction wins.
+func (s *Store) UpdateUserGeneralSetting(ctx context.Context, userID int32, edit func(*storepb.GeneralUserSetting) error) (*storepb.UserSetting, error) {
+	const key = storepb.UserSetting_GENERAL
+	var updated *storepb.UserSetting
+	err := s.runSerializable(ctx, func(tx *sql.Tx) error {
+		rows, err := s.driver.ListUserSettings(ctx, tx, &FindUserSetting{UserID: &userID, Key: key})
+		if err != nil {
+			return err
+		}
+		var previous *string
+		general := &storepb.GeneralUserSetting{Locale: DefaultUserLocale}
+		if len(rows) != 0 {
+			previous = &rows[0].Value
+			if err := protojsonUnmarshaler.Unmarshal([]byte(*previous), general); err != nil {
+				return errors.Wrap(err, "decode general user setting")
+			}
+		}
+		if err := edit(general); err != nil {
+			return err
+		}
+		updated = &storepb.UserSetting{UserId: userID, Key: key, Value: &storepb.UserSetting_General{General: general}}
+		raw, err := convertUserSettingToRaw(updated)
+		if err != nil {
+			return err
+		}
+		written, err := s.driver.CompareAndSetUserSetting(ctx, tx, raw, previous)
+		if err == nil && !written {
+			return errTransactionConflict
+		}
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+	return updated, nil
+}
+
 func (s *Store) UpsertUserSetting(ctx context.Context, upsert *storepb.UserSetting) (*storepb.UserSetting, error) {
 	userSettingRaw, err := convertUserSettingToRaw(upsert)
 	if err != nil {
@@ -48,7 +90,7 @@ func (s *Store) UpsertUserSetting(ctx context.Context, upsert *storepb.UserSetti
 	if userSetting == nil {
 		return nil, errors.New("unexpected nil user setting")
 	}
-	s.userSettingCache.Set(ctx, getUserSettingCacheKey(userSetting.UserId, userSetting.Key.String()), userSetting)
+	s.cacheUserSetting(ctx, userSetting)
 	return userSetting, nil
 }
 
@@ -67,14 +109,14 @@ func (s *Store) ListUserSettings(ctx context.Context, find *FindUserSetting) ([]
 		if userSetting == nil {
 			continue
 		}
-		s.userSettingCache.Set(ctx, getUserSettingCacheKey(userSetting.UserId, userSetting.Key.String()), userSetting)
+		s.cacheUserSetting(ctx, userSetting)
 		userSettings = append(userSettings, userSetting)
 	}
 	return userSettings, nil
 }
 
 func (s *Store) GetUserSetting(ctx context.Context, find *FindUserSetting) (*storepb.UserSetting, error) {
-	if find.UserID != nil {
+	if find.UserID != nil && find.Key != storepb.UserSetting_GENERAL {
 		if cache, ok := s.userSettingCache.Get(ctx, getUserSettingCacheKey(*find.UserID, find.Key.String())); ok {
 			userSetting, ok := cache.(*storepb.UserSetting)
 			if ok {
@@ -94,9 +136,14 @@ func (s *Store) GetUserSetting(ctx context.Context, find *FindUserSetting) (*sto
 		return nil, errors.Errorf("expected 1 user setting, but got %d", len(list))
 	}
 
-	userSetting := list[0]
-	s.userSettingCache.Set(ctx, getUserSettingCacheKey(userSetting.UserId, userSetting.Key.String()), userSetting)
-	return userSetting, nil
+	return list[0], nil
+}
+
+// Read GENERAL directly so another connection's committed preference edits are visible.
+func (s *Store) cacheUserSetting(ctx context.Context, setting *storepb.UserSetting) {
+	if setting.Key != storepb.UserSetting_GENERAL {
+		s.userSettingCache.Set(ctx, getUserSettingCacheKey(setting.UserId, setting.Key.String()), setting)
+	}
 }
 
 func (s *Store) DeleteUserSettings(ctx context.Context, delete *DeleteUserSetting) error {

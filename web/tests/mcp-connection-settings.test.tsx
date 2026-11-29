@@ -9,6 +9,7 @@ const { authenticatedFetch, copy, profile } = vi.hoisted(() => ({
   profile: { instanceUrl: "" },
 }));
 
+vi.mock("@/hooks/useTwoFactor", () => ({ useTwoFactorStatus: () => ({ data: { enabled: false } }) }));
 vi.mock("copy-to-clipboard", () => ({ default: copy }));
 vi.mock("@/connect", () => ({ authenticatedFetch }));
 vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => ({ profile }) }));
@@ -94,7 +95,12 @@ describe("MCP connection settings", () => {
     authenticatedFetch.mockImplementation(async (url, init) => {
       expect(url).toBe(connectionsPath);
       if (init?.method === "POST") {
-        expect(JSON.parse(String(init.body))).toEqual({ label: connection.label, duration, permission });
+        expect(JSON.parse(String(init.body))).toEqual({
+          label: connection.label,
+          duration,
+          permission,
+          ...(!readOnly && { currentPassword: "test-browser-password", otpCode: "" }),
+        });
         connections = [issuedConnection];
         return Response.json({ connection: issuedConnection, token }, { status: 201 });
       }
@@ -121,6 +127,7 @@ describe("MCP connection settings", () => {
       fireEvent.click(option);
       expect(option).toBeChecked();
     }
+    if (!readOnly) fireEvent.change(createDialog.getByLabelText("Current password"), { target: { value: "test-browser-password" } });
     fireEvent.change(createDialog.getByRole("textbox", { name: "Connection name" }), { target: { value: connection.label } });
     fireEvent.click(createDialog.getByRole("button", { name: "Create" }));
 

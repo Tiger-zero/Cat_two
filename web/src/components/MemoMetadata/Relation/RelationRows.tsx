@@ -62,7 +62,8 @@ const RelationRows = ({ items, parentPage, enabled }: RelationRowsProps) => {
         return (
           <RelationRow
             key={getRelationMemoName(relation, direction)}
-            memo={resolvedMemos[memo.name] ?? memo}
+            memo={memo}
+            resolvedMemo={resolvedMemos[memo.name] ?? undefined}
             parentPage={parentPage}
             icon={DIRECTION_ICONS[direction]}
             title={directionLabels[direction]}

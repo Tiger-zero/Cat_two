@@ -56,6 +56,9 @@
     "session-idle-expired": "超过 45 分钟未编辑笔记，请重新登录。",
     "settings-load-error": "无法读取你的设置。请重试后查看笔记。",
     "setup-description": "为此实例创建管理员账号。",
+    "setup-password-rule": "密码至少 12 个字符，UTF-8 编码后最多 72 字节。",
+    "setup-token": "一次性初始化码",
+    "setup-token-location": "请读取服务器数据目录中的 setup-token 文件。容器内的路径为 /var/opt/memos/setup-token。",
     "setup-title": "初始化实例",
     "show-password": "显示密码",
     "signups-closed-description": "此实例已禁用新账号注册。如需访问，请联系管理员。"
@@ -469,6 +472,8 @@
   },
   "setting": {
     "notification": {
+      "network-paused": "Telegram 收件已暂停，请前往「网络」修复代理设置。",
+      "unreadable": "已暂停此渠道。请重新填写连接信息并保存。",
       "label": "通知",
       "description": "接收 Telegram 和企业微信消息并保存为笔记。每个渠道在这里保存的配置优先于对应的容器环境变量。",
       "loading": "正在加载通知设置…",
@@ -499,6 +504,7 @@
       "saved": "{{channel}} 设置已保存"
     },
     "network": {
+      "unreadable": "已暂停 Telegram 收件。请重新填写代理，或关闭代理后保存以使用直连。",
       "label": "网络",
       "proxy": "网络代理",
       "description": "设置 Telegram 的出站请求代理。首次保存前，Telegram 沿用容器的代理环境变量。",
@@ -509,7 +515,7 @@
       "proxy-on": "通过已保存的代理联网",
       "proxy-off": "直接联网",
       "url": "代理地址",
-      "url-description": "支持 HTTP、HTTPS、SOCKS5 和 SOCKS5H。代理需要认证时，请在地址中填写用户名和密码。保存后仅显示协议、主机和端口。",
+      "url-description": "支持 HTTP、HTTPS、SOCKS5 和 SOCKS5H。代理需要认证时，请在地址中填写用户名和密码。保存后仅显示协议、主机和端口。停用后清空地址并保存，可同时删除已保存的地址和凭据。",
       "invalid-url": "请输入完整的 HTTP、HTTPS、SOCKS5 或 SOCKS5H 代理地址。",
       "save-error": "无法保存网络设置，请检查代理地址后重试。",
       "saved": "网络设置已保存"
@@ -623,6 +629,7 @@
       "permission": "访问权限",
       "permission-read-write": "读写",
       "permission-read-only": "只读",
+      "verify-error": "请核对当前密码。已启用两步验证时，请输入验证器中新的六位验证码。",
       "create-error": "无法创建连接，请重试。",
       "token-shown-once": "令牌只显示一次。在 Codex 的标头里将键填为 Authorization，复制并粘贴下方包含 Bearer 的完整值。",
       "bearer-value": "Authorization 值",
@@ -647,16 +654,9 @@
       "delete-error": "无法删除令牌，请重试。"
     },
     "account": {
-      "delete-success": "{{username}} 删除成功",
-      "delete-warning": "您确定要删除 {{username}} 吗？",
-      "delete-warning-description": "此操作不可逆",
       "attachment-storage": "附件占用空间",
       "storage-usage-error": "暂时无法获取你的附件占用空间。",
       "change-password": "修改密码",
-      "danger-area": "危险操作区",
-      "danger-area-description": "不可逆的账号操作统一放在这里，执行前请再次确认影响。",
-      "delete-account": "删除账号",
-      "delete-account-description": "永久删除当前账号，并移除它在这个实例中的全部访问权限。此操作无法撤销。",
       "email-note": "可选",
       "nickname-note": "显示在横幅中",
       "title": "账号信息",
@@ -756,6 +756,7 @@
       "review-exported": "导出者",
       "review-memos": "文件中的备忘录",
       "review-new": "将新建",
+      "export-capacity": "此次选择超出 ZIP 传输限额（每份最多 4 GiB）。可以减少每批导出的笔记，或备份整个数据卷。",
       "export-busy": "另一个导出正在进行。请稍后再试。"
     }
   },

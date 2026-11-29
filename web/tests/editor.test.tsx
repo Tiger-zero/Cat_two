@@ -9,18 +9,15 @@ import { ColorSchema } from "@/types/proto/google/type/color_pb";
 
 const queries = vi.hoisted(() => ({
   useTagCounts: vi.fn(() => ({ data: {} })),
-  users: new Map<string, unknown>(),
   tagsSetting: undefined as unknown,
 }));
 
 vi.mock("@/hooks/useUserQueries", () => ({
   useTagCounts: queries.useTagCounts,
-  useUsersByUsernames: (usernames: string[]) => ({
-    data: usernames.length ? new Map(usernames.map((username) => [username, queries.users.get(username)])) : undefined,
-  }),
-  userDetailQueryOptions: () => ({}),
 }));
-vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ userTagsSetting: queries.tagsSetting }) }));
+vi.mock("@/contexts/AuthContext", () => ({
+  useAuth: () => ({ currentUser: { username: "alice" }, userTagsSetting: queries.tagsSetting }),
+}));
 
 const baseProps = {
   className: "x",
@@ -34,7 +31,7 @@ describe("Editor", () => {
   it("scopes tag autocomplete stats to the current user", () => {
     render(<Editor {...baseProps} value="" />);
 
-    expect(queries.useTagCounts).toHaveBeenCalledWith(true);
+    expect(queries.useTagCounts).toHaveBeenCalledWith();
   });
 
   it("loads markdown and serializes it back verbatim", () => {
@@ -141,8 +138,7 @@ describe("Editor", () => {
     queries.tagsSetting = undefined;
   });
 
-  it("draws mentions of people who exist as the memo view does", async () => {
-    queries.users = new Map([["alice", { name: "users/alice" }]]);
+  it("draws mentions of the signed-in owner as the memo view does", async () => {
     const { container } = render(<Editor {...baseProps} value="Hi @alice and @nobody" />);
     const mention = (name: string) => container.querySelector<HTMLElement>(`.mbe-mention[data-mention="${name}"]`);
     await waitFor(() => expect(mention("alice")).toHaveAttribute("data-resolved"), { timeout: 2000 });

@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"hash"
 	"io"
 	"maps"
 	"slices"
@@ -48,6 +49,9 @@ type File struct {
 // Read validates the container and loads every memo record. It fails on the
 // first hard violation without returning a partial archive.
 func Read(r io.ReaderAt, size int64) (*File, error) {
+	if size < 0 || size > MaxArchiveBytes {
+		return nil, errors.New("a ZIP archive must fit within 4 GiB")
+	}
 	reader, err := zip.NewReader(r, size)
 	if err != nil {
 		return nil, errors.Wrap(err, "not a ZIP file")
@@ -61,6 +65,12 @@ func Read(r io.ReaderAt, size int64) (*File, error) {
 		if strings.HasSuffix(file.Name, "/") && file.UncompressedSize64 == 0 {
 			// Directory entries carry no data; readers must not depend on them.
 			continue
+		}
+		if file.UncompressedSize64 > MaxArchiveBytes-totalUncompressed {
+			return nil, errors.New("uncompressed ZIP contents exceed 4 GiB")
+		}
+		if file.CompressedSize64 > uint64(size)-totalCompressed {
+			return nil, errors.New("compressed ZIP contents exceed the archive size")
 		}
 		totalCompressed += file.CompressedSize64
 		totalUncompressed += file.UncompressedSize64
@@ -98,9 +108,9 @@ func (a *File) Content(memo *Memo) ([]byte, error) {
 	return a.readEntry(memo.ContentPath, maxContentBytes)
 }
 
-// ReadAttachment returns the bytes of an attachment entry after checking
-// their length and SHA-256 digest against the attachment record.
-func (a *File) ReadAttachment(attachment *Attachment) ([]byte, error) {
+// OpenAttachment opens a bounded stream. Reading to EOF verifies the size,
+// ZIP checksum and SHA-256 before the caller can publish the extracted file.
+func (a *File) OpenAttachment(attachment *Attachment) (io.ReadCloser, error) {
 	if attachment.Path == "" {
 		return nil, errors.Errorf("attachment %s has no bytes in the archive", attachment.UID)
 	}
@@ -108,18 +118,44 @@ func (a *File) ReadAttachment(attachment *Attachment) ([]byte, error) {
 	if !ok {
 		return nil, errors.Errorf("attachment entry %q is missing", attachment.Path)
 	}
-	if file.UncompressedSize64 != uint64(attachment.Size) {
-		return nil, errors.Errorf("attachment %s: entry holds %d bytes but the record says %d", attachment.UID, file.UncompressedSize64, attachment.Size)
+	if attachment.Size < 0 || attachment.Size > MaxArchiveBytes || file.UncompressedSize64 != uint64(attachment.Size) {
+		return nil, errors.Errorf("invalid size for attachment %s: entry has %d bytes, record has %d", attachment.UID, file.UncompressedSize64, attachment.Size)
 	}
-	content, err := a.readEntry(attachment.Path, attachment.Size)
+	stream, err := file.Open()
 	if err != nil {
 		return nil, err
 	}
-	digest := sha256.Sum256(content)
-	if hex.EncodeToString(digest[:]) != attachment.SHA256 {
-		return nil, errors.Errorf("attachment %s: SHA-256 digest does not match the record", attachment.UID)
+	return &attachmentStream{ReadCloser: stream, entry: attachment, digest: sha256.New()}, nil
+}
+
+// ReadAttachment returns verified bytes for callers that need a byte slice.
+func (a *File) ReadAttachment(attachment *Attachment) ([]byte, error) {
+	stream, err := a.OpenAttachment(attachment)
+	if err != nil {
+		return nil, err
 	}
-	return content, nil
+	defer stream.Close()
+	return io.ReadAll(stream)
+}
+
+type attachmentStream struct {
+	io.ReadCloser
+	entry  *Attachment
+	digest hash.Hash
+	read   int64
+}
+
+func (s *attachmentStream) Read(p []byte) (int, error) {
+	n, err := s.ReadCloser.Read(p)
+	s.read += int64(n)
+	if s.read > s.entry.Size {
+		return 0, errors.Errorf("attachment %s exceeds the recorded size", s.entry.UID)
+	}
+	_, _ = s.digest.Write(p[:n])
+	if err == io.EOF && (s.read != s.entry.Size || hex.EncodeToString(s.digest.Sum(nil)) != s.entry.SHA256) {
+		return n, errors.Errorf("attachment %s: length or SHA-256 digest does not match the record", s.entry.UID)
+	}
+	return n, err
 }
 
 func (a *File) readManifest() (*Manifest, error) {

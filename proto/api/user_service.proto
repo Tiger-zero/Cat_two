@@ -27,15 +27,6 @@ service UserService {
     option (google.api.method_signature) = "name";
   }
 
-  // BatchGetUsers gets active users by username. Usernames that match no
-  // active user are omitted from the response.
-  rpc BatchGetUsers(BatchGetUsersRequest) returns (BatchGetUsersResponse) {
-    option (google.api.http) = {
-      post: "/api/users:batchGet"
-      body: "*"
-    };
-  }
-
   // CreateUser creates a user. The first user of an instance becomes an admin.
   // Otherwise, unless an admin calls it, the instance must allow user
   // registration and password sign-up, and the new user gets the USER role.
@@ -79,21 +70,13 @@ service UserService {
   }
 
   // UpdateUserSetting updates a user setting. Only the user may call it, and
-  // only the GENERAL and TAGS settings can be updated.
+  // only GENERAL, TAGS and EDITOR fields can be updated.
   rpc UpdateUserSetting(UpdateUserSettingRequest) returns (UserSetting) {
     option (google.api.http) = {
       patch: "/api/{user_setting.name=users/*/settings/*}"
       body: "user_setting"
     };
     option (google.api.method_signature) = "user_setting,update_mask";
-  }
-
-  // ListUserStats returns memo statistics for every user who created at least
-  // one matching memo the caller can read. Use the parent users/- for all
-  // users, or users/{user} for one user.
-  rpc ListUserStats(ListUserStatsRequest) returns (ListUserStatsResponse) {
-    option (google.api.http) = {get: "/api/{parent=users/*}/stats"};
-    option (google.api.method_signature) = "parent";
   }
 
   // GetUserStats returns memo statistics for one user, counting the user's
@@ -249,23 +232,6 @@ message GetUserRequest {
   google.protobuf.FieldMask read_mask = 2 [(google.api.field_behavior) = OPTIONAL];
 }
 
-// Request message for UserService.BatchGetUsers.
-message BatchGetUsersRequest {
-  // Required. The resource names of the users to get. Empty and duplicate
-  // entries are ignored. At most 100 non-empty names are allowed.
-  // Format: users/{user}
-  repeated string names = 1 [
-    (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference) = {type: "memos.api/User"}
-  ];
-}
-
-// Response message for UserService.BatchGetUsers.
-message BatchGetUsersResponse {
-  // The active users that match the requested names.
-  repeated User users = 1;
-}
-
 // Request message for UserService.CreateUser.
 message CreateUserRequest {
   // Required. The user to create. username and password are required; role
@@ -299,6 +265,12 @@ message UpdateUserRequest {
 
   // Optional. Currently ignored; updating a missing user fails with NOT_FOUND.
   bool allow_missing = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Current browser user's password, required when changing a password.
+  string current_password = 4 [(google.api.field_behavior) = INPUT_ONLY];
+
+  // Fresh authenticator code when the current browser user has enabled two-factor authentication.
+  string otp_code = 5 [(google.api.field_behavior) = INPUT_ONLY];
 }
 
 // Request message for UserService.DeleteUser.
@@ -360,9 +332,8 @@ message UserSetting {
     // Optional. The preferred locale of the user.
     string locale = 1 [(google.api.field_behavior) = OPTIONAL];
 
-    // Optional. The default visibility of new memos: PRIVATE, PROTECTED or
-    // PUBLIC.
-    string memo_visibility = 2 [(google.api.field_behavior) = OPTIONAL];
+    reserved 2;
+    reserved "memo_visibility";
 
     // Optional. The preferred theme of the user. This references a CSS file in
     // the web/public/themes/ directory. If not set, the default theme is used.
@@ -442,8 +413,8 @@ message UpdateUserSettingRequest {
   UserSetting user_setting = 1 [(google.api.field_behavior) = REQUIRED];
 
   // Required. The fields to update, relative to the setting value. GENERAL
-  // supports locale, memo_visibility, theme and save_media_metadata; TAGS
-  // supports tags.
+  // supports locale, theme and save_media_metadata; TAGS
+  // supports tags; EDITOR supports source_mode.
   google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
@@ -513,30 +484,6 @@ message UserStats {
     // The number of memos that contain incomplete tasks.
     int32 undo_count = 4;
   }
-}
-
-// Request message for UserService.ListUserStats.
-message ListUserStatsRequest {
-  // Required. The users to list statistics for: users/- for all users, or
-  // users/{user} for one user.
-  // Format: users/{user}
-  string parent = 1 [
-    (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference) = {child_type: "memos.api/UserStats"}
-  ];
-
-  // Optional. A CEL expression selecting the memos to count. Uses the same
-  // filter syntax as ListMemos.
-  string filter = 2 [(google.api.field_behavior) = OPTIONAL];
-
-  reserved 3;
-  reserved "state";
-}
-
-// Response message for UserService.ListUserStats.
-message ListUserStatsResponse {
-  // The statistics, one entry per user.
-  repeated UserStats user_stats = 1;
 }
 
 // Request message for UserService.GetUserStats.

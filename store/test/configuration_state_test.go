@@ -162,7 +162,7 @@ func TestConfigurationTransactionWrites(t *testing.T) {
 		role := store.RoleUser
 		nickname := "Demoted"
 		require.NoError(t, tx.UpdateUser(ctx, &store.UpdateUser{ID: existing.ID, Role: &role, Nickname: &nickname}))
-		users, err := tx.ListUsers(ctx, &store.FindUser{UsernameList: []string{"admin", "existing"}})
+		users, err := tx.ListUsers(ctx, &store.FindUser{IDList: []int32{created.ID, existing.ID}})
 		require.NoError(t, err)
 		require.Len(t, users, 2)
 		require.Equal(t, "admin@example.com", created.Email, "the email is normalized as the store's writes do")

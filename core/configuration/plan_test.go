@@ -45,7 +45,6 @@ func (f *fakeReader) ListUsers(_ context.Context, find *store.FindUser) ([]*stor
 	for _, user := range f.users {
 		if find.ID != nil && user.ID != *find.ID ||
 			find.Username != nil && user.Username != *find.Username ||
-			len(find.UsernameList) > 0 && !slices.Contains(find.UsernameList, user.Username) ||
 			len(find.IDList) > 0 && !slices.Contains(find.IDList, user.ID) {
 			continue
 		}
@@ -62,7 +61,6 @@ func (f *fakeReader) apply(t *testing.T, desired *Desired, plan *Plan) {
 	require.True(t, plan.Valid(), plan.Message.Errors)
 	for _, setting := range desired.Configuration.InstanceSettings {
 		stored := instancesetting.ToStore(setting)
-		instancesetting.Normalize(stored)
 		f.settings[stored.Key] = stored
 	}
 	next := proto.CloneOf(plan.next)
@@ -175,7 +173,7 @@ func TestPlanOrdersActions(t *testing.T) {
 	reader := newFakeReader()
 	desired := loadDesired(t, map[string]string{"all.json": `{
 		"instanceSettings":[{"name":"instance/settings/GENERAL","generalSetting":{"customProfile":{"title":"Notes"}}}],
-		"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"secret"}]
+		"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"testing-secret"}]
 	}`})
 	result := planFor(t, desired, reader)
 	require.True(t, result.Valid(), result.Message.Errors)
@@ -191,7 +189,7 @@ func TestPlanUsers(t *testing.T) {
 	require.Contains(t, strings.Join(planFor(t, loadDesired(t, map[string]string{"u.json": `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN"}]}`}), reader).Message.Errors, ""),
 		"password is required to create the user")
 
-	created := changeFor(t, planFor(t, loadDesired(t, map[string]string{"u.json": `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"pw"}]}`}), reader), "users/admin")
+	created := changeFor(t, planFor(t, loadDesired(t, map[string]string{"u.json": `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"testing-password"}]}`}), reader), "users/admin")
 	require.Equal(t, apipb.ResourceChange_CREATE, created.Action)
 	require.Equal(t, []*apipb.FieldChange{
 		{Path: "username", After: `"admin"`},
@@ -204,7 +202,7 @@ func TestPlanUsers(t *testing.T) {
 		{Name: "users/admin", Kind: "User", ManagedFields: []string{"username", "role"}, WriteOnlyVersion: 1},
 	}}
 	user := func(extra, lifecycle string) *Desired {
-		return loadDesired(t, map[string]string{"u.json": `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"pw"` + extra + `}]` + lifecycle + `}`})
+		return loadDesired(t, map[string]string{"u.json": `{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"testing-password"` + extra + `}]` + lifecycle + `}`})
 	}
 	untouched := planFor(t, user("", `,"lifecycle":[{"resource":"users/admin","writeOnlyVersion":1}]`), reader)
 	require.Equal(t, apipb.ResourceChange_NO_OP, changeFor(t, untouched, "users/admin").Action, "the profile and the password are left alone")
@@ -227,7 +225,7 @@ func TestPlanUsers(t *testing.T) {
 
 func TestPlanRejectsMismatchedAdministrator(t *testing.T) {
 	desired := loadDesired(t, map[string]string{"users.json": `{"users":[
-		{"name":"users/admin","username":"admin","role":"ADMIN","password":"pw"}
+		{"name":"users/admin","username":"admin","role":"ADMIN","password":"testing-password"}
 	]}`})
 	reader := newFakeReader()
 	reader.users = []*store.User{{ID: 1, Username: "first-admin", Role: store.RoleAdmin}}

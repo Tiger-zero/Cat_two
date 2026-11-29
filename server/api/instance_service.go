@@ -106,13 +106,22 @@ func (s *APIService) getInstanceSettingByName(ctx context.Context, name string, 
 	if instanceSettingKey == storepb.InstanceSettingKey_NOTIFICATION {
 		return nil, retiredModuleError()
 	}
+	// Only the settings used by the sign-in screen are public.
+	if instanceSettingKey != storepb.InstanceSettingKey_GENERAL && instanceSettingKey != storepb.InstanceSettingKey_ACCESS {
+		user, err := caller.currentUser(ctx, s)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to get current user: %v", err)
+		}
+		if user == nil {
+			return nil, status.Error(codes.Unauthenticated, "user not authenticated")
+		}
+		if user.Role != store.RoleAdmin {
+			return nil, status.Error(codes.PermissionDenied, "permission denied")
+		}
+	}
 	// Get instance setting from store with default value.
 	var instanceSetting *storepb.InstanceSetting
 	switch instanceSettingKey {
-	case storepb.InstanceSettingKey_BASIC:
-		var setting *storepb.InstanceBasicSetting
-		setting, err = s.Store.GetInstanceBasicSetting(ctx)
-		instanceSetting = &storepb.InstanceSetting{Key: instanceSettingKey, Value: &storepb.InstanceSetting_BasicSetting{BasicSetting: setting}}
 	case storepb.InstanceSettingKey_GENERAL:
 		var setting *storepb.InstanceGeneralSetting
 		setting, err = s.Store.GetInstanceGeneralSetting(ctx)
@@ -123,10 +132,6 @@ func (s *APIService) getInstanceSettingByName(ctx context.Context, name string, 
 		var setting *storepb.InstanceTagsSetting
 		setting, err = s.Store.GetInstanceTagsSetting(ctx)
 		instanceSetting = &storepb.InstanceSetting{Key: instanceSettingKey, Value: &storepb.InstanceSetting_TagsSetting{TagsSetting: setting}}
-	case storepb.InstanceSettingKey_AI:
-		var setting *storepb.InstanceAISetting
-		setting, err = s.Store.GetInstanceAISetting(ctx)
-		instanceSetting = &storepb.InstanceSetting{Key: instanceSettingKey, Value: &storepb.InstanceSetting_AiSetting{AiSetting: setting}}
 	case storepb.InstanceSettingKey_ACCESS:
 		var setting *storepb.InstanceAccessSetting
 		setting, err = s.Store.GetInstanceAccessSetting(ctx)
@@ -142,45 +147,7 @@ func (s *APIService) getInstanceSettingByName(ctx context.Context, name string, 
 		return nil, status.Errorf(codes.Internal, "failed to get instance setting: %v", err)
 	}
 
-	// Storage details and legacy usage limits are available to the administrator.
-	if instanceSetting.Key == storepb.InstanceSettingKey_STORAGE || instanceSetting.Key == storepb.InstanceSettingKey_USAGE_LIMITS {
-		user, err := caller.currentUser(ctx, s)
-		if err != nil {
-			return nil, status.Errorf(codes.Internal, "failed to get current user: %v", err)
-		}
-		if user == nil {
-			return nil, status.Errorf(codes.Unauthenticated, "user not authenticated")
-		}
-		if user.Role != store.RoleAdmin {
-			return nil, status.Errorf(codes.PermissionDenied, "permission denied")
-		}
-	}
-	isAdminCaller := false
-	if instanceSetting.Key == storepb.InstanceSettingKey_AI {
-		user, err := caller.currentUser(ctx, s)
-		if err != nil {
-			return nil, status.Errorf(codes.Internal, "failed to get current user: %v", err)
-		}
-		if user == nil {
-			return nil, status.Errorf(codes.Unauthenticated, "user not authenticated")
-		}
-		isAdminCaller = user.Role == store.RoleAdmin
-	}
-
-	result, err := s.convertInstanceSettingResponse(ctx, instanceSetting)
-	if err != nil {
-		return nil, err
-	}
-	if instanceSetting.Key == storepb.InstanceSettingKey_AI && !isAdminCaller {
-		// Legacy AI settings remain readable. Redact administrator-entered
-		// defaults that may contain private information from non-admin callers.
-		if ai := result.GetAiSetting(); ai != nil && ai.Transcription != nil {
-			ai.Transcription.Model = ""
-			ai.Transcription.Language = ""
-			ai.Transcription.Prompt = ""
-		}
-	}
-	return result, nil
+	return s.convertInstanceSettingResponse(ctx, instanceSetting)
 }
 
 func (s *APIService) UpdateInstanceSetting(ctx context.Context, request *apipb.UpdateInstanceSettingRequest) (*apipb.InstanceSetting, error) {
@@ -213,19 +180,10 @@ func (s *APIService) UpdateInstanceSetting(ctx context.Context, request *apipb.U
 	case storepb.InstanceSettingKey_STORAGE:
 		return nil, status.Error(codes.FailedPrecondition, "attachment storage is managed by Cat_two")
 	}
-	// Preserve write-only credential fields when the caller sends an empty value.
-	// An empty string means "no change", not "clear the credential".
-	switch updateSetting.Key {
-	case storepb.InstanceSettingKey_TAGS:
+	if updateSetting.Key == storepb.InstanceSettingKey_TAGS {
 		if err := validateInstanceTagsSetting(request.InstanceSetting.GetTagsSetting()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "invalid instance setting: %v", err)
 		}
-	case storepb.InstanceSettingKey_AI:
-		if err := s.prepareInstanceAISettingForUpdate(ctx, updateSetting.GetAiSetting()); err != nil {
-			return nil, status.Errorf(codes.InvalidArgument, "invalid AI setting: %v", err)
-		}
-	default:
-		// No credential preservation needed for other setting types.
 	}
 	if err := instancesetting.Validate(updateSetting); err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid instance setting: %v", err)

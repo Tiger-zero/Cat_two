@@ -2,7 +2,6 @@ package test
 
 import (
 	"context"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -240,16 +239,46 @@ func TestGetInstanceSetting(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()
 
-		req := &apipb.GetInstanceSettingRequest{
-			Name: "instance/settings/TAGS",
-		}
-		resp, err := ts.Service.GetInstanceSetting(ctx, req)
-
+		const name, pattern = "instance/settings/TAGS", "journal/.*"
+		_, err := ts.Store.UpsertInstanceSetting(ctx, &storepb.InstanceSetting{
+			Key: storepb.InstanceSettingKey_TAGS, Value: &storepb.InstanceSetting_TagsSetting{TagsSetting: &storepb.InstanceTagsSetting{
+				Tags: map[string]*storepb.InstanceTagMetadata{pattern: {BlurContent: true}},
+			}},
+		})
 		require.NoError(t, err)
-		require.NotNil(t, resp)
-		require.Equal(t, "instance/settings/TAGS", resp.Name)
-		require.NotNil(t, resp.GetTagsSetting())
-		require.Empty(t, resp.GetTagsSetting().GetTags())
+		user, err := ts.CreateRegularUser(ctx, "tag-user")
+		require.NoError(t, err)
+		for _, caller := range []struct {
+			ctx  context.Context
+			code codes.Code
+		}{{ctx, codes.Unauthenticated}, {ts.CreateUserContext(ctx, user.ID), codes.PermissionDenied}} {
+			resp, err := ts.Service.GetInstanceSetting(caller.ctx, &apipb.GetInstanceSettingRequest{Name: name})
+			require.Equal(t, caller.code, status.Code(err))
+			require.Nil(t, resp)
+			batch, err := ts.Service.BatchGetInstanceSettings(caller.ctx, &apipb.BatchGetInstanceSettingsRequest{
+				Names: []string{"instance/settings/GENERAL", name},
+			})
+			require.Equal(t, caller.code, status.Code(err))
+			require.Nil(t, batch)
+		}
+		admin, err := ts.CreateHostUser(ctx, "tag-admin")
+		require.NoError(t, err)
+		resp, err := ts.Service.GetInstanceSetting(ts.CreateUserContext(ctx, admin.ID), &apipb.GetInstanceSettingRequest{Name: name})
+		require.NoError(t, err)
+		require.True(t, resp.GetTagsSetting().GetTags()[pattern].GetBlurContent())
+	})
+
+	t.Run("retired AI settings cannot be read or written", func(t *testing.T) {
+		ts := NewTestService(t)
+		t.Cleanup(ts.Cleanup)
+		admin, err := ts.CreateHostUser(ctx, "settings-admin")
+		require.NoError(t, err)
+		adminCtx := ts.CreateUserContext(ctx, admin.ID)
+		const name = "instance/settings/AI"
+		_, err = ts.Service.GetInstanceSetting(adminCtx, &apipb.GetInstanceSettingRequest{Name: name})
+		require.Equal(t, codes.InvalidArgument, status.Code(err))
+		_, err = ts.Service.UpdateInstanceSetting(adminCtx, &apipb.UpdateInstanceSettingRequest{InstanceSetting: &apipb.InstanceSetting{Name: name}})
+		require.Equal(t, codes.InvalidArgument, status.Code(err))
 	})
 
 	t.Run("GetInstanceSetting - access setting", func(t *testing.T) {
@@ -263,35 +292,6 @@ func TestGetInstanceSetting(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "instance/settings/ACCESS", resp.Name)
 		require.Equal(t, apipb.InstanceAccessMode_INSTANCE_ACCESS_MODE_PUBLIC, resp.GetAccessSetting().GetAccessMode())
-	})
-
-	t.Run("GetInstanceSetting - AI setting requires authenticated user", func(t *testing.T) {
-		ts := NewTestService(t)
-		defer ts.Cleanup()
-
-		admin, err := ts.CreateHostUser(ctx, "admin")
-		require.NoError(t, err)
-		adminCtx := ts.CreateUserContext(ctx, admin.ID)
-
-		regularUser, err := ts.CreateRegularUser(ctx, "user")
-		require.NoError(t, err)
-		userCtx := ts.CreateUserContext(ctx, regularUser.ID)
-
-		req := &apipb.GetInstanceSettingRequest{Name: "instance/settings/AI"}
-
-		_, err = ts.Service.GetInstanceSetting(ctx, req)
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "not authenticated")
-
-		resp, err := ts.Service.GetInstanceSetting(userCtx, req)
-		require.NoError(t, err)
-		require.NotNil(t, resp.GetAiSetting())
-		require.Empty(t, resp.GetAiSetting().GetProviders())
-
-		resp, err = ts.Service.GetInstanceSetting(adminCtx, req)
-		require.NoError(t, err)
-		require.NotNil(t, resp.GetAiSetting())
-		require.Empty(t, resp.GetAiSetting().GetProviders())
 	})
 
 	t.Run("GetInstanceSetting - invalid setting name", func(t *testing.T) {
@@ -318,7 +318,9 @@ func TestBatchGetInstanceSettings(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()
 
-		resp, err := ts.Service.BatchGetInstanceSettings(ctx, &apipb.BatchGetInstanceSettingsRequest{
+		admin, err := ts.CreateHostUser(ctx, "setting-admin")
+		require.NoError(t, err)
+		resp, err := ts.Service.BatchGetInstanceSettings(ts.CreateUserContext(ctx, admin.ID), &apipb.BatchGetInstanceSettingsRequest{
 			Names: []string{
 				"instance/settings/TAGS",
 				"instance/settings/GENERAL",
@@ -378,39 +380,6 @@ func TestBatchGetInstanceSettings(t *testing.T) {
 
 func TestUpdateInstanceSetting(t *testing.T) {
 	ctx := context.Background()
-
-	t.Run("UpdateInstanceSetting - AI setting requires admin", func(t *testing.T) {
-		ts := NewTestService(t)
-		defer ts.Cleanup()
-
-		regularUser, err := ts.CreateRegularUser(ctx, "user")
-		require.NoError(t, err)
-		userCtx := ts.CreateUserContext(ctx, regularUser.ID)
-
-		setting := &apipb.InstanceSetting{
-			Name: "instance/settings/AI",
-			Value: &apipb.InstanceSetting_AiSetting{
-				AiSetting: &apipb.InstanceSetting_AISetting{
-					Providers: []*apipb.InstanceSetting_AIProviderConfig{
-						{
-							Id:     "openai-main",
-							Title:  "OpenAI",
-							Type:   apipb.InstanceSetting_OPENAI,
-							ApiKey: "sk-test",
-						},
-					},
-				},
-			},
-		}
-
-		_, err = ts.Service.UpdateInstanceSetting(ctx, &apipb.UpdateInstanceSettingRequest{InstanceSetting: setting})
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "not authenticated")
-
-		_, err = ts.Service.UpdateInstanceSetting(userCtx, &apipb.UpdateInstanceSettingRequest{InstanceSetting: setting})
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "permission denied")
-	})
 
 	t.Run("UpdateInstanceSetting - tags setting", func(t *testing.T) {
 		ts := NewTestService(t)
@@ -532,216 +501,6 @@ func TestUpdateInstanceSetting(t *testing.T) {
 		require.Nil(t, setting.GetS3Config())
 		require.Len(t, setting.GetStorages(), 1)
 		require.Nil(t, setting.GetStorages()[0].GetS3Config())
-	})
-
-	t.Run("UpdateInstanceSetting - AI provider keys are write-only and preserved on empty", func(t *testing.T) {
-		ts := NewTestService(t)
-		defer ts.Cleanup()
-
-		hostUser, err := ts.CreateHostUser(ctx, "admin")
-		require.NoError(t, err)
-		adminCtx := ts.CreateUserContext(ctx, hostUser.ID)
-
-		_, err = ts.Service.UpdateInstanceSetting(adminCtx, &apipb.UpdateInstanceSettingRequest{
-			InstanceSetting: &apipb.InstanceSetting{
-				Name: "instance/settings/AI",
-				Value: &apipb.InstanceSetting_AiSetting{
-					AiSetting: &apipb.InstanceSetting_AISetting{
-						Providers: []*apipb.InstanceSetting_AIProviderConfig{
-							{
-								Id:     "openai-main",
-								Title:  "OpenAI",
-								Type:   apipb.InstanceSetting_OPENAI,
-								ApiKey: "sk-original",
-							},
-						},
-					},
-				},
-			},
-		})
-		require.NoError(t, err)
-
-		resp, err := ts.Service.GetInstanceSetting(adminCtx, &apipb.GetInstanceSettingRequest{
-			Name: "instance/settings/AI",
-		})
-		require.NoError(t, err)
-		require.Len(t, resp.GetAiSetting().GetProviders(), 1)
-		provider := resp.GetAiSetting().GetProviders()[0]
-		require.Empty(t, provider.GetApiKey(), "AI provider API key must never be returned in responses")
-		require.True(t, provider.GetApiKeySet())
-		require.Equal(t, "sk-o...inal", provider.GetApiKeyHint())
-		require.Equal(t, "https://api.openai.com/v1", provider.GetEndpoint())
-
-		_, err = ts.Service.UpdateInstanceSetting(adminCtx, &apipb.UpdateInstanceSettingRequest{
-			InstanceSetting: &apipb.InstanceSetting{
-				Name: "instance/settings/AI",
-				Value: &apipb.InstanceSetting_AiSetting{
-					AiSetting: &apipb.InstanceSetting_AISetting{
-						Providers: []*apipb.InstanceSetting_AIProviderConfig{
-							{
-								Id:     "openai-main",
-								Title:  "OpenAI primary",
-								Type:   apipb.InstanceSetting_OPENAI,
-								ApiKey: "",
-							},
-						},
-					},
-				},
-			},
-		})
-		require.NoError(t, err)
-
-		stored, err := ts.Store.GetInstanceAISetting(ctx)
-		require.NoError(t, err)
-		require.Len(t, stored.GetProviders(), 1)
-		require.Equal(t, "sk-original", stored.GetProviders()[0].GetApiKey(),
-			"existing AI provider API key must be preserved when an empty value is sent")
-		require.Equal(t, "OpenAI primary", stored.GetProviders()[0].GetTitle())
-	})
-
-	t.Run("UpdateInstanceSetting - transcription provider_id must reference an existing provider", func(t *testing.T) {
-		ts := NewTestService(t)
-		defer ts.Cleanup()
-
-		hostUser, err := ts.CreateHostUser(ctx, "admin")
-		require.NoError(t, err)
-		adminCtx := ts.CreateUserContext(ctx, hostUser.ID)
-
-		_, err = ts.Service.UpdateInstanceSetting(adminCtx, &apipb.UpdateInstanceSettingRequest{
-			InstanceSetting: &apipb.InstanceSetting{
-				Name: "instance/settings/AI",
-				Value: &apipb.InstanceSetting_AiSetting{
-					AiSetting: &apipb.InstanceSetting_AISetting{
-						Providers: []*apipb.InstanceSetting_AIProviderConfig{
-							{
-								Id:     "openai-main",
-								Title:  "OpenAI",
-								Type:   apipb.InstanceSetting_OPENAI,
-								ApiKey: "sk-test",
-							},
-						},
-						Transcription: &apipb.InstanceSetting_TranscriptionConfig{
-							ProviderId: "does-not-exist",
-						},
-					},
-				},
-			},
-		})
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "transcription provider_id")
-	})
-
-	t.Run("UpdateInstanceSetting - transcription strings are length-capped", func(t *testing.T) {
-		ts := NewTestService(t)
-		defer ts.Cleanup()
-
-		hostUser, err := ts.CreateHostUser(ctx, "admin")
-		require.NoError(t, err)
-		adminCtx := ts.CreateUserContext(ctx, hostUser.ID)
-
-		base := &apipb.InstanceSetting{
-			Name: "instance/settings/AI",
-			Value: &apipb.InstanceSetting_AiSetting{
-				AiSetting: &apipb.InstanceSetting_AISetting{
-					Providers: []*apipb.InstanceSetting_AIProviderConfig{
-						{
-							Id:     "openai-main",
-							Title:  "OpenAI",
-							Type:   apipb.InstanceSetting_OPENAI,
-							ApiKey: "sk-test",
-						},
-					},
-				},
-			},
-		}
-
-		oversizedModel := strings.Repeat("a", 257)
-		base.GetAiSetting().Transcription = &apipb.InstanceSetting_TranscriptionConfig{
-			ProviderId: "openai-main",
-			Model:      oversizedModel,
-		}
-		_, err = ts.Service.UpdateInstanceSetting(adminCtx, &apipb.UpdateInstanceSettingRequest{InstanceSetting: base})
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "transcription model")
-
-		oversizedLanguage := strings.Repeat("a", 33)
-		base.GetAiSetting().Transcription = &apipb.InstanceSetting_TranscriptionConfig{
-			ProviderId: "openai-main",
-			Language:   oversizedLanguage,
-		}
-		_, err = ts.Service.UpdateInstanceSetting(adminCtx, &apipb.UpdateInstanceSettingRequest{InstanceSetting: base})
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "transcription language")
-
-		oversizedPrompt := strings.Repeat("a", 4097)
-		base.GetAiSetting().Transcription = &apipb.InstanceSetting_TranscriptionConfig{
-			ProviderId: "openai-main",
-			Prompt:     oversizedPrompt,
-		}
-		_, err = ts.Service.UpdateInstanceSetting(adminCtx, &apipb.UpdateInstanceSettingRequest{InstanceSetting: base})
-		require.Error(t, err)
-		require.Contains(t, err.Error(), "transcription prompt")
-	})
-
-	t.Run("UpdateInstanceSetting - transcription is preserved when omitted on update", func(t *testing.T) {
-		ts := NewTestService(t)
-		defer ts.Cleanup()
-
-		hostUser, err := ts.CreateHostUser(ctx, "admin")
-		require.NoError(t, err)
-		adminCtx := ts.CreateUserContext(ctx, hostUser.ID)
-
-		_, err = ts.Service.UpdateInstanceSetting(adminCtx, &apipb.UpdateInstanceSettingRequest{
-			InstanceSetting: &apipb.InstanceSetting{
-				Name: "instance/settings/AI",
-				Value: &apipb.InstanceSetting_AiSetting{
-					AiSetting: &apipb.InstanceSetting_AISetting{
-						Providers: []*apipb.InstanceSetting_AIProviderConfig{
-							{
-								Id:     "openai-main",
-								Title:  "OpenAI",
-								Type:   apipb.InstanceSetting_OPENAI,
-								ApiKey: "sk-test",
-							},
-						},
-						Transcription: &apipb.InstanceSetting_TranscriptionConfig{
-							ProviderId: "openai-main",
-							Model:      "whisper-1",
-							Language:   "en",
-							Prompt:     "names: Alice",
-						},
-					},
-				},
-			},
-		})
-		require.NoError(t, err)
-
-		_, err = ts.Service.UpdateInstanceSetting(adminCtx, &apipb.UpdateInstanceSettingRequest{
-			InstanceSetting: &apipb.InstanceSetting{
-				Name: "instance/settings/AI",
-				Value: &apipb.InstanceSetting_AiSetting{
-					AiSetting: &apipb.InstanceSetting_AISetting{
-						Providers: []*apipb.InstanceSetting_AIProviderConfig{
-							{
-								Id:     "openai-main",
-								Title:  "OpenAI",
-								Type:   apipb.InstanceSetting_OPENAI,
-								ApiKey: "",
-							},
-						},
-					},
-				},
-			},
-		})
-		require.NoError(t, err)
-
-		stored, err := ts.Store.GetInstanceAISetting(ctx)
-		require.NoError(t, err)
-		require.NotNil(t, stored.GetTranscription())
-		require.Equal(t, "openai-main", stored.GetTranscription().GetProviderId())
-		require.Equal(t, "whisper-1", stored.GetTranscription().GetModel())
-		require.Equal(t, "en", stored.GetTranscription().GetLanguage())
-		require.Equal(t, "names: Alice", stored.GetTranscription().GetPrompt())
 	})
 }
 

@@ -41,14 +41,15 @@ const RelationListEditor: FC<RelationListEditorProps> = ({ relations, onRelation
   return (
     <>
       {referenceRelations.map((relation) => {
-        const relatedMemo = relation.relatedMemo!;
-        if (resolvedMemos[relatedMemo.name] === null) return null;
-        const memo = relatedMemo.snippet ? relatedMemo : resolvedMemos[relatedMemo.name] || relatedMemo;
+        const memo = relation.relatedMemo!;
+        const resolvedMemo = resolvedMemos[memo.name];
+        if (resolvedMemo === null) return null;
         // A split row: the link is the focusable body, and the remove control overlays the trailing end once the row is engaged.
         return (
           <div key={memo.name} className={METADATA_ROW_BOX_CLASSES}>
             <RelationRow
               memo={memo}
+              resolvedMemo={resolvedMemo}
               parentPage={parentPage}
               variant="label"
               icon={LinkIcon}
@@ -61,13 +62,14 @@ const RelationListEditor: FC<RelationListEditorProps> = ({ relations, onRelation
         );
       })}
       {backlinkRelations.map((relation) => {
-        const linkingMemo = relation.memo!;
-        if (resolvedMemos[linkingMemo.name] === null) return null;
-        const memo = resolvedMemos[linkingMemo.name] || linkingMemo;
+        const memo = relation.memo!;
+        const resolvedMemo = resolvedMemos[memo.name];
+        if (resolvedMemo === null) return null;
         return (
           <RelationRow
             key={memo.name}
             memo={memo}
+            resolvedMemo={resolvedMemo}
             parentPage={parentPage}
             icon={MilestoneIcon}
             title={t("common.referenced-by")}

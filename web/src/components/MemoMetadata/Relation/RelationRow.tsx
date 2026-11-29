@@ -2,12 +2,16 @@ import { LinkIcon, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { createMemoNavigationState } from "@/components/MemoView/navigation";
+import { useAuth } from "@/contexts/AuthContext";
 import type { MemoRelation_MemoRef } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { METADATA_ROW_CLASSES, METADATA_ROW_LABEL_CLASSES, METADATA_ROW_TEXT_CLASSES, MetadataRowIconSlot } from "../MetadataSection";
 
+import { referenceSnippet } from "./relationHelpers";
+
 interface RelationRowProps {
   memo: MemoRelation_MemoRef;
+  resolvedMemo?: MemoRelation_MemoRef;
   parentPage?: string;
   icon?: LucideIcon;
   /**
@@ -22,8 +26,9 @@ interface RelationRowProps {
 }
 
 /** One related memo as a metadata row: a glyph in the leading slot and the snippet. */
-const RelationRow = ({ memo, parentPage, icon = LinkIcon, variant = "row", trailing, title }: RelationRowProps) => {
+const RelationRow = ({ memo, resolvedMemo, parentPage, icon = LinkIcon, variant = "row", trailing, title }: RelationRowProps) => {
   const t = useTranslate();
+  const { userTagsSetting } = useAuth();
   return (
     <Link
       className={variant === "row" ? METADATA_ROW_CLASSES : METADATA_ROW_LABEL_CLASSES}
@@ -34,7 +39,9 @@ const RelationRow = ({ memo, parentPage, icon = LinkIcon, variant = "row", trail
     >
       <MetadataRowIconSlot icon={icon} />
       <span className={METADATA_ROW_TEXT_CLASSES}>
-        {memo.snippet || <span className="italic text-mu-text-secondary/60">{t("common.no-content")}</span>}
+        {referenceSnippet(memo, resolvedMemo, userTagsSetting) || (
+          <span className="italic text-mu-text-secondary/60">{t("common.no-content")}</span>
+        )}
       </span>
       {trailing}
     </Link>

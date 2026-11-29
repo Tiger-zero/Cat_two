@@ -29,7 +29,6 @@ const editorSetting = vi.hoisted(() => {
 const updateEditorSetting = vi.hoisted(() => vi.fn());
 vi.mock("@/hooks/useUserQueries", () => ({
   useTagCounts: () => ({ data: {} }),
-  useUsersByUsernames: () => ({ data: undefined }),
   useUpdateUserEditorSetting: () => ({ mutate: updateEditorSetting }),
 }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => ({ name: "users/1" }) }));

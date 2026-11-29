@@ -16,9 +16,11 @@ const (
 	// SQLiteApplicationID identifies databases initialized by Cat_two.
 	SQLiteApplicationID = 0x43543230
 	// SQLiteFileVersion matches the current schema's durable SQLite header.
-	SQLiteFileVersion = 261113
+	SQLiteFileVersion = 261114
 	// CurrentSchemaVersion identifies the supported fresh SQLite schema.
-	CurrentSchemaVersion = "26.11.13"
+	CurrentSchemaVersion    = "26.11.14"
+	preCleanupFileVersion   = 261113
+	preCleanupSchemaVersion = "26.11.13"
 	// The preceding single-account schema used a separate archive flag on memos.
 	archiveFileVersion   = 261112
 	archiveSchemaVersion = "26.11.12"
@@ -26,6 +28,9 @@ const (
 
 //go:embed migration/sqlite/LATEST.sql
 var sqliteSchema string
+
+//go:embed migration/sqlite/26.11.14.sql
+var cleanupMigration string
 
 // ErrUnsupportedSchema indicates that the database requires a different version.
 var ErrUnsupportedSchema = errors.New("unsupported Cat_two SQLite schema; use a separate empty data directory")
@@ -60,11 +65,16 @@ func (s *Store) prepareSQLiteSchema(ctx context.Context, db *sql.DB) error {
 		}
 		// Only the archive flag is removed. In particular, trashed notes retain
 		// their deleted_ts, and file-backed bodies keep their IDs and digests.
-		if _, err := tx.ExecContext(ctx, `DROP INDEX idx_memo_owner_pinned_created;
+		if fileVersion == archiveFileVersion {
+			if _, err := tx.ExecContext(ctx, `DROP INDEX idx_memo_owner_pinned_created;
 			ALTER TABLE memo DROP COLUMN row_status;
 			CREATE INDEX idx_memo_owner_pinned_created ON memo(creator_id, pinned DESC, created_ts DESC, id DESC)
 				WHERE deleted_ts IS NULL;`); err != nil {
-			return errors.Wrap(err, "remove memo archive state")
+				return errors.Wrap(err, "remove memo archive state")
+			}
+		}
+		if _, err := tx.ExecContext(ctx, cleanupMigration); err != nil {
+			return errors.Wrap(err, "install storage cleanup and Telegram retry queues")
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE system_setting
 			SET value = json_set(json_remove(value, '$.schema_version'), '$.schemaVersion', ?) WHERE name = 'BASIC'`, CurrentSchemaVersion); err != nil {
@@ -73,7 +83,7 @@ func (s *Store) prepareSQLiteSchema(ctx context.Context, db *sql.DB) error {
 		if _, err := tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", SQLiteFileVersion)); err != nil {
 			return errors.Wrap(err, "update SQLite header")
 		}
-		return errors.Wrap(tx.Commit(), "commit memo archive removal")
+		return errors.Wrap(tx.Commit(), "commit SQLite schema upgrade")
 	}
 
 	if _, err := tx.ExecContext(ctx, sqliteSchema); err != nil {
@@ -132,7 +142,7 @@ func (s *Store) CheckSchemaCurrent(ctx context.Context) error {
 
 // SupportsSQLiteFileVersion is shared with the pre-open SQLite header guard.
 func SupportsSQLiteFileVersion(version uint32) bool {
-	return version == SQLiteFileVersion || version == archiveFileVersion
+	return version == SQLiteFileVersion || version == preCleanupFileVersion || version == archiveFileVersion
 }
 
 func readSQLiteSchemaVersion(ctx context.Context, db schemaQueryer) (int, error) {
@@ -151,6 +161,9 @@ func readSQLiteSchemaVersion(ctx context.Context, db schemaQueryer) (int, error)
 	}
 	setting := &storepb.InstanceBasicSetting{}
 	expected := CurrentSchemaVersion
+	if fileVersion == preCleanupFileVersion {
+		expected = preCleanupSchemaVersion
+	}
 	if fileVersion == archiveFileVersion {
 		expected = archiveSchemaVersion
 	}

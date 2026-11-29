@@ -2,6 +2,7 @@ package memoexport
 
 import (
 	"archive/zip"
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -17,6 +18,7 @@ import (
 // in a memo record writes the attachment bytes before the record.
 type Writer struct {
 	zip           *zip.Writer
+	deflateRoom   int64
 	modified      time.Time
 	wroteManifest bool
 	seen          map[string]struct{}
@@ -30,7 +32,7 @@ func NewWriter(w io.Writer, modified time.Time) *Writer {
 	if modified.IsZero() {
 		modified = time.Now()
 	}
-	return &Writer{zip: zip.NewWriter(w), modified: modified.UTC(), seen: map[string]struct{}{}}
+	return &Writer{zip: zip.NewWriter(w), deflateRoom: maxExpansionSlack, modified: modified.UTC(), seen: map[string]struct{}{}}
 }
 
 // WriteManifest writes manifest.json. It fills in the format name and
@@ -78,14 +80,7 @@ func (w *Writer) WriteMemo(memo *Memo, content []byte) error {
 	if err := w.writeJSON(RecordPath(record.UID), &record); err != nil {
 		return err
 	}
-	entry, err := w.create(record.ContentPath, zip.Deflate)
-	if err != nil {
-		return err
-	}
-	if _, err := entry.Write(content); err != nil {
-		return errors.Wrapf(err, "failed to write content of memo %s", record.UID)
-	}
-	return nil
+	return w.writeText(record.ContentPath, content)
 }
 
 // WriteAttachment copies attachment bytes into the entry at path and returns
@@ -107,6 +102,7 @@ func (w *Writer) WriteAttachment(path string, content io.Reader) (string, int64,
 	if err != nil {
 		return "", 0, errors.Wrapf(err, "failed to write attachment entry %q", path)
 	}
+	w.deflateRoom += (maxExpansionRatio - 1) * size
 	return hex.EncodeToString(digest.Sum(nil)), size, nil
 }
 
@@ -120,16 +116,32 @@ func (w *Writer) Close() error {
 }
 
 func (w *Writer) writeJSON(name string, value any) error {
-	entry, err := w.create(name, zip.Deflate)
-	if err != nil {
-		return err
-	}
-	encoder := json.NewEncoder(entry)
+	var buf bytes.Buffer
+	encoder := json.NewEncoder(&buf)
 	encoder.SetEscapeHTML(false)
 	if err := encoder.Encode(value); err != nil {
 		return errors.Wrapf(err, "failed to encode %s", name)
 	}
-	return nil
+	return w.writeText(name, buf.Bytes())
+}
+
+// A large collection of repetitive Markdown must still pass the importer's
+// cumulative expansion limit. Each stored entry adds guaranteed headroom.
+func (w *Writer) writeText(name string, data []byte) error {
+	method := zip.Deflate
+	size := int64(len(data))
+	if size > w.deflateRoom {
+		method = zip.Store
+		w.deflateRoom += (maxExpansionRatio - 1) * size
+	} else {
+		w.deflateRoom -= size
+	}
+	entry, err := w.create(name, method)
+	if err != nil {
+		return err
+	}
+	_, err = entry.Write(data)
+	return errors.Wrapf(err, "failed to write %s", name)
 }
 
 func (w *Writer) create(name string, method uint16) (io.Writer, error) {

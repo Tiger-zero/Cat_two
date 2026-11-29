@@ -1,13 +1,11 @@
 import { create } from "@bufbuild/protobuf";
 import { FieldMaskSchema } from "@bufbuild/protobuf/wkt";
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { userServiceClient } from "@/connect";
 import useCurrentUser from "@/hooks/useCurrentUser";
-import { buildUserSettingName, userNamePrefix } from "@/lib/resource-names";
+import { buildUserSettingName } from "@/lib/resource-names";
 import { mergeTagCounts } from "@/lib/tag";
 import {
-  type ListUserStatsRequest,
-  ListUserStatsRequestSchema,
   User,
   UserSetting,
   UserSetting_EditorSetting,
@@ -17,12 +15,7 @@ import {
   UserStats,
 } from "@/types/proto/api/user_service_pb";
 
-const BATCH_GET_USERS_LIMIT = 100;
-const USER_PROFILE_STALE_TIME = 1000 * 60 * 5;
 const OWNER_STATS_STALE_TIME = 1000 * 60 * 2;
-type ListUserStatsQuery = Pick<ListUserStatsRequest, "filter">;
-// ListUserStats aggregates across every user through the "users/-" wildcard parent.
-const ALL_USERS_PARENT = `${userNamePrefix}-`;
 
 // Query keys factory
 export const userKeys = {
@@ -32,25 +25,8 @@ export const userKeys = {
   stats: () => [...userKeys.all, "stats"] as const,
   userStats: (name: string, filter?: string) =>
     filter ? ([...userKeys.stats(), name, filter] as const) : ([...userKeys.stats(), name] as const),
-  allUserStats: (request: Partial<ListUserStatsQuery>) => [...userKeys.stats(), "all", request] as const,
   currentUser: () => [...userKeys.all, "current"] as const,
-  byNames: (names: string[]) => [...userKeys.all, "byNames", ...[...names].sort()] as const,
-  byUsernames: (usernames: string[]) => [...userKeys.all, "byUsernames", ...[...usernames].sort()] as const,
 };
-
-export const userDetailQueryOptions = (name: string) =>
-  queryOptions({
-    queryKey: userKeys.detail(name),
-    queryFn: () => userServiceClient.getUser({ name }),
-    staleTime: USER_PROFILE_STALE_TIME,
-  });
-
-export function useUser(name: string, options?: { enabled?: boolean }) {
-  return useQuery({
-    ...userDetailQueryOptions(name),
-    enabled: options?.enabled ?? true,
-  });
-}
 
 const userStatsQueryOptions = (name?: string, filter?: string) => ({
   queryKey: name ? userKeys.userStats(name, filter) : userKeys.stats(),
@@ -72,34 +48,14 @@ export function useUserStats(name?: string, options?: { enabled?: boolean; filte
   });
 }
 
-const allUserStatsQueryOptions = (request: Partial<ListUserStatsQuery>) => ({
-  queryKey: userKeys.allUserStats(request),
-  queryFn: async () => {
-    const { userStats } = await userServiceClient.listUserStats(
-      create(ListUserStatsRequestSchema, { ...request, parent: ALL_USERS_PARENT }),
-    );
-    return userStats;
-  },
-});
+const selectTagCounts = (data: UserStats) => mergeTagCounts(data.tagCounts);
 
-export function useAllUserStats(request: Partial<ListUserStatsQuery> = {}, options?: { enabled?: boolean }) {
-  return useQuery({
-    ...allUserStatsQueryOptions(request),
-    enabled: options?.enabled ?? true,
-  });
-}
-
-const selectTagCounts = (data: UserStats | UserStats[]) =>
-  Array.isArray(data) ? mergeTagCounts(...data.map((stats) => stats.tagCounts)) : mergeTagCounts(data.tagCounts);
-
-export function useTagCounts(forCurrentUser = false) {
+export function useTagCounts() {
   const currentUser = useCurrentUser();
-  const options = forCurrentUser ? userStatsQueryOptions(currentUser?.name) : allUserStatsQueryOptions({});
-
-  return useQuery<UserStats | UserStats[], Error, Record<string, number>>({
-    ...options,
+  return useQuery({
+    ...userStatsQueryOptions(currentUser?.name),
     select: selectTagCounts,
-    enabled: !forCurrentUser || !!currentUser?.name,
+    enabled: Boolean(currentUser?.name),
   });
 }
 
@@ -107,9 +63,22 @@ export function useUpdateUser() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ user, updateMask }: { user: Partial<User>; updateMask: string[] }) => {
+    gcTime: 0,
+    mutationFn: async ({
+      user,
+      updateMask,
+      currentPassword,
+      otpCode,
+    }: {
+      user: Partial<User>;
+      updateMask: string[];
+      currentPassword?: string;
+      otpCode?: string;
+    }) => {
       const updatedUser = await userServiceClient.updateUser({
         user: user as User,
+        currentPassword,
+        otpCode,
         updateMask: create(FieldMaskSchema, { paths: updateMask }),
       });
       return updatedUser;
@@ -205,84 +174,5 @@ export function useUpdateUserEditorSetting(currentUserName?: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [...userKeys.all, "settings"] });
     },
-  });
-}
-
-// Hook to fetch multiple users by names (returns Map<name, User>)
-export function useUsersByNames(names: string[], options?: { enabled?: boolean }) {
-  const queryClient = useQueryClient();
-  const enabled = (options?.enabled ?? true) && names.length > 0;
-  const uniqueNames = Array.from(new Set(names));
-
-  return useQuery({
-    queryKey: userKeys.byNames(uniqueNames),
-    queryFn: async () => {
-      const users = await Promise.all(
-        uniqueNames.map(async (name) => {
-          try {
-            const user = await queryClient.fetchQuery(userDetailQueryOptions(name));
-            return { name, user };
-          } catch {
-            return { name, user: undefined };
-          }
-        }),
-      );
-
-      const userMap = new Map<string, User | undefined>();
-      for (const { name, user } of users) {
-        userMap.set(name, user);
-      }
-      return userMap;
-    },
-    enabled,
-    staleTime: USER_PROFILE_STALE_TIME,
-  });
-}
-
-// Hook to fetch multiple users by usernames (returns Map<username, User>)
-export function useUsersByUsernames(usernames: string[], options?: { enabled?: boolean }) {
-  const queryClient = useQueryClient();
-  const enabled = (options?.enabled ?? true) && usernames.length > 0;
-  const uniqueUsernames = Array.from(new Set(usernames));
-
-  return useQuery({
-    queryKey: userKeys.byUsernames(uniqueUsernames),
-    queryFn: async () => {
-      const usersByUsername = new Map<string, User>();
-      const missingUsernames: string[] = [];
-      for (const username of uniqueUsernames) {
-        const detailKey = userKeys.detail(`${userNamePrefix}${username}`);
-        const cachedUser = queryClient.getQueryData<User>(detailKey);
-        const cachedState = queryClient.getQueryState(detailKey);
-        const cacheIsFresh = cachedState ? Date.now() - cachedState.dataUpdatedAt < USER_PROFILE_STALE_TIME : false;
-        if (cachedUser && cacheIsFresh) {
-          usersByUsername.set(username, cachedUser);
-        } else {
-          missingUsernames.push(username);
-        }
-      }
-
-      const batches = [];
-      for (let i = 0; i < missingUsernames.length; i += BATCH_GET_USERS_LIMIT) {
-        batches.push(missingUsernames.slice(i, i + BATCH_GET_USERS_LIMIT));
-      }
-
-      const responses = await Promise.all(
-        batches.map((batch) => userServiceClient.batchGetUsers({ names: batch.map((username) => `${userNamePrefix}${username}`) })),
-      );
-      const users = responses.flatMap((response) => response.users);
-      for (const user of users) {
-        usersByUsername.set(user.username, user);
-        queryClient.setQueryData(userKeys.detail(user.name), user);
-      }
-
-      const userMap = new Map<string, User | undefined>();
-      for (const username of uniqueUsernames) {
-        userMap.set(username, usersByUsername.get(username));
-      }
-      return userMap;
-    },
-    enabled,
-    staleTime: USER_PROFILE_STALE_TIME,
   });
 }

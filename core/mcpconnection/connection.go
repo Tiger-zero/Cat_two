@@ -34,7 +34,7 @@ var (
 
 // Issue creates an active MCP-only connection token and returns its plaintext once.
 // The token's expiration governs every connection made with it.
-func Issue(ctx context.Context, db *store.Store, userID int32, label, duration string, permission store.MCPConnectionPermission, now time.Time) (*store.MCPConnection, string, error) {
+func Issue(ctx context.Context, db *store.Store, userID int32, label, duration string, permission store.MCPConnectionPermission, now time.Time, proof *store.UserSecurityProof) (*store.MCPConnection, string, error) {
 	label = strings.TrimSpace(label)
 	if label == "" || utf8.RuneCountInString(label) > 80 {
 		return nil, "", ErrInvalidLabel
@@ -70,7 +70,7 @@ func Issue(ctx context.Context, db *store.Store, userID int32, label, duration s
 		ExpiresAt:  expiresAt,
 		Permission: permission,
 	}
-	if err := db.CreateMCPConnection(ctx, connection); err != nil {
+	if err := db.CreateMCPConnection(ctx, connection, proof); err != nil {
 		return nil, "", err
 	}
 	return connection, token, nil

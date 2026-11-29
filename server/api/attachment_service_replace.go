@@ -121,12 +121,7 @@ func (s *APIService) finishAttachmentReplace(ctx context.Context, upload *attach
 	release := s.attachmentReplaces.lock(upload.state.uid)
 	defer release()
 	if upload.state.replaceCommitted {
-		// An earlier finish committed but failed afterwards: report the attachment as
-		// it is now, instead of applying this upload again. The previous file's
-		// cleanup does not decide the result; when it fails, the next retry tries again.
-		if leftover := upload.state.replacedLeftover; leftover != nil && s.deleteReplacedContent(ctx, leftover) {
-			upload.state.replacedLeftover = nil
-		}
+		// The storage cleanup job survived the original commit.
 		return s.GetAttachment(ctx, &apipb.GetAttachmentRequest{Name: "attachments/" + upload.state.uid})
 	}
 	// Check again at finish: the attachment may have been deleted or linked to a
@@ -194,14 +189,10 @@ func (s *APIService) finishAttachmentReplace(ctx context.Context, upload *attach
 	}
 	upload.state.replaceCommitted = true
 
+	s.Store.DeleteAttachmentDerivedCaches(replaced)
+	s.attemptCommittedAttachmentCleanup(ctx, []*store.Attachment{replaced})
 	updated, err := s.Store.GetAttachment(ctx, &store.FindAttachment{UID: &replaced.UID})
 	if err != nil {
-		// The replacement committed; the previous object is left in place
-		// rather than risk deleting the one the row now points at, and a retry
-		// deletes it once the row can be read. Its thumbnail is keyed by the
-		// UID, so it goes now.
-		upload.state.replacedLeftover = replaced
-		s.Store.DeleteAttachmentDerivedCaches(replaced)
 		s.SSEHub.publishMemoChanged()
 		return nil, status.Errorf(codes.Internal, "attachment content was replaced but failed to reload: %v", err)
 	}
@@ -211,46 +202,8 @@ func (s *APIService) finishAttachmentReplace(ctx context.Context, upload *attach
 		discardContent("of a deleted attachment")
 		return nil, status.Errorf(codes.NotFound, "attachment not found")
 	}
-	if hasSameManagedStorageObject(s.Store.GetDataDir(), replaced, updated) {
-		s.Store.DeleteAttachmentDerivedCaches(replaced)
-	} else if err := s.Store.DeleteAttachmentStorage(ctx, replaced); err != nil {
-		// The attachment is consistent; the previous file is only orphaned.
-		slog.Warn("failed to delete replaced attachment content",
-			slog.String("attachment_uid", replaced.UID),
-			slog.String("storage_type", replaced.StorageType.String()),
-			slog.Any("error", err),
-		)
-		s.Store.DeleteAttachmentDerivedCaches(replaced)
-	}
 	if updated.MemoID != nil {
 		s.SSEHub.publishMemoChanged()
 	}
 	return convertAttachmentFromStore(updated), nil
-}
-
-// deleteReplacedContent deletes the file a committed replacement left behind,
-// unless the attachment's row still points at it (the replacement did not
-// commit after all). A row that is gone means the attachment was deleted, and
-// its file went with it. It reports whether the leftover needs no further
-// cleanup; a failure is logged and leaves the leftover for the next retry.
-func (s *APIService) deleteReplacedContent(ctx context.Context, leftover *store.Attachment) bool {
-	logFailure := func(msg string, err error) bool {
-		slog.Warn(msg,
-			slog.String("attachment_uid", leftover.UID),
-			slog.String("storage_type", leftover.StorageType.String()),
-			slog.Any("error", err),
-		)
-		return false
-	}
-	current, err := s.Store.GetAttachment(ctx, &store.FindAttachment{UID: &leftover.UID})
-	if err != nil {
-		return logFailure("failed to get attachment before deleting replaced content", err)
-	}
-	if current == nil || hasSameManagedStorageObject(s.Store.GetDataDir(), current, leftover) {
-		return true
-	}
-	if err := s.Store.DeleteAttachmentStorage(ctx, leftover); err != nil {
-		return logFailure("failed to delete replaced attachment content", err)
-	}
-	return true
 }

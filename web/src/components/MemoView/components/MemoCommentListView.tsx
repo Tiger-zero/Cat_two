@@ -5,9 +5,9 @@ import {
   METADATA_ROW_SLOT_CLASSES,
 } from "@/components/MemoMetadata/MetadataSection";
 import { MemoPreview } from "@/components/MemoPreview";
+import useCurrentUser from "@/hooks/useCurrentUser";
 import { useMemoComments } from "@/hooks/useMemoQueries";
 import { useNearViewport } from "@/hooks/useNearViewport";
-import { useUsersByNames } from "@/hooks/useUserQueries";
 import { MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
 import { extractMemoIdFromName } from "@/lib/resource-names";
 import { cn } from "@/lib/utils";
@@ -37,14 +37,14 @@ const MemoCommentListView = ({ commentAmount }: { commentAmount: number }) => {
   });
   const comments = data?.comments ?? [];
   const displayedComments = comments.slice(0, COMMENT_PREVIEW_LIMIT);
-  const { data: commentCreators } = useUsersByNames(displayedComments.map((comment) => comment.creator));
+  const currentUser = useCurrentUser();
 
   return (
     <section ref={viewportRef} aria-label={t("memo.comment.self")} className="w-full border-t border-mu-line/75 pt-1.5">
       <div className={cn(METADATA_ROW_LIST_CLASSES, "gap-0", PREVIEW_MIN_HEIGHT_CLASSES[Math.min(commentAmount, COMMENT_PREVIEW_LIMIT)])}>
         {displayedComments.map((comment) => {
           const uid = extractMemoIdFromName(comment.name);
-          const creator = commentCreators?.get(comment.creator);
+          const creator = comment.creator === currentUser?.name ? currentUser : undefined;
           return (
             <Link
               key={comment.name}
@@ -56,14 +56,7 @@ const MemoCommentListView = ({ commentAmount }: { commentAmount: number }) => {
               <span className={METADATA_ROW_SLOT_CLASSES} aria-hidden="true">
                 <UserAvatar className="size-4" avatarUrl={creator?.avatarUrl} name={creator?.displayName || creator?.username} />
               </span>
-              <MemoPreview
-                className="min-w-0 flex-1"
-                content={comment.snippet || comment.content}
-                attachments={comment.attachments}
-                creator={creator}
-                showCreator
-                truncate
-              />
+              <MemoPreview className="min-w-0 flex-1" memo={comment} creator={creator} showCreator truncate />
             </Link>
           );
         })}

@@ -3,7 +3,10 @@
 package user
 
 import (
+	"unicode/utf8"
+
 	"github.com/pkg/errors"
+	"golang.org/x/crypto/bcrypt"
 
 	"github.com/usememos/memos/internal/identifier"
 	apipb "github.com/usememos/memos/proto/gen/api"
@@ -24,10 +27,16 @@ func ValidateUsername(username string) error {
 
 // ValidatePassword reports whether password may be set as a user's password.
 func ValidatePassword(password string) error {
-	if password == "" {
-		return errors.New("password must not be empty")
+	if utf8.RuneCountInString(password) < 12 || len(password) > 72 {
+		return errors.New("password must contain at least 12 characters and be at most 72 UTF-8 bytes")
 	}
 	return nil
+}
+
+// PasswordMatches checks the existing credential; the minimum length applies
+// only when setting a password. bcrypt only distinguishes the first 72 bytes.
+func PasswordMatches(hash, password string) bool {
+	return len(password) <= 72 && bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) == nil
 }
 
 // RoleToStore converts an API role for the store; anything but ADMIN is a

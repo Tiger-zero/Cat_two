@@ -28,6 +28,9 @@ The public GENERAL instance setting now exposes `generalSetting.disableLoginWall
 
 ### Breaking
 
+- The browser uses `GetUser` and `GetUserStats` for the local account. The obsolete multi-account `BatchGetUsers` and `ListUserStats` RPCs have been removed.
+- The first administrator's `CreateUser` request requires the `X-Cat-Two-Setup-Token` header. An `UpdateUser` request that changes `password` requires `current_password` and, when two-step verification is enabled, `otp_code`.
+- Instance settings expose only GENERAL and ACCESS to anonymous browsers. Retired AI provider settings, the user default memo visibility preference and the share creation and resolution RPCs have been removed. Owners may still list and remove legacy share records.
 - Cat_two removes the generic REST API, including `/api`, `/api/*` and the old `/memos.api.v1.*` paths. Removed paths return `404`. Personal access tokens can no longer be created or used. The web app uses `/memos.api.*` Connect and `/internal/` session routes. Attachments and ZIP downloads remain on `/file/` with browser session authentication. External note integrations use dedicated MCP connection tokens on `/mcp`. Telegram polls its Bot API, and enterprise WeChat uses the signed `/integrations/wecom` callback.
 - Cat_two requires the current single-account SQLite schema. Startup rejects incompatible databases. Keep prior databases and volumes with the original image and use an independent volume for a new installation. [Deployment and backup](../../.agents/skills/cat-two-product-development/references/deployment.md#备份和升级)
 - Declarative configuration accepts GENERAL settings and one administrator. Cat_two determines the local storage paths. Older declarations for identity providers, linked identities, access policy, executable scripts, regular users and storage must be removed before applying.

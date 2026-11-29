@@ -35,6 +35,22 @@ function browserToken(sessionID: string, revision = 1) {
   return `test.${btoa(JSON.stringify({ sid: sessionID, revision })).replace(/=+$/u, "")}.token`;
 }
 
+function enableBroadcast() {
+  const peers = new Set<Peer>();
+  class Peer {
+    onmessage?: (event: { data: unknown }) => void;
+    constructor() {
+      peers.add(this);
+    }
+    postMessage(data: unknown) {
+      for (const peer of peers) {
+        if (peer !== this) peer.onmessage?.({ data });
+      }
+    }
+  }
+  vi.stubGlobal("BroadcastChannel", Peer);
+}
+
 describe("rotation of the refresh cookie shared by tabs", () => {
   beforeEach(() => {
     localStorage.clear();
@@ -47,7 +63,7 @@ describe("rotation of the refresh cookie shared by tabs", () => {
     localStorage.clear();
   });
 
-  it("serializes refresh in two tabs and reuses the first tab's new token without a broadcast", async () => {
+  it("serializes cookie rotation even when tabs cannot broadcast tokens", async () => {
     let pending = Promise.resolve();
     const request = vi.fn((_name: string, task: () => Promise<void>) => {
       const next = pending.then(task);
@@ -60,28 +76,34 @@ describe("rotation of the refresh cookie shared by tabs", () => {
     const first = await openTab();
     first.setAccessToken("old-access-token", testTokenExpiry());
     const second = await openTab();
-    expect(second.getAccessToken()).toBe("old-access-token");
+    expect(second.getAccessToken()).toBeNull();
 
     await Promise.all([first.refreshAccessToken(), second.refreshAccessToken()]);
 
     expect(request).toHaveBeenCalledTimes(2);
-    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
     expect(first.getAccessToken()).toBe("new-access-token");
     expect(second.getAccessToken()).toBe("new-access-token");
   });
 
   it("retries an authenticated fetch with the shared token when it was published before the response arrived", async () => {
+    enableBroadcast();
     const first = await openTab();
-    first.setAccessToken("old-access-token", testTokenExpiry());
     const second = await openTab();
+    const oldToken = browserToken("shared");
+    const newToken = browserToken("shared", 2);
+    first.setAccessToken(oldToken, testTokenExpiry());
+    // The new tab must establish its own session before it can receive refreshes.
+    expect(second.getAccessToken()).toBeNull();
+    second.setAccessToken(oldToken, testTokenExpiry());
     const fetch = vi.fn(async (input: URL, init: RequestInit) => {
       expect(input.pathname).toBe("/internal/trash");
       const authorization = new Headers(init.headers).get("Authorization");
-      if (authorization === "Bearer old-access-token") {
-        first.setAccessToken("new-access-token", testTokenExpiry());
+      if (authorization === `Bearer ${oldToken}`) {
+        first.setAccessToken(newToken, testTokenExpiry());
         return new Response(null, { status: 401 });
       }
-      expect(authorization).toBe("Bearer new-access-token");
+      expect(authorization).toBe(`Bearer ${newToken}`);
       return Response.json({ memos: [] });
     });
     vi.stubGlobal("fetch", fetch);
@@ -91,13 +113,19 @@ describe("rotation of the refresh cookie shared by tabs", () => {
     expect(redirectOnAuthFailure).not.toHaveBeenCalled();
   });
 
-  it("recovers the winning token from shared storage after a conflicting refresh on LAN HTTP", async () => {
+  it("recovers the winning token from a peer broadcast after a conflicting refresh on LAN HTTP", async () => {
+    enableBroadcast();
     const first = await openTab();
-    first.setAccessToken("old-access-token", testTokenExpiry());
     const second = await openTab();
+    const oldToken = browserToken("shared");
+    const newToken = browserToken("shared", 2);
+    first.setAccessToken(oldToken, testTokenExpiry());
+    // The new tab must establish its own session before it can receive refreshes.
+    expect(second.getAccessToken()).toBeNull();
+    second.setAccessToken(oldToken, testTokenExpiry());
     const fetch = vi.fn(async (input: string) => {
       expect(new URL(input).pathname).toBe(refreshPath);
-      first.setAccessToken("new-access-token", testTokenExpiry());
+      first.setAccessToken(newToken, testTokenExpiry());
       return unauthorizedRefresh();
     });
     vi.stubGlobal("fetch", fetch);
@@ -105,7 +133,42 @@ describe("rotation of the refresh cookie shared by tabs", () => {
     await second.refreshAccessToken();
 
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(second.getAccessToken()).toBe("new-access-token");
+    expect(second.getAccessToken()).toBe(newToken);
+  });
+
+  it("discards previously persisted access tokens and resumes through the HttpOnly cookie after reload", async () => {
+    localStorage.setItem("memos_access_token", browserToken("legacy"));
+    localStorage.setItem("memos_token_expires_at", testTokenExpiry().toISOString());
+    const tab = await openTab();
+    expect(tab.getAccessToken()).toBeNull();
+    const token = browserToken("current");
+    const fetch = vi.fn(async (input: string, init: RequestInit) => {
+      expect(new URL(input).pathname).toBe(refreshPath);
+      expect(init.credentials).toBe("include");
+      expect(new Headers(init.headers).get("Authorization")).toBeNull();
+      return refreshResponse(token);
+    });
+    vi.stubGlobal("fetch", fetch);
+    await tab.refreshAccessToken();
+    expect(tab.getAccessToken()).toBe(token);
+    expect(localStorage.getItem("memos_access_token")).toBeNull();
+    expect(localStorage.getItem("memos_token_expires_at")).toBeNull();
+    expect(sessionStorage.getItem("memos_access_token")).toBeNull();
+  });
+
+  it("recovers a rotated cookie without Web Locks or BroadcastChannel", async () => {
+    const tab = await openTab();
+    const oldToken = browserToken("lan");
+    const newToken = browserToken("lan", 2);
+    tab.setAccessToken(oldToken, testTokenExpiry());
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ code: "unauthenticated", message: "refresh token revoked" }, { status: 401 }))
+      .mockResolvedValueOnce(refreshResponse(newToken));
+    vi.stubGlobal("fetch", fetch);
+    await tab.refreshAccessToken();
+    expect(tab.getAccessToken()).toBe(newToken);
+    expect(fetch).toHaveBeenCalledTimes(2);
   });
 
   it("propagates a rejected refresh when the session cannot be recovered", async () => {
@@ -146,7 +209,7 @@ describe("rotation of the refresh cookie shared by tabs", () => {
     const otherToken = browserToken("other-session");
     first.setAccessToken(originalToken, testTokenExpiry());
     const peer = await openTab();
-    expect(peer.getAccessToken()).toBe(originalToken);
+    peer.setAccessToken(originalToken, testTokenExpiry());
     const peerEnded = vi.fn();
     const unsubscribePeer = peer.onAccessSessionEnd(peerEnded);
     const other = await openTab();
@@ -161,7 +224,7 @@ describe("rotation of the refresh cookie shared by tabs", () => {
     expect(peer.getAccessToken()).toBeNull();
     expect(otherEnded).not.toHaveBeenCalled();
     expect(other.getAccessToken()).toBe(otherToken);
-    expect(localStorage.getItem("memos_access_token")).toBe(otherToken);
+    expect(localStorage.getItem("memos_access_token")).toBeNull();
     unsubscribePeer();
     unsubscribeOther();
   });

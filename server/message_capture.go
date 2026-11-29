@@ -32,8 +32,10 @@ type messageCapture struct {
 
 func (s *Server) configureMessageCapture(ctx context.Context, mux *http.ServeMux) error {
 	capture := &messageCapture{
-		saveMemo:    s.apiService.CaptureMemo,
-		runTelegram: inbox.RunTelegram,
+		saveMemo: s.apiService.CaptureMemo,
+		runTelegram: func(ctx context.Context, token string, senderID int64, proxy string, save func(context.Context, string, string) error) {
+			inbox.RunTelegram(ctx, token, senderID, proxy, s.Store.GetDriver(), save)
+		},
 	}
 	if s.Profile.Personal && !s.Profile.Demo {
 		capture.repository = messagecapture.NewRepository(s.Store, s.Secret)
@@ -48,6 +50,11 @@ func (s *Server) configureMessageCapture(ctx context.Context, mux *http.ServeMux
 		}
 		capture.configuration = configuration
 		capture.network = network
+		for name, source := range map[string]messagecapture.Source{"telegram": configuration.TelegramSource, "wecom": configuration.WeComSource, "network": network.Source} {
+			if source == messagecapture.SourceUnreadable {
+				slog.Warn("Saved inbox configuration needs repair in Settings", "setting", name)
+			}
+		}
 		capture.setWeCom(configuration.WeCom)
 		if configuration.TelegramSource == messagecapture.SourceEnvironment && !configuration.Telegram.Enabled {
 			slog.Warn("Telegram capture disabled: configure a BotFather token and a positive Telegram user ID")
@@ -68,7 +75,14 @@ func (s *Server) configureMessageCapture(ctx context.Context, mux *http.ServeMux
 func (c *messageCapture) GetConfiguration(_ context.Context) (messagecapture.Configuration, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return c.configuration, nil
+	return c.status(), nil
+}
+
+// The caller holds mu while reading both settings.
+func (c *messageCapture) status() messagecapture.Configuration {
+	config := c.configuration
+	config.TelegramPausedByNetwork = config.Telegram.Enabled && c.network.Source == messagecapture.SourceUnreadable
+	return config
 }
 
 func (c *messageCapture) UpdateConfiguration(ctx context.Context, update messagecapture.Update) (messagecapture.Configuration, error) {
@@ -83,10 +97,10 @@ func (c *messageCapture) UpdateConfiguration(ctx context.Context, update message
 		c.setWeCom(next.WeCom)
 	}
 	if next.Telegram != c.configuration.Telegram {
-		c.restartTelegram(next.Telegram, telegramProxy(c.network))
+		c.restartTelegram(next.Telegram, c.network)
 	}
 	c.configuration = next
-	return next, nil
+	return c.status(), nil
 }
 
 func (c *messageCapture) GetNetworkConfiguration(_ context.Context) (messagecapture.NetworkConfiguration, error) {
@@ -103,8 +117,8 @@ func (c *messageCapture) UpdateNetworkConfiguration(ctx context.Context, update 
 	if err != nil {
 		return messagecapture.NetworkConfiguration{}, err
 	}
-	if proxy := telegramProxy(next); proxy != telegramProxy(c.network) {
-		c.restartTelegram(c.configuration.Telegram, proxy)
+	if telegramProxy(next) != telegramProxy(c.network) || next.Source != c.network.Source {
+		c.restartTelegram(c.configuration.Telegram, next)
 	}
 	c.network = next
 	return next, nil
@@ -114,7 +128,7 @@ func (c *messageCapture) start(ctx context.Context) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.lifecycle = ctx
-	c.restartTelegram(c.configuration.Telegram, telegramProxy(c.network))
+	c.restartTelegram(c.configuration.Telegram, c.network)
 }
 
 func (c *messageCapture) stop() {
@@ -126,9 +140,9 @@ func (c *messageCapture) stop() {
 
 // The caller holds mu. Waiting for the old poller prevents competing
 // getUpdates requests, including when only its proxy or sender changes.
-func (c *messageCapture) restartTelegram(setting messagecapture.Telegram, proxy string) {
+func (c *messageCapture) restartTelegram(setting messagecapture.Telegram, network messagecapture.NetworkConfiguration) {
 	c.stopTelegram()
-	if !setting.Enabled || c.lifecycle == nil || c.lifecycle.Err() != nil {
+	if !setting.Enabled || network.Source == messagecapture.SourceUnreadable || c.lifecycle == nil || c.lifecycle.Err() != nil {
 		return
 	}
 	senderID, _ := strconv.ParseInt(setting.UserID, 10, 64)
@@ -139,7 +153,7 @@ func (c *messageCapture) restartTelegram(setting messagecapture.Telegram, proxy 
 	c.telegramDone = done
 	go func() {
 		defer close(done)
-		c.runTelegram(ctx, setting.BotToken, senderID, proxy, func(ctx context.Context, messageID, text string) error {
+		c.runTelegram(ctx, setting.BotToken, senderID, telegramProxy(network), func(ctx context.Context, messageID, text string) error {
 			return c.saveMemo(ctx, "telegram", botID+"/"+messageID, text)
 		})
 	}()

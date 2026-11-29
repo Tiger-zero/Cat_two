@@ -35,11 +35,12 @@ type NetworkSettingsService interface {
 // The HTTP views only expose whether credentials are available. They never
 // marshal runtime configuration or a proxy URL that may include credentials.
 type telegramSettingsView struct {
-	Enabled     bool                  `json:"enabled"`
-	Configured  bool                  `json:"configured"`
-	Source      messagecapture.Source `json:"source"`
-	UserID      string                `json:"userId"`
-	HasBotToken bool                  `json:"hasBotToken"`
+	PausedByNetwork bool                  `json:"pausedByNetwork,omitempty"`
+	Enabled         bool                  `json:"enabled"`
+	Configured      bool                  `json:"configured"`
+	Source          messagecapture.Source `json:"source"`
+	UserID          string                `json:"userId"`
+	HasBotToken     bool                  `json:"hasBotToken"`
 }
 
 type weComSettingsView struct {
@@ -104,7 +105,8 @@ func (s *APIService) serveNotificationSettings(w http.ResponseWriter, r *http.Re
 	return httphandler.JSON(w, http.StatusOK, notificationSettingsView{
 		Telegram: telegramSettingsView{
 			Enabled: config.Telegram.Enabled, Configured: config.Telegram.Configured(), Source: config.TelegramSource,
-			UserID: config.Telegram.UserID, HasBotToken: config.Telegram.BotToken != "",
+			PausedByNetwork: config.TelegramPausedByNetwork,
+			UserID:          config.Telegram.UserID, HasBotToken: config.Telegram.BotToken != "",
 		},
 		WeCom: weComSettingsView{
 			Enabled: config.WeCom.Enabled, Configured: config.WeCom.Configured(), Source: config.WeComSource,
@@ -122,8 +124,8 @@ func (s *APIService) serveNetworkSettings(w http.ResponseWriter, r *http.Request
 	var err error
 	if r.Method == http.MethodPatch {
 		var input struct {
-			Enabled  *bool  `json:"enabled"`
-			ProxyURL string `json:"proxyUrl"`
+			Enabled  *bool   `json:"enabled"`
+			ProxyURL *string `json:"proxyUrl"`
 		}
 		if err := decodeSettingsRequest(w, r, &input); err != nil {
 			return err

@@ -670,7 +670,7 @@ func userName(user *store.User) string {
 }
 
 func TestImportMemosExportFormats(t *testing.T) {
-	for _, filename := range []string{"1.0/golden.zip", "1.0/legacy.zip", "1.1/golden.zip"} {
+	for _, filename := range []string{"1.0/golden.zip", "1.0/legacy.zip", "1.1/golden.zip", "1.2/golden.zip"} {
 		t.Run(filename, func(t *testing.T) {
 			ts := NewTestService(t)
 			defer ts.Cleanup()
@@ -701,7 +701,7 @@ func TestImportMemosExportFormats(t *testing.T) {
 			require.Equal(t, "memos/Cm9Rt4v7", comments.Comments[0].Name)
 			note, err := ts.Service.GetMemo(ctx, &apipb.GetMemoRequest{Name: "memos/Ab3kZ9q2"})
 			require.NoError(t, err)
-			if filename == "1.1/golden.zip" {
+			if filename != "1.0/golden.zip" && filename != "1.0/legacy.zip" {
 				require.Equal(t, "memos/Xy7LmN01", note.AnnotationOf)
 			} else {
 				require.Empty(t, note.AnnotationOf)

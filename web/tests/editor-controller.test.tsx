@@ -8,8 +8,6 @@ import type { UploadAnchorDescriptor } from "@/components/MemoEditor/edit/upload
 
 vi.mock("@/hooks/useUserQueries", () => ({
   useTagCounts: () => ({ data: {} }),
-  useUsersByUsernames: () => ({ data: undefined }),
-  userDetailQueryOptions: () => ({}),
 }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ userTagsSetting: undefined }) }));
 

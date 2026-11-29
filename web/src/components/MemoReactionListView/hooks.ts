@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { useResolvedUsersByNames } from "@/contexts/MentionResolutionContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useToggleReaction } from "@/hooks/useReactionQueries";
 import { extractUsernameFromName } from "@/lib/resource-names";
@@ -8,19 +7,18 @@ import type { Memo, Reaction } from "@/types/proto/api/memo_service_pb";
 import { canManageMemo } from "@/utils/user";
 
 export const useReactionGroups = (reactions: Reaction[]) => {
-  const creatorNames = useMemo(() => reactions.map((reaction) => reaction.creator), [reactions]);
-  const users = useResolvedUsersByNames(creatorNames);
+  const currentUser = useCurrentUser();
   return useMemo(() => {
     const groups = new Map<string, { reactions: Reaction[]; names: string[] }>();
     for (const reaction of reactions) {
       const group = groups.get(reaction.reactionType) ?? { reactions: [], names: [] };
-      const user = users.get(reaction.creator);
+      const user = reaction.creator === currentUser?.name ? currentUser : undefined;
       group.reactions.push(reaction);
       group.names.push(user?.displayName || user?.username || extractUsernameFromName(reaction.creator));
       groups.set(reaction.reactionType, group);
     }
     return groups;
-  }, [reactions, users]);
+  }, [reactions, currentUser]);
 };
 
 export const useReactionActions = ({ memo }: { memo: Memo }) => {

@@ -19,7 +19,6 @@ const api = vi.hoisted(() => ({ getMemo: vi.fn(), upsertMemoReaction: vi.fn(), d
 const viewer = vi.hoisted(() => ({ role: undefined as User_Role | undefined }));
 vi.mock("@/connect", () => ({ memoServiceClient: api }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => ({ name: "users/me", role: viewer.role }) }));
-vi.mock("@/contexts/MentionResolutionContext", () => ({ useResolvedUsersByNames: () => new Map() }));
 vi.mock("@/lib/toast", () => ({ showErrorToast: api.showErrorToast }));
 
 const setup = (reactions: Memo["reactions"] = [], creator = "users/me") => {

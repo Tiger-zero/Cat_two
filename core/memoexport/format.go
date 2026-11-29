@@ -11,7 +11,9 @@ const (
 	// legacyFormat identifies exports written before the format was renamed.
 	legacyFormat = "memos-archive"
 	// FormatVersion is the newest version this package writes.
-	FormatVersion = "1.1"
+	FormatVersion = "1.2"
+	// MaxArchiveBytes is the largest supported transfer archive or individual attachment.
+	MaxArchiveBytes = 4 << 30
 	// FormatMajor is the major version this package reads.
 	FormatMajor = 1
 	// MediaType is the HTTP Content-Type of an export. It is deliberately not
@@ -115,6 +117,7 @@ type Attachment struct {
 	// JSON mapping. It is carried verbatim so this package needs no proto
 	// dependency.
 	MediaMetadata json.RawMessage `json:"mediaMetadata,omitempty"`
+	MotionMedia   json.RawMessage `json:"motionMedia,omitempty"`
 }
 
 // Reaction mirrors the public API Reaction message with a username creator.

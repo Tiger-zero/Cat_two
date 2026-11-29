@@ -56,6 +56,9 @@
     "session-idle-expired": "You haven’t edited a note for 45 minutes. Please sign in again.",
     "settings-load-error": "Could not load your settings. Retry to view your notes.",
     "setup-description": "Create the administrator account for this instance.",
+    "setup-password-rule": "Use at least 12 characters and no more than 72 UTF-8 bytes for the password.",
+    "setup-token": "One-time setup code",
+    "setup-token-location": "Read the setup-token file in the server data directory. In Docker it is /var/opt/memos/setup-token.",
     "setup-title": "Set up your instance",
     "show-password": "Show password",
     "signups-closed-description": "New accounts are disabled on this instance. Contact your administrator if you need access."
@@ -519,6 +522,8 @@
   },
   "setting": {
     "notification": {
+      "network-paused": "Telegram capture is paused. Repair the proxy in Network settings.",
+      "unreadable": "This channel is paused. Re-enter its connection settings and save to restore it.",
       "label": "Notifications",
       "description": "Save incoming messages from Telegram and WeCom as notes. Settings saved here take priority over the container environment for each channel.",
       "loading": "Loading notification settings…",
@@ -549,6 +554,7 @@
       "saved": "{{channel}} settings saved"
     },
     "network": {
+      "unreadable": "Telegram capture is paused. Enter the proxy again, or turn it off and save to connect directly.",
       "label": "Network",
       "proxy": "Network proxy",
       "description": "Configure the proxy for outgoing Telegram requests. Until you save a choice here, Telegram follows the container’s proxy environment.",
@@ -559,7 +565,7 @@
       "proxy-on": "Connecting through the saved proxy",
       "proxy-off": "Connecting directly",
       "url": "Proxy URL",
-      "url-description": "Supports HTTP, HTTPS, SOCKS5 and SOCKS5H. Include the username and password if required. After saving, only the protocol, host and port are shown.",
+      "url-description": "Supports HTTP, HTTPS, SOCKS5 and SOCKS5H. Include the username and password if required. After saving, only the protocol, host and port are shown. To delete the saved address and credentials, turn off the proxy, clear the address and save.",
       "invalid-url": "Enter a full proxy URL using HTTP, HTTPS, SOCKS5 or SOCKS5H.",
       "save-error": "Could not save network settings. Check the proxy URL and try again.",
       "saved": "Network settings saved"
@@ -599,6 +605,7 @@
       "permission": "Access",
       "permission-read-write": "Read and write",
       "permission-read-only": "Read only",
+      "verify-error": "Check your current password. If two-factor authentication is enabled, enter a fresh six-digit code from your authenticator.",
       "create-error": "Could not create the connection. Try again.",
       "token-shown-once": "The token appears only once. In Codex headers, enter Authorization as the key and paste the full value below, including Bearer.",
       "bearer-value": "Authorization value",
@@ -623,16 +630,9 @@
       "delete-error": "Could not delete the token. Try again."
     },
     "account": {
-      "delete-success": "{{username}} deleted successfully",
-      "delete-warning": "Are you sure you want to delete {{username}}?",
-      "delete-warning-description": "THIS ACTION IS IRREVERSIBLE",
       "attachment-storage": "Attachment storage",
       "storage-usage-error": "Your attachment storage is unavailable.",
       "change-password": "Change password",
-      "danger-area": "Danger area",
-      "danger-area-description": "Irreversible account actions live here. Review them carefully before continuing.",
-      "delete-account": "Delete account",
-      "delete-account-description": "Permanently remove this account and all associated access from this instance. This action cannot be undone.",
       "email-in-use": "This email is already used by another account.",
       "email-note": "Optional",
       "nickname-note": "Displayed in the banner",
@@ -690,6 +690,7 @@
       "review-file": "File",
       "review-memos": "Memos in file",
       "review-new": "Will be created",
+      "export-capacity": "This selection exceeds the ZIP transfer limits (4 GiB per archive). Export fewer notes at a time or back up the entire data volume.",
       "export-busy": "Another export is running. Try again in a moment."
     },
     "my-account": {

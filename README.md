@@ -12,7 +12,13 @@ Cat_two 是面向个人的自托管笔记应用。用网页记录 Markdown 笔�
 docker compose up -d
 ```
 
-先在受限网络打开 `http://服务器地址:5230`，按提示创建管理员账号。Cat_two 使用 SQLite 作为唯一数据库。数据库、笔记和附件保存在 `cat_two_data` 命名卷。 [公网部署](.agents/skills/cat-two-product-development/references/deployment.md#在公网部署) · [安全说明](SECURITY.md)
+使用含初始化码功能的版本首次启动空数据卷后，在部署机器上读取一次性初始化码。NAS 用户也可在容器终端执行 `cat /var/opt/memos/setup-token`。
+
+```sh
+docker compose exec cat-two cat /var/opt/memos/setup-token
+```
+
+在家庭局域网打开 `http://服务器地址:5230`，公网部署请使用 HTTPS。按注册页面提示创建管理员账号，创建成功后初始化码自动失效。使用已发布的 `0.24` 时，请先在受限网络内完成首次注册，该版本直接创建首个账号。已有账号直接登录。Cat_two 使用 SQLite 作为唯一数据库。数据库、笔记和附件保存在 `cat_two_data` 命名卷。 [公网部署](.agents/skills/cat-two-product-development/references/deployment.md#在公网部署) · [安全说明](SECURITY.md)
 
 从 `0.17` 或 `0.18` 更新时，先备份数据目录并沿用原卷，首次启动会自动升级。更早的不兼容数据库请保留旧卷和对应镜像，为新实例另建空卷。同时运行两套时，请为新实例选另一个宿主机端口。可在旧实例导出 ZIP，再在新实例导入并核对结果。 [备份与恢复](.agents/skills/cat-two-product-development/references/deployment.md#备份和升级)
 

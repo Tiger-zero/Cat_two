@@ -227,7 +227,7 @@ func newMCPTestEndpoint(t *testing.T) (http.Handler, string) {
 	require.NoError(t, st.InitializeSchema(t.Context()))
 	owner, err := st.CreateUser(t.Context(), &store.User{Username: "mcp-fixture", Role: store.RoleAdmin})
 	require.NoError(t, err)
-	_, token, err := mcpconnection.Issue(t.Context(), st, owner.ID, "Protocol fixture", "permanent", "", time.Now())
+	_, token, err := mcpconnection.Issue(t.Context(), st, owner.ID, "Protocol fixture", "permanent", "", time.Now(), nil)
 	require.NoError(t, err)
 	service, err := NewMCPService(p, &api.APIService{Profile: p, Store: st})
 	require.NoError(t, err)

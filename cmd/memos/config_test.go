@@ -122,7 +122,7 @@ func TestConfigApplyAndState(t *testing.T) {
 	storeInstance, _ := newMigratedStore(t)
 	dir := t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "users.json"),
-		[]byte(`{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"pw"}],"lifecycle":[{"resource":"users/admin","preventDestroy":true}]}`), 0o600))
+		[]byte(`{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"test-config-password"}],"lifecycle":[{"resource":"users/admin","preventDestroy":true}]}`), 0o600))
 	metadata := configuration.ApplyMetadata{AppliedBy: "cli test-host", Version: "test", Now: time.Unix(1_800_000_000, 0)}
 
 	var stdout, stderr bytes.Buffer
@@ -149,7 +149,7 @@ func TestConfigApplyAndState(t *testing.T) {
 func TestConfigApplyCreatesTheDatabase(t *testing.T) {
 	data, dir := t.TempDir(), t.TempDir()
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "users.json"),
-		[]byte(`{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"pw"}]}`), 0o600))
+		[]byte(`{"users":[{"name":"users/admin","username":"admin","role":"ADMIN","password":"test-config-password"}]}`), 0o600))
 	var stdout, stderr bytes.Buffer
 	rootCmd.SetOut(&stdout)
 	rootCmd.SetErr(&stderr)

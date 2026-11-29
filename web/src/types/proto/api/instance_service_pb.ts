@@ -20,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file api/instance_service.proto.
  */
 export const file_api_instance_service: GenFile = /*@__PURE__*/
-  fileDesc("ChphcGkvaW5zdGFuY2Vfc2VydmljZS5wcm90bxIJbWVtb3MuYXBpIqkCCg9JbnN0YW5jZVByb2ZpbGUSDwoHdmVyc2lvbhgBIAEoCRIOCgZjb21taXQYAiABKAkSDAoEZGVtbxgDIAEoCBIUCgxpbnN0YW5jZV91cmwYBCABKAkSMgoLYWNjZXNzX21vZGUYBSABKA4yHS5tZW1vcy5hcGkuSW5zdGFuY2VBY2Nlc3NNb2RlEhMKC25lZWRzX3NldHVwGAYgASgIEh4KBWFkbWluGAcgASgLMg8ubWVtb3MuYXBpLlVzZXISNwoJY2hhbGxlbmdlGAggASgLMiQubWVtb3MuYXBpLkluc3RhbmNlUHJvZmlsZS5DaGFsbGVuZ2UaLwoJQ2hhbGxlbmdlEhAKCHByb3ZpZGVyGAEgASgJEhAKCHNpdGVfa2V5GAIgASgJIhsKGUdldEluc3RhbmNlUHJvZmlsZVJlcXVlc3Qi2xwKD0luc3RhbmNlU2V0dGluZxIRCgRuYW1lGAEgASgJQgPgQQgSRAoPZ2VuZXJhbF9zZXR0aW5nGAIgASgLMikubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5HZW5lcmFsU2V0dGluZ0gAEkQKD3N0b3JhZ2Vfc2V0dGluZxgDIAEoCzIpLm1lbW9zLmFwaS5JbnN0YW5jZVNldHRpbmcuU3RvcmFnZVNldHRpbmdIABI+Cgx0YWdzX3NldHRpbmcYBSABKAsyJi5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLlRhZ3NTZXR0aW5nSAASTgoUbm90aWZpY2F0aW9uX3NldHRpbmcYBiABKAsyLi5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLk5vdGlmaWNhdGlvblNldHRpbmdIABI6CgphaV9zZXR0aW5nGAcgASgLMiQubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5BSVNldHRpbmdIABJCCg5hY2Nlc3Nfc2V0dGluZxgIIAEoCzIoLm1lbW9zLmFwaS5JbnN0YW5jZVNldHRpbmcuQWNjZXNzU2V0dGluZ0gAEk0KFHVzYWdlX2xpbWl0c19zZXR0aW5nGAkgASgLMi0ubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5Vc2FnZUxpbWl0c1NldHRpbmdIABqjAwoOR2VuZXJhbFNldHRpbmcSTwoOY3VzdG9tX3Byb2ZpbGUYASABKAsyNy5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLkdlbmVyYWxTZXR0aW5nLkN1c3RvbVByb2ZpbGUSIgoaZGlzYWxsb3dfdXNlcl9yZWdpc3RyYXRpb24YAiABKAgSHgoWZGlzYWxsb3dfcGFzc3dvcmRfYXV0aBgDIAEoCBIgChhkaXNhbGxvd19jaGFuZ2VfdXNlcm5hbWUYBCABKAgSIAoYZGlzYWxsb3dfY2hhbmdlX25pY2tuYW1lGAUgASgIEh0KFXdlZWtfc3RhcnRfZGF5X29mZnNldBgGIAEoBRIZChFhZGRpdGlvbmFsX3NjcmlwdBgIIAEoCRIfChdkaXNhYmxlX2xvZ2luX3dhbGxwYXBlchgJIAEoCBpFCg1DdXN0b21Qcm9maWxlEg0KBXRpdGxlGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEhAKCGxvZ29fdXJsGAMgASgJSgQIBxAIUhBhZGRpdGlvbmFsX3N0eWxlGo8ECg5TdG9yYWdlU2V0dGluZxI0CghzdG9yYWdlcxgBIAMoCzIiLm1lbW9zLmFwaS5JbnN0YW5jZVNldHRpbmcuU3RvcmFnZRIaChJkZWZhdWx0X3N0b3JhZ2VfaWQYAiABKAkSGQoRZmlsZXBhdGhfdGVtcGxhdGUYAyABKAkSSwoMc3RvcmFnZV90eXBlGAQgASgOMjUubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5TdG9yYWdlU2V0dGluZy5TdG9yYWdlVHlwZRJFCglzM19jb25maWcYBSABKAsyMi5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLlN0b3JhZ2VTZXR0aW5nLlMzQ29uZmlnGq0BCghTM0NvbmZpZxIQCghlbmRwb2ludBgBIAEoCRIOCgZyZWdpb24YAiABKAkSDgoGYnVja2V0GAMgASgJEhUKDWFjY2Vzc19rZXlfaWQYBCABKAkSHgoRYWNjZXNzX2tleV9zZWNyZXQYBSABKAlCA+BBBBIWCg51c2VfcGF0aF9zdHlsZRgGIAEoCBIgChhpbnNlY3VyZV9za2lwX3Rsc192ZXJpZnkYByABKAgiTAoLU3RvcmFnZVR5cGUSHAoYU1RPUkFHRV9UWVBFX1VOU1BFQ0lGSUVEEAASDAoIREFUQUJBU0UQARIJCgVMT0NBTBACEgYKAlMzEAMa1QIKB1N0b3JhZ2USCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRI0CgR0eXBlGAMgASgOMiYubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5TdG9yYWdlVHlwZRJACglzM19jb25maWcYBCABKAsyKy5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLlN0b3JhZ2UuUzNDb25maWdIABqtAQoIUzNDb25maWcSEAoIZW5kcG9pbnQYASABKAkSDgoGcmVnaW9uGAIgASgJEg4KBmJ1Y2tldBgDIAEoCRIVCg1hY2Nlc3Nfa2V5X2lkGAQgASgJEh4KEWFjY2Vzc19rZXlfc2VjcmV0GAUgASgJQgPgQQQSFgoOdXNlX3BhdGhfc3R5bGUYBiABKAgSIAoYaW5zZWN1cmVfc2tpcF90bHNfdmVyaWZ5GAcgASgIQggKBmNvbmZpZxqiAQoLVGFnc1NldHRpbmcSPgoEdGFncxgBIAMoCzIwLm1lbW9zLmFwaS5JbnN0YW5jZVNldHRpbmcuVGFnc1NldHRpbmcuVGFnc0VudHJ5GlMKCVRhZ3NFbnRyeRILCgNrZXkYASABKAkSNQoFdmFsdWUYAiABKAsyJi5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLlRhZ01ldGFkYXRhOgI4ARpRCgtUYWdNZXRhZGF0YRIsChBiYWNrZ3JvdW5kX2NvbG9yGAEgASgLMhIuZ29vZ2xlLnR5cGUuQ29sb3ISFAoMYmx1cl9jb250ZW50GAIgASgIGrcCChNOb3RpZmljYXRpb25TZXR0aW5nEkoKBWVtYWlsGAEgASgLMjsubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5Ob3RpZmljYXRpb25TZXR0aW5nLkVtYWlsU2V0dGluZxrTAQoMRW1haWxTZXR0aW5nEg8KB2VuYWJsZWQYASABKAgSEQoJc210cF9ob3N0GAIgASgJEhEKCXNtdHBfcG9ydBgDIAEoBRIVCg1zbXRwX3VzZXJuYW1lGAQgASgJEhoKDXNtdHBfcGFzc3dvcmQYBSABKAlCA+BBBBIPCgd1c2VfdGxzGAYgASgIEg8KB3VzZV9zc2wYByABKAgSEgoKZnJvbV9lbWFpbBgIIAEoCRIRCglmcm9tX25hbWUYCSABKAkSEAoIcmVwbHlfdG8YCiABKAkakgEKCUFJU2V0dGluZxI+Cglwcm92aWRlcnMYASADKAsyKy5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLkFJUHJvdmlkZXJDb25maWcSRQoNdHJhbnNjcmlwdGlvbhgCIAEoCzIuLm1lbW9zLmFwaS5JbnN0YW5jZVNldHRpbmcuVHJhbnNjcmlwdGlvbkNvbmZpZxrDAQoQQUlQcm92aWRlckNvbmZpZxIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRI3CgR0eXBlGAMgASgOMikubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5BSVByb3ZpZGVyVHlwZRIQCghlbmRwb2ludBgEIAEoCRIUCgdhcGlfa2V5GAUgASgJQgPgQQQSGAoLYXBpX2tleV9zZXQYBiABKAhCA+BBAxIZCgxhcGlfa2V5X2hpbnQYByABKAlCA+BBAxpbChNUcmFuc2NyaXB0aW9uQ29uZmlnEhMKC3Byb3ZpZGVyX2lkGAEgASgJEg0KBW1vZGVsGAIgASgJEhAKCGxhbmd1YWdlGAMgASgJEg4KBnByb21wdBgEIAEoCRpDCg1BY2Nlc3NTZXR0aW5nEjIKC2FjY2Vzc19tb2RlGAEgASgOMh0ubWVtb3MuYXBpLkluc3RhbmNlQWNjZXNzTW9kZRreAgoSVXNhZ2VMaW1pdHNTZXR0aW5nEkgKBmxpbWl0cxgBIAMoCzI4Lm1lbW9zLmFwaS5JbnN0YW5jZVNldHRpbmcuVXNhZ2VMaW1pdHNTZXR0aW5nLlVzYWdlTGltaXQa/QEKClVzYWdlTGltaXQSIgoFdXNlcnMYASADKAlCE/pBEAoObWVtb3MuYXBpL1VzZXISEQoJYWxsX3VzZXJzGAMgASgIEhcKCm1lbW9fY291bnQYBCABKANIAIgBARIfChJtZW1vX2NvbnRlbnRfYnl0ZXMYBSABKANIAYgBARIaCg1zdG9yYWdlX2J5dGVzGAYgASgDSAKIAQESGQoMdXBsb2FkX2J5dGVzGAcgASgDSAOIAQFCDQoLX21lbW9fY291bnRCFQoTX21lbW9fY29udGVudF9ieXRlc0IQCg5fc3RvcmFnZV9ieXRlc0IPCg1fdXBsb2FkX2J5dGVzIooBCgNLZXkSEwoPS0VZX1VOU1BFQ0lGSUVEEAASCwoHR0VORVJBTBABEgsKB1NUT1JBR0UQAhIICgRUQUdTEAQSEAoMTk9USUZJQ0FUSU9OEAUSBgoCQUkQBhIKCgZBQ0NFU1MQBxIQCgxVU0FHRV9MSU1JVFMQCCIECAMQAyoMTUVNT19SRUxBVEVEIkwKC1N0b3JhZ2VUeXBlEhwKGFNUT1JBR0VfVFlQRV9VTlNQRUNJRklFRBAAEgwKCERBVEFCQVNFEAESCQoFTE9DQUwQAhIGCgJTMxADIkoKDkFJUHJvdmlkZXJUeXBlEiAKHEFJX1BST1ZJREVSX1RZUEVfVU5TUEVDSUZJRUQQABIKCgZPUEVOQUkQARIKCgZHRU1JTkkQAjpe6kFbChltZW1vcy5hcGkvSW5zdGFuY2VTZXR0aW5nEhtpbnN0YW5jZS9zZXR0aW5ncy97c2V0dGluZ30qEGluc3RhbmNlU2V0dGluZ3MyD2luc3RhbmNlU2V0dGluZ0IHCgV2YWx1ZUoECAQQBVIUbWVtb19yZWxhdGVkX3NldHRpbmciTAoZR2V0SW5zdGFuY2VTZXR0aW5nUmVxdWVzdBIvCgRuYW1lGAEgASgJQiHgQQL6QRsKGW1lbW9zLmFwaS9JbnN0YW5jZVNldHRpbmciUwofQmF0Y2hHZXRJbnN0YW5jZVNldHRpbmdzUmVxdWVzdBIwCgVuYW1lcxgBIAMoCUIh4EEC+kEbChltZW1vcy5hcGkvSW5zdGFuY2VTZXR0aW5nIlkKIEJhdGNoR2V0SW5zdGFuY2VTZXR0aW5nc1Jlc3BvbnNlEjUKEWluc3RhbmNlX3NldHRpbmdzGAEgAygLMhoubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZyKPAQocVXBkYXRlSW5zdGFuY2VTZXR0aW5nUmVxdWVzdBI5ChBpbnN0YW5jZV9zZXR0aW5nGAEgASgLMhoubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZ0ID4EECEjQKC3VwZGF0ZV9tYXNrGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0ID4EEBIpABCh9UZXN0SW5zdGFuY2VFbWFpbFNldHRpbmdSZXF1ZXN0Ek8KBWVtYWlsGAEgASgLMjsubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5Ob3RpZmljYXRpb25TZXR0aW5nLkVtYWlsU2V0dGluZ0ID4EEBEhwKD3JlY2lwaWVudF9lbWFpbBgCIAEoCUID4EEBIuUCCg1JbnN0YW5jZVN0YXRzEjgKCGRhdGFiYXNlGAEgASgLMiYubWVtb3MuYXBpLkluc3RhbmNlU3RhdHMuRGF0YWJhc2VTdGF0cxIbChNsb2NhbF9zdG9yYWdlX2J5dGVzGAIgASgDEjIKDmdlbmVyYXRlZF90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIbCg5kYXRhX2RpcmVjdG9yeRgEIAEoCUgAiAEBEhcKCm5vdGVzX3BhdGgYBSABKAlIAYgBARIiChVhdHRhY2htZW50c19kaXJlY3RvcnkYBiABKAlIAogBARozCg1EYXRhYmFzZVN0YXRzEg4KBmRyaXZlchgBIAEoCRISCgpzaXplX2J5dGVzGAIgASgDQhEKD19kYXRhX2RpcmVjdG9yeUINCgtfbm90ZXNfcGF0aEIYChZfYXR0YWNobWVudHNfZGlyZWN0b3J5IhkKF0dldEluc3RhbmNlU3RhdHNSZXF1ZXN0Ih8KHUdldENvbmZpZ3VyYXRpb25TdGF0dXNSZXF1ZXN0IsECChNDb25maWd1cmF0aW9uU3RhdHVzEg4KBnNlcmlhbBgBIAEoAxIVCg1jb25maWdfZGlnZXN0GAIgASgJEhIKCmFwcGxpZWRfYnkYAyABKAkSDwoHdmVyc2lvbhgEIAEoCRJJChFtYW5hZ2VkX3Jlc291cmNlcxgFIAMoCzIuLm1lbW9zLmFwaS5Db25maWd1cmF0aW9uU3RhdHVzLk1hbmFnZWRSZXNvdXJjZRIuCgphcHBseV90aW1lGAYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBpjCg9NYW5hZ2VkUmVzb3VyY2USEAoIcmVzb3VyY2UYASABKAkSDgoGc291cmNlGAIgASgJEhYKDm1hbmFnZWRfZmllbGRzGAMgAygJEhYKDmlnbm9yZWRfZmllbGRzGAQgAygJKn0KEkluc3RhbmNlQWNjZXNzTW9kZRIkCiBJTlNUQU5DRV9BQ0NFU1NfTU9ERV9VTlNQRUNJRklFRBAAEiAKHElOU1RBTkNFX0FDQ0VTU19NT0RFX1BSSVZBVEUQARIfChtJTlNUQU5DRV9BQ0NFU1NfTU9ERV9QVUJMSUMQAjKRCAoPSW5zdGFuY2VTZXJ2aWNlEnUKEkdldEluc3RhbmNlUHJvZmlsZRIkLm1lbW9zLmFwaS5HZXRJbnN0YW5jZVByb2ZpbGVSZXF1ZXN0GhoubWVtb3MuYXBpLkluc3RhbmNlUHJvZmlsZSIdgtPkkwIXEhUvYXBpL2luc3RhbmNlL3Byb2ZpbGUShgEKEkdldEluc3RhbmNlU2V0dGluZxIkLm1lbW9zLmFwaS5HZXRJbnN0YW5jZVNldHRpbmdSZXF1ZXN0GhoubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZyIu2kEEbmFtZYLT5JMCIRIfL2FwaS97bmFtZT1pbnN0YW5jZS9zZXR0aW5ncy8qfRKfAQoYQmF0Y2hHZXRJbnN0YW5jZVNldHRpbmdzEioubWVtb3MuYXBpLkJhdGNoR2V0SW5zdGFuY2VTZXR0aW5nc1JlcXVlc3QaKy5tZW1vcy5hcGkuQmF0Y2hHZXRJbnN0YW5jZVNldHRpbmdzUmVzcG9uc2UiKoLT5JMCJDoBKiIfL2FwaS9pbnN0YW5jZS9zZXR0aW5nczpiYXRjaEdldBLHAQoVVXBkYXRlSW5zdGFuY2VTZXR0aW5nEicubWVtb3MuYXBpLlVwZGF0ZUluc3RhbmNlU2V0dGluZ1JlcXVlc3QaGi5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nImnaQRxpbnN0YW5jZV9zZXR0aW5nLHVwZGF0ZV9tYXNrgtPkkwJEOhBpbnN0YW5jZV9zZXR0aW5nMjAvYXBpL3tpbnN0YW5jZV9zZXR0aW5nLm5hbWU9aW5zdGFuY2Uvc2V0dGluZ3MvKn0SmAEKGFRlc3RJbnN0YW5jZUVtYWlsU2V0dGluZxIqLm1lbW9zLmFwaS5UZXN0SW5zdGFuY2VFbWFpbFNldHRpbmdSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5IjiC0+STAjI6ASoiLS9hcGkvaW5zdGFuY2Uvc2V0dGluZ3Mvbm90aWZpY2F0aW9uOnRlc3RFbWFpbBJtChBHZXRJbnN0YW5jZVN0YXRzEiIubWVtb3MuYXBpLkdldEluc3RhbmNlU3RhdHNSZXF1ZXN0GhgubWVtb3MuYXBpLkluc3RhbmNlU3RhdHMiG4LT5JMCFRITL2FwaS9pbnN0YW5jZS9zdGF0cxKHAQoWR2V0Q29uZmlndXJhdGlvblN0YXR1cxIoLm1lbW9zLmFwaS5HZXRDb25maWd1cmF0aW9uU3RhdHVzUmVxdWVzdBoeLm1lbW9zLmFwaS5Db25maWd1cmF0aW9uU3RhdHVzIiOC0+STAh0SGy9hcGkvaW5zdGFuY2UvY29uZmlndXJhdGlvbkKTAQoNY29tLm1lbW9zLmFwaUIUSW5zdGFuY2VTZXJ2aWNlUHJvdG9QAVonZ2l0aHViLmNvbS91c2VtZW1vcy9tZW1vcy9wcm90by9nZW4vYXBpogIDTUFYqgIJTWVtb3MuQXBpygIJTWVtb3NcQXBp4gIVTWVtb3NcQXBpXEdQQk1ldGFkYXRh6gIKTWVtb3M6OkFwaWIGcHJvdG8z", [file_api_user_service, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_empty, file_google_protobuf_field_mask, file_google_protobuf_timestamp, file_google_type_color]);
+  fileDesc("ChphcGkvaW5zdGFuY2Vfc2VydmljZS5wcm90bxIJbWVtb3MuYXBpIqkCCg9JbnN0YW5jZVByb2ZpbGUSDwoHdmVyc2lvbhgBIAEoCRIOCgZjb21taXQYAiABKAkSDAoEZGVtbxgDIAEoCBIUCgxpbnN0YW5jZV91cmwYBCABKAkSMgoLYWNjZXNzX21vZGUYBSABKA4yHS5tZW1vcy5hcGkuSW5zdGFuY2VBY2Nlc3NNb2RlEhMKC25lZWRzX3NldHVwGAYgASgIEh4KBWFkbWluGAcgASgLMg8ubWVtb3MuYXBpLlVzZXISNwoJY2hhbGxlbmdlGAggASgLMiQubWVtb3MuYXBpLkluc3RhbmNlUHJvZmlsZS5DaGFsbGVuZ2UaLwoJQ2hhbGxlbmdlEhAKCHByb3ZpZGVyGAEgASgJEhAKCHNpdGVfa2V5GAIgASgJIhsKGUdldEluc3RhbmNlUHJvZmlsZVJlcXVlc3QirxgKD0luc3RhbmNlU2V0dGluZxIRCgRuYW1lGAEgASgJQgPgQQgSRAoPZ2VuZXJhbF9zZXR0aW5nGAIgASgLMikubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5HZW5lcmFsU2V0dGluZ0gAEkQKD3N0b3JhZ2Vfc2V0dGluZxgDIAEoCzIpLm1lbW9zLmFwaS5JbnN0YW5jZVNldHRpbmcuU3RvcmFnZVNldHRpbmdIABI+Cgx0YWdzX3NldHRpbmcYBSABKAsyJi5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLlRhZ3NTZXR0aW5nSAASTgoUbm90aWZpY2F0aW9uX3NldHRpbmcYBiABKAsyLi5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLk5vdGlmaWNhdGlvblNldHRpbmdIABJCCg5hY2Nlc3Nfc2V0dGluZxgIIAEoCzIoLm1lbW9zLmFwaS5JbnN0YW5jZVNldHRpbmcuQWNjZXNzU2V0dGluZ0gAEk0KFHVzYWdlX2xpbWl0c19zZXR0aW5nGAkgASgLMi0ubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5Vc2FnZUxpbWl0c1NldHRpbmdIABqjAwoOR2VuZXJhbFNldHRpbmcSTwoOY3VzdG9tX3Byb2ZpbGUYASABKAsyNy5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLkdlbmVyYWxTZXR0aW5nLkN1c3RvbVByb2ZpbGUSIgoaZGlzYWxsb3dfdXNlcl9yZWdpc3RyYXRpb24YAiABKAgSHgoWZGlzYWxsb3dfcGFzc3dvcmRfYXV0aBgDIAEoCBIgChhkaXNhbGxvd19jaGFuZ2VfdXNlcm5hbWUYBCABKAgSIAoYZGlzYWxsb3dfY2hhbmdlX25pY2tuYW1lGAUgASgIEh0KFXdlZWtfc3RhcnRfZGF5X29mZnNldBgGIAEoBRIZChFhZGRpdGlvbmFsX3NjcmlwdBgIIAEoCRIfChdkaXNhYmxlX2xvZ2luX3dhbGxwYXBlchgJIAEoCBpFCg1DdXN0b21Qcm9maWxlEg0KBXRpdGxlGAEgASgJEhMKC2Rlc2NyaXB0aW9uGAIgASgJEhAKCGxvZ29fdXJsGAMgASgJSgQIBxAIUhBhZGRpdGlvbmFsX3N0eWxlGo8ECg5TdG9yYWdlU2V0dGluZxI0CghzdG9yYWdlcxgBIAMoCzIiLm1lbW9zLmFwaS5JbnN0YW5jZVNldHRpbmcuU3RvcmFnZRIaChJkZWZhdWx0X3N0b3JhZ2VfaWQYAiABKAkSGQoRZmlsZXBhdGhfdGVtcGxhdGUYAyABKAkSSwoMc3RvcmFnZV90eXBlGAQgASgOMjUubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5TdG9yYWdlU2V0dGluZy5TdG9yYWdlVHlwZRJFCglzM19jb25maWcYBSABKAsyMi5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLlN0b3JhZ2VTZXR0aW5nLlMzQ29uZmlnGq0BCghTM0NvbmZpZxIQCghlbmRwb2ludBgBIAEoCRIOCgZyZWdpb24YAiABKAkSDgoGYnVja2V0GAMgASgJEhUKDWFjY2Vzc19rZXlfaWQYBCABKAkSHgoRYWNjZXNzX2tleV9zZWNyZXQYBSABKAlCA+BBBBIWCg51c2VfcGF0aF9zdHlsZRgGIAEoCBIgChhpbnNlY3VyZV9za2lwX3Rsc192ZXJpZnkYByABKAgiTAoLU3RvcmFnZVR5cGUSHAoYU1RPUkFHRV9UWVBFX1VOU1BFQ0lGSUVEEAASDAoIREFUQUJBU0UQARIJCgVMT0NBTBACEgYKAlMzEAMa1QIKB1N0b3JhZ2USCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCRI0CgR0eXBlGAMgASgOMiYubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5TdG9yYWdlVHlwZRJACglzM19jb25maWcYBCABKAsyKy5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLlN0b3JhZ2UuUzNDb25maWdIABqtAQoIUzNDb25maWcSEAoIZW5kcG9pbnQYASABKAkSDgoGcmVnaW9uGAIgASgJEg4KBmJ1Y2tldBgDIAEoCRIVCg1hY2Nlc3Nfa2V5X2lkGAQgASgJEh4KEWFjY2Vzc19rZXlfc2VjcmV0GAUgASgJQgPgQQQSFgoOdXNlX3BhdGhfc3R5bGUYBiABKAgSIAoYaW5zZWN1cmVfc2tpcF90bHNfdmVyaWZ5GAcgASgIQggKBmNvbmZpZxqiAQoLVGFnc1NldHRpbmcSPgoEdGFncxgBIAMoCzIwLm1lbW9zLmFwaS5JbnN0YW5jZVNldHRpbmcuVGFnc1NldHRpbmcuVGFnc0VudHJ5GlMKCVRhZ3NFbnRyeRILCgNrZXkYASABKAkSNQoFdmFsdWUYAiABKAsyJi5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLlRhZ01ldGFkYXRhOgI4ARpRCgtUYWdNZXRhZGF0YRIsChBiYWNrZ3JvdW5kX2NvbG9yGAEgASgLMhIuZ29vZ2xlLnR5cGUuQ29sb3ISFAoMYmx1cl9jb250ZW50GAIgASgIGrcCChNOb3RpZmljYXRpb25TZXR0aW5nEkoKBWVtYWlsGAEgASgLMjsubWVtb3MuYXBpLkluc3RhbmNlU2V0dGluZy5Ob3RpZmljYXRpb25TZXR0aW5nLkVtYWlsU2V0dGluZxrTAQoMRW1haWxTZXR0aW5nEg8KB2VuYWJsZWQYASABKAgSEQoJc210cF9ob3N0GAIgASgJEhEKCXNtdHBfcG9ydBgDIAEoBRIVCg1zbXRwX3VzZXJuYW1lGAQgASgJEhoKDXNtdHBfcGFzc3dvcmQYBSABKAlCA+BBBBIPCgd1c2VfdGxzGAYgASgIEg8KB3VzZV9zc2wYByABKAgSEgoKZnJvbV9lbWFpbBgIIAEoCRIRCglmcm9tX25hbWUYCSABKAkSEAoIcmVwbHlfdG8YCiABKAkaQwoNQWNjZXNzU2V0dGluZxIyCgthY2Nlc3NfbW9kZRgBIAEoDjIdLm1lbW9zLmFwaS5JbnN0YW5jZUFjY2Vzc01vZGUa3gIKElVzYWdlTGltaXRzU2V0dGluZxJICgZsaW1pdHMYASADKAsyOC5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLlVzYWdlTGltaXRzU2V0dGluZy5Vc2FnZUxpbWl0Gv0BCgpVc2FnZUxpbWl0EiIKBXVzZXJzGAEgAygJQhP6QRAKDm1lbW9zLmFwaS9Vc2VyEhEKCWFsbF91c2VycxgDIAEoCBIXCgptZW1vX2NvdW50GAQgASgDSACIAQESHwoSbWVtb19jb250ZW50X2J5dGVzGAUgASgDSAGIAQESGgoNc3RvcmFnZV9ieXRlcxgGIAEoA0gCiAEBEhkKDHVwbG9hZF9ieXRlcxgHIAEoA0gDiAEBQg0KC19tZW1vX2NvdW50QhUKE19tZW1vX2NvbnRlbnRfYnl0ZXNCEAoOX3N0b3JhZ2VfYnl0ZXNCDwoNX3VwbG9hZF9ieXRlcyKMAQoDS2V5EhMKD0tFWV9VTlNQRUNJRklFRBAAEgsKB0dFTkVSQUwQARILCgdTVE9SQUdFEAISCAoEVEFHUxAEEhAKDE5PVElGSUNBVElPThAFEgoKBkFDQ0VTUxAHEhAKDFVTQUdFX0xJTUlUUxAIIgQIAxADIgQIBhAGKgxNRU1PX1JFTEFURUQqAkFJIkwKC1N0b3JhZ2VUeXBlEhwKGFNUT1JBR0VfVFlQRV9VTlNQRUNJRklFRBAAEgwKCERBVEFCQVNFEAESCQoFTE9DQUwQAhIGCgJTMxADOl7qQVsKGW1lbW9zLmFwaS9JbnN0YW5jZVNldHRpbmcSG2luc3RhbmNlL3NldHRpbmdzL3tzZXR0aW5nfSoQaW5zdGFuY2VTZXR0aW5nczIPaW5zdGFuY2VTZXR0aW5nQgcKBXZhbHVlSgQIBBAFSgQIBxAIUhRtZW1vX3JlbGF0ZWRfc2V0dGluZ1IKYWlfc2V0dGluZyJMChlHZXRJbnN0YW5jZVNldHRpbmdSZXF1ZXN0Ei8KBG5hbWUYASABKAlCIeBBAvpBGwoZbWVtb3MuYXBpL0luc3RhbmNlU2V0dGluZyJTCh9CYXRjaEdldEluc3RhbmNlU2V0dGluZ3NSZXF1ZXN0EjAKBW5hbWVzGAEgAygJQiHgQQL6QRsKGW1lbW9zLmFwaS9JbnN0YW5jZVNldHRpbmciWQogQmF0Y2hHZXRJbnN0YW5jZVNldHRpbmdzUmVzcG9uc2USNQoRaW5zdGFuY2Vfc2V0dGluZ3MYASADKAsyGi5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nIo8BChxVcGRhdGVJbnN0YW5jZVNldHRpbmdSZXF1ZXN0EjkKEGluc3RhbmNlX3NldHRpbmcYASABKAsyGi5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nQgPgQQISNAoLdXBkYXRlX21hc2sYAiABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQgPgQQEikAEKH1Rlc3RJbnN0YW5jZUVtYWlsU2V0dGluZ1JlcXVlc3QSTwoFZW1haWwYASABKAsyOy5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nLk5vdGlmaWNhdGlvblNldHRpbmcuRW1haWxTZXR0aW5nQgPgQQESHAoPcmVjaXBpZW50X2VtYWlsGAIgASgJQgPgQQEi5QIKDUluc3RhbmNlU3RhdHMSOAoIZGF0YWJhc2UYASABKAsyJi5tZW1vcy5hcGkuSW5zdGFuY2VTdGF0cy5EYXRhYmFzZVN0YXRzEhsKE2xvY2FsX3N0b3JhZ2VfYnl0ZXMYAiABKAMSMgoOZ2VuZXJhdGVkX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhsKDmRhdGFfZGlyZWN0b3J5GAQgASgJSACIAQESFwoKbm90ZXNfcGF0aBgFIAEoCUgBiAEBEiIKFWF0dGFjaG1lbnRzX2RpcmVjdG9yeRgGIAEoCUgCiAEBGjMKDURhdGFiYXNlU3RhdHMSDgoGZHJpdmVyGAEgASgJEhIKCnNpemVfYnl0ZXMYAiABKANCEQoPX2RhdGFfZGlyZWN0b3J5Qg0KC19ub3Rlc19wYXRoQhgKFl9hdHRhY2htZW50c19kaXJlY3RvcnkiGQoXR2V0SW5zdGFuY2VTdGF0c1JlcXVlc3QiHwodR2V0Q29uZmlndXJhdGlvblN0YXR1c1JlcXVlc3QiwQIKE0NvbmZpZ3VyYXRpb25TdGF0dXMSDgoGc2VyaWFsGAEgASgDEhUKDWNvbmZpZ19kaWdlc3QYAiABKAkSEgoKYXBwbGllZF9ieRgDIAEoCRIPCgd2ZXJzaW9uGAQgASgJEkkKEW1hbmFnZWRfcmVzb3VyY2VzGAUgAygLMi4ubWVtb3MuYXBpLkNvbmZpZ3VyYXRpb25TdGF0dXMuTWFuYWdlZFJlc291cmNlEi4KCmFwcGx5X3RpbWUYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wGmMKD01hbmFnZWRSZXNvdXJjZRIQCghyZXNvdXJjZRgBIAEoCRIOCgZzb3VyY2UYAiABKAkSFgoObWFuYWdlZF9maWVsZHMYAyADKAkSFgoOaWdub3JlZF9maWVsZHMYBCADKAkqfQoSSW5zdGFuY2VBY2Nlc3NNb2RlEiQKIElOU1RBTkNFX0FDQ0VTU19NT0RFX1VOU1BFQ0lGSUVEEAASIAocSU5TVEFOQ0VfQUNDRVNTX01PREVfUFJJVkFURRABEh8KG0lOU1RBTkNFX0FDQ0VTU19NT0RFX1BVQkxJQxACMpEICg9JbnN0YW5jZVNlcnZpY2USdQoSR2V0SW5zdGFuY2VQcm9maWxlEiQubWVtb3MuYXBpLkdldEluc3RhbmNlUHJvZmlsZVJlcXVlc3QaGi5tZW1vcy5hcGkuSW5zdGFuY2VQcm9maWxlIh2C0+STAhcSFS9hcGkvaW5zdGFuY2UvcHJvZmlsZRKGAQoSR2V0SW5zdGFuY2VTZXR0aW5nEiQubWVtb3MuYXBpLkdldEluc3RhbmNlU2V0dGluZ1JlcXVlc3QaGi5tZW1vcy5hcGkuSW5zdGFuY2VTZXR0aW5nIi7aQQRuYW1lgtPkkwIhEh8vYXBpL3tuYW1lPWluc3RhbmNlL3NldHRpbmdzLyp9Ep8BChhCYXRjaEdldEluc3RhbmNlU2V0dGluZ3MSKi5tZW1vcy5hcGkuQmF0Y2hHZXRJbnN0YW5jZVNldHRpbmdzUmVxdWVzdBorLm1lbW9zLmFwaS5CYXRjaEdldEluc3RhbmNlU2V0dGluZ3NSZXNwb25zZSIqgtPkkwIkOgEqIh8vYXBpL2luc3RhbmNlL3NldHRpbmdzOmJhdGNoR2V0EscBChVVcGRhdGVJbnN0YW5jZVNldHRpbmcSJy5tZW1vcy5hcGkuVXBkYXRlSW5zdGFuY2VTZXR0aW5nUmVxdWVzdBoaLm1lbW9zLmFwaS5JbnN0YW5jZVNldHRpbmciadpBHGluc3RhbmNlX3NldHRpbmcsdXBkYXRlX21hc2uC0+STAkQ6EGluc3RhbmNlX3NldHRpbmcyMC9hcGkve2luc3RhbmNlX3NldHRpbmcubmFtZT1pbnN0YW5jZS9zZXR0aW5ncy8qfRKYAQoYVGVzdEluc3RhbmNlRW1haWxTZXR0aW5nEioubWVtb3MuYXBpLlRlc3RJbnN0YW5jZUVtYWlsU2V0dGluZ1JlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiOILT5JMCMjoBKiItL2FwaS9pbnN0YW5jZS9zZXR0aW5ncy9ub3RpZmljYXRpb246dGVzdEVtYWlsEm0KEEdldEluc3RhbmNlU3RhdHMSIi5tZW1vcy5hcGkuR2V0SW5zdGFuY2VTdGF0c1JlcXVlc3QaGC5tZW1vcy5hcGkuSW5zdGFuY2VTdGF0cyIbgtPkkwIVEhMvYXBpL2luc3RhbmNlL3N0YXRzEocBChZHZXRDb25maWd1cmF0aW9uU3RhdHVzEigubWVtb3MuYXBpLkdldENvbmZpZ3VyYXRpb25TdGF0dXNSZXF1ZXN0Gh4ubWVtb3MuYXBpLkNvbmZpZ3VyYXRpb25TdGF0dXMiI4LT5JMCHRIbL2FwaS9pbnN0YW5jZS9jb25maWd1cmF0aW9uQpMBCg1jb20ubWVtb3MuYXBpQhRJbnN0YW5jZVNlcnZpY2VQcm90b1ABWidnaXRodWIuY29tL3VzZW1lbW9zL21lbW9zL3Byb3RvL2dlbi9hcGmiAgNNQViqAglNZW1vcy5BcGnKAglNZW1vc1xBcGniAhVNZW1vc1xBcGlcR1BCTWV0YWRhdGHqAgpNZW1vczo6QXBpYgZwcm90bzM", [file_api_user_service, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_empty, file_google_protobuf_field_mask, file_google_protobuf_timestamp, file_google_type_color]);
 
 /**
  * InstanceProfile is the basic information about the instance.
@@ -192,14 +192,6 @@ export type InstanceSetting = Message<"memos.api.InstanceSetting"> & {
      */
     value: InstanceSetting_NotificationSetting;
     case: "notificationSetting";
-  } | {
-    /**
-     * The value of the AI setting.
-     *
-     * @generated from field: memos.api.InstanceSetting.AISetting ai_setting = 7;
-     */
-    value: InstanceSetting_AISetting;
-    case: "aiSetting";
   } | {
     /**
      * The value of the ACCESS setting.
@@ -764,144 +756,6 @@ export const InstanceSetting_NotificationSetting_EmailSettingSchema: GenMessage<
   messageDesc(file_api_instance_service, 2, 5, 0);
 
 /**
- * AISetting is the AI provider configuration.
- *
- * @generated from message memos.api.InstanceSetting.AISetting
- */
-export type InstanceSetting_AISetting = Message<"memos.api.InstanceSetting.AISetting"> & {
-  /**
-   * The AI provider configurations available instance-wide.
-   *
-   * @generated from field: repeated memos.api.InstanceSetting.AIProviderConfig providers = 1;
-   */
-  providers: InstanceSetting_AIProviderConfig[];
-
-  /**
-   * The speech-to-text feature configuration.
-   * When unset or transcription.provider_id is empty, transcription is disabled. An update that omits it keeps the
-   * stored configuration.
-   *
-   * @generated from field: memos.api.InstanceSetting.TranscriptionConfig transcription = 2;
-   */
-  transcription?: InstanceSetting_TranscriptionConfig | undefined;
-};
-
-/**
- * Describes the message memos.api.InstanceSetting.AISetting.
- * Use `create(InstanceSetting_AISettingSchema)` to create a new message.
- */
-export const InstanceSetting_AISettingSchema: GenMessage<InstanceSetting_AISetting> = /*@__PURE__*/
-  messageDesc(file_api_instance_service, 2, 6);
-
-/**
- * AIProviderConfig is one callable AI provider connection.
- *
- * @generated from message memos.api.InstanceSetting.AIProviderConfig
- */
-export type InstanceSetting_AIProviderConfig = Message<"memos.api.InstanceSetting.AIProviderConfig"> & {
-  /**
-   * The provider ID. Generated when empty on update.
-   *
-   * @generated from field: string id = 1;
-   */
-  id: string;
-
-  /**
-   * The provider display title.
-   *
-   * @generated from field: string title = 2;
-   */
-  title: string;
-
-  /**
-   * The provider implementation type.
-   *
-   * @generated from field: memos.api.InstanceSetting.AIProviderType type = 3;
-   */
-  type: InstanceSetting_AIProviderType;
-
-  /**
-   * The provider API endpoint. Defaults to the provider's public endpoint when empty.
-   *
-   * @generated from field: string endpoint = 4;
-   */
-  endpoint: string;
-
-  /**
-   * Input only. The provider API key. Never returned; an empty value keeps the stored key.
-   *
-   * @generated from field: string api_key = 5;
-   */
-  apiKey: string;
-
-  /**
-   * Output only. Whether an API key is stored for this provider.
-   *
-   * @generated from field: bool api_key_set = 6;
-   */
-  apiKeySet: boolean;
-
-  /**
-   * Output only. A masked hint of the stored API key.
-   *
-   * @generated from field: string api_key_hint = 7;
-   */
-  apiKeyHint: string;
-};
-
-/**
- * Describes the message memos.api.InstanceSetting.AIProviderConfig.
- * Use `create(InstanceSetting_AIProviderConfigSchema)` to create a new message.
- */
-export const InstanceSetting_AIProviderConfigSchema: GenMessage<InstanceSetting_AIProviderConfig> = /*@__PURE__*/
-  messageDesc(file_api_instance_service, 2, 7);
-
-/**
- * TranscriptionConfig is the speech-to-text feature configuration.
- *
- * @generated from message memos.api.InstanceSetting.TranscriptionConfig
- */
-export type InstanceSetting_TranscriptionConfig = Message<"memos.api.InstanceSetting.TranscriptionConfig"> & {
-  /**
-   * The ID of the provider used for transcription; must reference an entry in AISetting.providers.
-   * Empty means transcription is disabled.
-   *
-   * @generated from field: string provider_id = 1;
-   */
-  providerId: string;
-
-  /**
-   * The provider-specific model identifier. Hidden from non-admins.
-   * Empty falls back to the engine default (whisper-1 for OPENAI providers, gemini-2.5-flash for GEMINI providers).
-   *
-   * @generated from field: string model = 2;
-   */
-  model: string;
-
-  /**
-   * The default ISO 639-1 language hint sent to the provider. Hidden from non-admins.
-   * Empty lets the provider auto-detect.
-   *
-   * @generated from field: string language = 3;
-   */
-  language: string;
-
-  /**
-   * A default spelling and vocabulary hint passed to the provider. Hidden from non-admins.
-   *
-   * @generated from field: string prompt = 4;
-   */
-  prompt: string;
-};
-
-/**
- * Describes the message memos.api.InstanceSetting.TranscriptionConfig.
- * Use `create(InstanceSetting_TranscriptionConfigSchema)` to create a new message.
- */
-export const InstanceSetting_TranscriptionConfigSchema: GenMessage<InstanceSetting_TranscriptionConfig> = /*@__PURE__*/
-  messageDesc(file_api_instance_service, 2, 8);
-
-/**
  * AccessSetting is the instance access policy.
  *
  * @generated from message memos.api.InstanceSetting.AccessSetting
@@ -920,7 +774,7 @@ export type InstanceSetting_AccessSetting = Message<"memos.api.InstanceSetting.A
  * Use `create(InstanceSetting_AccessSettingSchema)` to create a new message.
  */
 export const InstanceSetting_AccessSettingSchema: GenMessage<InstanceSetting_AccessSetting> = /*@__PURE__*/
-  messageDesc(file_api_instance_service, 2, 9);
+  messageDesc(file_api_instance_service, 2, 6);
 
 /**
  * UsageLimitsSetting is an ordered list of limit sets. The first entry that
@@ -945,7 +799,7 @@ export type InstanceSetting_UsageLimitsSetting = Message<"memos.api.InstanceSett
  * Use `create(InstanceSetting_UsageLimitsSettingSchema)` to create a new message.
  */
 export const InstanceSetting_UsageLimitsSettingSchema: GenMessage<InstanceSetting_UsageLimitsSetting> = /*@__PURE__*/
-  messageDesc(file_api_instance_service, 2, 10);
+  messageDesc(file_api_instance_service, 2, 7);
 
 /**
  * UsageLimit is one entry: who it applies to and the limit for each
@@ -1005,7 +859,7 @@ export type InstanceSetting_UsageLimitsSetting_UsageLimit = Message<"memos.api.I
  * Use `create(InstanceSetting_UsageLimitsSetting_UsageLimitSchema)` to create a new message.
  */
 export const InstanceSetting_UsageLimitsSetting_UsageLimitSchema: GenMessage<InstanceSetting_UsageLimitsSetting_UsageLimit> = /*@__PURE__*/
-  messageDesc(file_api_instance_service, 2, 10, 0);
+  messageDesc(file_api_instance_service, 2, 7, 0);
 
 /**
  * Key identifies an instance setting.
@@ -1045,13 +899,6 @@ export enum InstanceSetting_Key {
    * @generated from enum value: NOTIFICATION = 5;
    */
   NOTIFICATION = 5,
-
-  /**
-   * AI provider settings.
-   *
-   * @generated from enum value: AI = 6;
-   */
-  AI = 6,
 
   /**
    * Instance access policy settings.
@@ -1112,38 +959,6 @@ export enum InstanceSetting_StorageType {
  */
 export const InstanceSetting_StorageTypeSchema: GenEnum<InstanceSetting_StorageType> = /*@__PURE__*/
   enumDesc(file_api_instance_service, 2, 1);
-
-/**
- * AIProviderType is the provider implementation type.
- *
- * @generated from enum memos.api.InstanceSetting.AIProviderType
- */
-export enum InstanceSetting_AIProviderType {
-  /**
-   * @generated from enum value: AI_PROVIDER_TYPE_UNSPECIFIED = 0;
-   */
-  AI_PROVIDER_TYPE_UNSPECIFIED = 0,
-
-  /**
-   * OpenAI API. The endpoint defaults to https://api.openai.com/v1.
-   *
-   * @generated from enum value: OPENAI = 1;
-   */
-  OPENAI = 1,
-
-  /**
-   * Google Gemini API. The endpoint defaults to https://generativelanguage.googleapis.com/v1beta.
-   *
-   * @generated from enum value: GEMINI = 2;
-   */
-  GEMINI = 2,
-}
-
-/**
- * Describes the enum memos.api.InstanceSetting.AIProviderType.
- */
-export const InstanceSetting_AIProviderTypeSchema: GenEnum<InstanceSetting_AIProviderType> = /*@__PURE__*/
-  enumDesc(file_api_instance_service, 2, 2);
 
 /**
  * Request message for InstanceService.GetInstanceSetting.
@@ -1494,7 +1309,7 @@ export enum InstanceAccessMode {
   UNSPECIFIED = 0,
 
   /**
-   * Unauthenticated users may only reach the endpoints needed to sign in, register and open share links.
+   * Unauthenticated users may only reach the endpoints needed to sign in or complete first-time setup.
    * This is the default.
    *
    * @generated from enum value: INSTANCE_ACCESS_MODE_PRIVATE = 1;
@@ -1532,8 +1347,7 @@ export const InstanceService: GenService<{
     output: typeof InstanceProfileSchema;
   },
   /**
-   * GetInstanceSetting gets an instance setting. Available without authentication, except STORAGE and NOTIFICATION,
-   * which are admin only, and AI, which requires a signed-in user and hides transcription defaults from non-admins.
+   * GetInstanceSetting reads GENERAL and ACCESS during browser bootstrap. Other supported keys require the administrator.
    *
    * @generated from rpc memos.api.InstanceService.GetInstanceSetting
    */

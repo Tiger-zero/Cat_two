@@ -4,7 +4,6 @@ import (
 	"context"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
@@ -12,6 +11,7 @@ import (
 
 	apipb "github.com/usememos/memos/proto/gen/api"
 	"github.com/usememos/memos/store"
+	teststore "github.com/usememos/memos/store/test"
 )
 
 func TestDeleteMemoShare_VerifiesShareBelongsToMemo(t *testing.T) {
@@ -113,83 +113,11 @@ func TestDeleteMemoShare_OwnerCanRevokeLegacyAdminShare(t *testing.T) {
 	share, err := ts.Store.GetMemoShare(ctx, &store.FindMemoShare{UID: new(shareToken)})
 	require.NoError(t, err)
 	require.Nil(t, share)
-	_, err = ts.Service.GetSharedMemo(ctx, &apipb.GetSharedMemoRequest{ShareToken: shareToken})
-	require.Equal(t, codes.NotFound, status.Code(err))
-}
-
-func TestCreateMemoShare_DisabledForMemoOwner(t *testing.T) {
-	ctx := context.Background()
-	ts := NewTestService(t)
-	defer ts.Cleanup()
-
-	owner, err := ts.CreateRegularUser(ctx, "share-disabled-owner")
-	require.NoError(t, err)
-	ownerCtx := ts.CreateUserContext(ctx, owner.ID)
-	memo, err := ts.Service.CreateMemo(ownerCtx, &apipb.CreateMemoRequest{
-		Memo: &apipb.Memo{Content: "this note belongs to its author"},
-	})
-	require.NoError(t, err)
-
-	share, err := ts.Service.CreateMemoShare(ownerCtx, &apipb.CreateMemoShareRequest{Parent: memo.Name, MemoShare: &apipb.MemoShare{}})
-	require.Equal(t, codes.FailedPrecondition, status.Code(err))
-	require.Nil(t, share)
-	shares, err := ts.Service.ListMemoShares(ownerCtx, &apipb.ListMemoSharesRequest{Parent: memo.Name})
-	require.NoError(t, err)
-	require.Empty(t, shares.MemoShares)
-}
-
-func TestGetSharedMemo_LegacyTokensNeverGrantAccess(t *testing.T) {
-	ctx := context.Background()
-	ts := NewTestService(t)
-	defer ts.Cleanup()
-
-	owner, err := ts.CreateRegularUser(ctx, "legacy-token-owner")
-	require.NoError(t, err)
-	other, err := ts.CreateRegularUser(ctx, "legacy-token-other")
-	require.NoError(t, err)
-	admin, err := ts.CreateHostUser(ctx, "legacy-token-admin")
-	require.NoError(t, err)
-	ownerCtx := ts.CreateUserContext(ctx, owner.ID)
-
-	parent, err := ts.Service.CreateMemo(ownerCtx, &apipb.CreateMemoRequest{
-		Memo: &apipb.Memo{Content: "parent is author-only"},
-	})
-	require.NoError(t, err)
-	comment, err := ts.Service.CreateMemoComment(ownerCtx, &apipb.CreateMemoCommentRequest{
-		Parent: parent.Name, Comment: &apipb.Memo{Content: "comment is author-only"},
-	})
-	require.NoError(t, err)
-	visibleComment, err := ts.Service.GetMemo(ownerCtx, &apipb.GetMemoRequest{Name: comment.Name})
-	require.NoError(t, err)
-	require.Equal(t, parent.Name, visibleComment.GetParent())
-	require.NotEmpty(t, visibleComment.Relations)
-
-	reaction, err := ts.Service.UpsertMemoReaction(ownerCtx, &apipb.UpsertMemoReactionRequest{
-		Parent: parent.Name, Reaction: &apipb.Reaction{ReactionType: "👍"},
-	})
-	require.NoError(t, err)
-	visibleParent, err := ts.Service.GetMemo(ownerCtx, &apipb.GetMemoRequest{Name: parent.Name})
-	require.NoError(t, err)
-	require.Len(t, visibleParent.Reactions, 1)
-	require.Equal(t, reaction.Name, visibleParent.Reactions[0].Name)
-
-	seedLegacyMemoShare(ctx, t, ts, parent.Name, owner.ID, "active-legacy-token", nil)
-	seedLegacyMemoShare(ctx, t, ts, parent.Name, owner.ID, "expired-legacy-token", new(time.Now().Add(-time.Hour).Unix()))
-	seedLegacyMemoShare(ctx, t, ts, comment.Name, owner.ID, "comment-legacy-token", nil)
-	for _, token := range []string{"active-legacy-token", "expired-legacy-token", "comment-legacy-token", "missing-token"} {
-		t.Run(token, func(t *testing.T) {
-			for _, actor := range []context.Context{ctx, ownerCtx, ts.CreateUserContext(ctx, other.ID), ts.CreateUserContext(ctx, admin.ID)} {
-				memo, err := ts.Service.GetSharedMemo(actor, &apipb.GetSharedMemoRequest{ShareToken: token})
-				require.Equal(t, codes.NotFound, status.Code(err))
-				require.Nil(t, memo)
-			}
-		})
-	}
 }
 
 func seedLegacyMemoShare(ctx context.Context, t *testing.T, ts *TestService, memoName string, creatorID int32, token string, expiresTs *int64) string {
 	t.Helper()
-	_, err := ts.Store.CreateMemoShare(ctx, &store.MemoShare{
+	_, err := teststore.SeedLegacyMemoShare(ctx, ts.Store, &store.MemoShare{
 		UID: token, MemoID: parseMemoIDFromNameForTest(t, ts, memoName), CreatorID: creatorID, ExpiresTs: expiresTs,
 	})
 	require.NoError(t, err)

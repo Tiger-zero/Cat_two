@@ -73,6 +73,7 @@ func newGoldenFixture() goldenFixture {
 					Path:          AttachmentPath("att1c9d", "whiteboard photo.jpg"),
 					CreateTime:    "2026-03-02T14:05:30Z",
 					MediaMetadata: json.RawMessage(`{"width":4032,"height":3024}`),
+					MotionMedia:   json.RawMessage(`{"family":"APPLE_LIVE_PHOTO","role":"STILL","groupId":"board"}`),
 				}, {
 					UID:          "att77e0",
 					Filename:     "spec.pdf",
@@ -207,6 +208,9 @@ func TestGoldenArchives(t *testing.T) {
 			archive := readArchive(t, data)
 			fixture := newGoldenFixture()
 			fixture.manifest.FormatVersion = filepath.Base(filepath.Dir(path))
+			if fixture.manifest.FormatVersion != "1.2" {
+				fixture.memos[1].Attachments[0].MotionMedia = nil
+			}
 			if fixture.manifest.FormatVersion == "1.0" {
 				fixture.memos[1].AnnotationOf = ""
 			}

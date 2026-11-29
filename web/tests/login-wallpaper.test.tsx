@@ -68,6 +68,8 @@ describe("sign-in wallpaper", () => {
     expect(result.current?.title).toBe("one");
     await act(() => vi.advanceTimersByTimeAsync(eightHours));
     expect(result.current).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(eightHours));
+    expect(request).toHaveBeenCalledTimes(2);
     rerender({ enabled: false });
     await act(() => vi.advanceTimersByTimeAsync(eightHours));
     expect(request).toHaveBeenCalledTimes(2);

@@ -58,7 +58,7 @@ const Editor = forwardRef(function Editor(props: EditorProps, ref: React.Forward
   }, [value]);
   // A user can only author their own memos. Reuse the current-user stats query
   // instead of fetching and aggregating every user's tags for autocomplete.
-  const { data: tagData } = useTagCounts(true);
+  const { data: tagData } = useTagCounts();
   const tagsRef = useRef<string[]>([]);
   tagsRef.current = useMemo(() => Object.keys(tagData ?? {}), [tagData]);
 

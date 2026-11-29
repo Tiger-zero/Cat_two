@@ -1,4 +1,4 @@
-import { accessSessionID, endAccessSession, getAccessSessionToken, onAccessTokenChange } from "@/auth-state";
+import { accessSessionID, endAccessSession, getAccessToken, onAccessTokenChange } from "@/auth-state";
 import { AUTH_REASON_IDLE_SESSION } from "@/utils/redirect-safety";
 
 const IDLE_LIMIT_MS = 45 * 60_000;
@@ -89,7 +89,7 @@ export function monitorIdleSession(): () => void {
   let timer: number | undefined;
   const check = () => {
     window.clearTimeout(timer);
-    const token = getAccessSessionToken();
+    const token = getAccessToken();
     const deadline = readDeadline(accessSessionID(token));
     if (!deadline) return;
     const delay = deadline - Date.now();

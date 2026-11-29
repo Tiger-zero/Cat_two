@@ -16,7 +16,7 @@ func EnqueueAttachmentStorageCleanup(ctx context.Context, tx interface {
 	ExecContext(context.Context, string, ...any) (sql.Result, error)
 }, attachments []*Attachment, insert string) error {
 	for _, attachment := range attachments {
-		if _, err := tx.ExecContext(ctx, insert, attachment.ID, attachment.UID, attachment.CreatorID, attachment.MemoID,
+		if _, err := tx.ExecContext(ctx, insert, attachment.UID, attachment.CreatorID, attachment.MemoID,
 			attachment.StorageType.String(), attachment.Reference, "{}"); err != nil {
 			return err
 		}
@@ -26,7 +26,11 @@ func EnqueueAttachmentStorageCleanup(ctx context.Context, tx interface {
 
 // ListMemoTrashAttachmentCleanup returns a page of jobs ready for an attempt.
 func (s *Store) ListMemoTrashAttachmentCleanup(ctx context.Context, afterID int32, now time.Time, limit int) ([]*Attachment, error) {
-	return s.driver.ListMemoTrashAttachmentCleanup(ctx, afterID, now.Unix(), limit)
+	return s.driver.ListMemoTrashAttachmentCleanup(ctx, afterID, now.Unix(), limit, "")
+}
+
+func (s *Store) PendingAttachmentCleanup(ctx context.Context, uid string, now time.Time) ([]*Attachment, error) {
+	return s.driver.ListMemoTrashAttachmentCleanup(ctx, 0, now.Unix(), 100, uid)
 }
 
 // RunMemoTrashAttachmentCleanup leases an attachment job and attempts it.
@@ -46,7 +50,10 @@ func (s *Store) RunMemoTrashAttachmentCleanup(ctx context.Context, attachment *A
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	if err := s.DeleteAttachmentStorage(ctx, attachment); err != nil {
+	// All live rows, including the replacement with the same UID, protect their file.
+	file := *attachment
+	file.ID = 0
+	if err := s.DeleteAttachmentStorage(ctx, &file); err != nil {
 		return err
 	}
 	return s.driver.CompleteMemoTrashAttachmentCleanup(ctx, attachment.ID, retryAt)

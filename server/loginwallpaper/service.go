@@ -49,7 +49,7 @@ type entry struct {
 // Service owns a single background worker. Public requests only read local files.
 type Service struct {
 	dir     string
-	enabled func(context.Context) (bool, error)
+	enabled atomic.Bool
 	fetch   func(context.Context, string, []string) (*picture, error)
 	current atomic.Pointer[entry]
 	wake    chan struct{}
@@ -58,8 +58,9 @@ type Service struct {
 }
 
 // New restores the current picture from the instance's dedicated login cache.
-func New(dataDir string, enabled func(context.Context) (bool, error)) *Service {
-	s := &Service{dir: filepath.Join(dataDir, "cache", "login-wallpaper"), enabled: enabled, wake: make(chan struct{}, 1)}
+func New(dataDir string, enabled bool) *Service {
+	s := &Service{dir: filepath.Join(dataDir, "cache", "login-wallpaper"), wake: make(chan struct{}, 1)}
+	s.enabled.Store(enabled)
 	client := newBingClient()
 	s.fetch = func(ctx context.Context, previous string, recent []string) (*picture, error) {
 		return fetchBing(ctx, client, previous, recent)
@@ -81,6 +82,7 @@ func New(dataDir string, enabled func(context.Context) (bool, error)) *Service {
 
 // SetEnabled wakes the worker after a settings change and cancels an in-flight download when disabled.
 func (s *Service) SetEnabled(enabled bool) {
+	s.enabled.Store(enabled)
 	if !enabled {
 		s.mu.Lock()
 		if s.cancel != nil {
@@ -128,11 +130,7 @@ func (s *Service) Run(ctx context.Context) {
 }
 
 func (s *Service) refresh(ctx context.Context, now time.Time) (time.Duration, error) {
-	enabled, err := s.enabled(ctx)
-	if err != nil {
-		return retryAfter, err
-	}
-	if !enabled {
+	if !s.enabled.Load() {
 		return retention, nil
 	}
 	var previous string
@@ -241,9 +239,13 @@ func (s *Service) serve(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	current := s.current.Load()
-	enabled, err := s.enabled(r.Context())
-	if err != nil || !enabled || current == nil {
+	if !s.enabled.Load() {
 		httphandler.NotFound(w, r)
+		return
+	}
+	if current == nil {
+		w.Header().Set("Retry-After", "60")
+		w.WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
 	if r.URL.Path == metadataPath {

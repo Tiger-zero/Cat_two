@@ -111,14 +111,6 @@ func (s *ConnectServiceHandler) ListUsers(ctx context.Context, req *connect.Requ
 	return connect.NewResponse(resp), nil
 }
 
-func (s *ConnectServiceHandler) BatchGetUsers(ctx context.Context, req *connect.Request[apipb.BatchGetUsersRequest]) (*connect.Response[apipb.BatchGetUsersResponse], error) {
-	resp, err := s.APIService.BatchGetUsers(ctx, req.Msg)
-	if err != nil {
-		return nil, convertGRPCError(err)
-	}
-	return connect.NewResponse(resp), nil
-}
-
 func (s *ConnectServiceHandler) GetUser(ctx context.Context, req *connect.Request[apipb.GetUserRequest]) (*connect.Response[apipb.User], error) {
 	resp, err := s.APIService.GetUser(ctx, req.Msg)
 	if err != nil {
@@ -147,14 +139,6 @@ func (s *ConnectServiceHandler) DeleteUser(ctx context.Context, req *connect.Req
 	return connectWithHeaderCarrier(ctx, func(ctx context.Context) (*emptypb.Empty, error) {
 		return s.APIService.DeleteUser(ctx, req.Msg)
 	})
-}
-
-func (s *ConnectServiceHandler) ListUserStats(ctx context.Context, req *connect.Request[apipb.ListUserStatsRequest]) (*connect.Response[apipb.ListUserStatsResponse], error) {
-	resp, err := s.APIService.ListUserStats(ctx, req.Msg)
-	if err != nil {
-		return nil, convertGRPCError(err)
-	}
-	return connect.NewResponse(resp), nil
 }
 
 func (s *ConnectServiceHandler) GetUserStats(ctx context.Context, req *connect.Request[apipb.GetUserStatsRequest]) (*connect.Response[apipb.UserStats], error) {
@@ -343,14 +327,6 @@ func (s *ConnectServiceHandler) DeleteMemoReaction(ctx context.Context, req *con
 	return connect.NewResponse(resp), nil
 }
 
-func (s *ConnectServiceHandler) CreateMemoShare(ctx context.Context, req *connect.Request[apipb.CreateMemoShareRequest]) (*connect.Response[apipb.MemoShare], error) {
-	resp, err := s.APIService.CreateMemoShare(ctx, req.Msg)
-	if err != nil {
-		return nil, convertGRPCError(err)
-	}
-	return connect.NewResponse(resp), nil
-}
-
 func (s *ConnectServiceHandler) ListMemoShares(ctx context.Context, req *connect.Request[apipb.ListMemoSharesRequest]) (*connect.Response[apipb.ListMemoSharesResponse], error) {
 	resp, err := s.APIService.ListMemoShares(ctx, req.Msg)
 	if err != nil {
@@ -361,14 +337,6 @@ func (s *ConnectServiceHandler) ListMemoShares(ctx context.Context, req *connect
 
 func (s *ConnectServiceHandler) DeleteMemoShare(ctx context.Context, req *connect.Request[apipb.DeleteMemoShareRequest]) (*connect.Response[emptypb.Empty], error) {
 	resp, err := s.APIService.DeleteMemoShare(ctx, req.Msg)
-	if err != nil {
-		return nil, convertGRPCError(err)
-	}
-	return connect.NewResponse(resp), nil
-}
-
-func (s *ConnectServiceHandler) GetSharedMemo(ctx context.Context, req *connect.Request[apipb.GetSharedMemoRequest]) (*connect.Response[apipb.Memo], error) {
-	resp, err := s.APIService.GetSharedMemo(ctx, req.Msg)
 	if err != nil {
 		return nil, convertGRPCError(err)
 	}

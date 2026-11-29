@@ -19,16 +19,12 @@ var PublicMethods = map[string]struct{}{
 	"/memos.api.InstanceService/BatchGetInstanceSettings": {},
 
 	// User Service - account registration and profiles
-	"/memos.api.UserService/CreateUser":    {}, // Registration policy is enforced in UserService
-	"/memos.api.UserService/GetUser":       {},
-	"/memos.api.UserService/BatchGetUsers": {},
+	"/memos.api.UserService/CreateUser": {}, // Registration policy is enforced in UserService
+	"/memos.api.UserService/GetUser":    {},
 
 	// Link previews do not read stored notes.
 	"/memos.api.MemoService/GetLinkMetadata":      {},
 	"/memos.api.MemoService/BatchGetLinkMetadata": {},
-
-	// Disabled share links return the same not-found result for every caller.
-	"/memos.api.MemoService/GetSharedMemo": {},
 }
 
 // IsPublicMethod checks if a procedure path is public (no authentication required).
@@ -41,8 +37,7 @@ func IsPublicMethod(procedure string) bool {
 // AuthBootstrapMethods is the subset of PublicMethods that stays reachable by
 // anonymous callers even when the instance access mode is PRIVATE.
 //
-// It allows sign-in, permitted account registration, and consistent rejection
-// of retired share links. Every entry here
+// It allows sign-in and initial account registration. Every entry here
 // MUST also exist in PublicMethods.
 var AuthBootstrapMethods = map[string]struct{}{
 	// Auth Service - sign-in and token refresh.
@@ -56,9 +51,6 @@ var AuthBootstrapMethods = map[string]struct{}{
 
 	// User Service - CreateUser applies registration and password-auth settings.
 	"/memos.api.UserService/CreateUser": {},
-
-	// Retired share links return not found on both instance access modes.
-	"/memos.api.MemoService/GetSharedMemo": {},
 }
 
 // IsAuthBootstrapMethod reports whether an anonymous request to procedure is one

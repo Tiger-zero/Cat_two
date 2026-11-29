@@ -28,7 +28,6 @@ func TestAuthorizerPrivateInstanceRegistration(t *testing.T) {
 		listMemos     = "/memos.api.MemoService/ListMemos"
 		listReactions = "/memos.api.MemoService/ListMemoReactions"
 		listRelations = "/memos.api.MemoService/ListMemoRelations"
-		getSharedMemo = "/memos.api.MemoService/GetSharedMemo"
 	)
 
 	// Anonymous request with no Authorization header resolves to no identity.
@@ -37,7 +36,6 @@ func TestAuthorizerPrivateInstanceRegistration(t *testing.T) {
 	// Registration and other bootstrap methods are allowed; browsing is still gated.
 	require.NoError(t, authorizer.CheckAccess(ctx, createUser, nil))
 	require.NoError(t, authorizer.CheckAccess(ctx, signIn, nil))
-	require.NoError(t, authorizer.CheckAccess(ctx, getSharedMemo, nil))
 	require.ErrorIs(t, authorizer.CheckAccess(ctx, listMemos, nil), api.ErrUnauthenticated)
 	require.ErrorIs(t, authorizer.CheckAccess(ctx, listReactions, nil), api.ErrUnauthenticated)
 	require.ErrorIs(t, authorizer.CheckAccess(ctx, listRelations, nil), api.ErrUnauthenticated)

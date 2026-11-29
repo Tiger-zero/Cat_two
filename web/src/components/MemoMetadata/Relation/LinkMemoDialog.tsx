@@ -71,7 +71,7 @@ export const LinkMemoDialog = ({
                           {memo.createTime && timestampDate(memo.createTime).toLocaleString(i18n.language, { timeZone: APP_TIME_ZONE })}
                         </span>
                       </div>
-                      <MemoPreview name={memo.name} content={memo.content} attachments={memo.attachments} showMemoId />
+                      <MemoPreview memo={memo} showMemoId />
                     </div>
                   </div>
                 );

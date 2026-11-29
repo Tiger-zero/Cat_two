@@ -21,8 +21,7 @@ service InstanceService {
     option (google.api.http) = {get: "/api/instance/profile"};
   }
 
-  // GetInstanceSetting gets an instance setting. Available without authentication, except STORAGE and NOTIFICATION,
-  // which are admin only, and AI, which requires a signed-in user and hides transcription defaults from non-admins.
+  // GetInstanceSetting reads GENERAL and ACCESS during browser bootstrap. Other supported keys require the administrator.
   rpc GetInstanceSetting(GetInstanceSettingRequest) returns (InstanceSetting) {
     option (google.api.http) = {get: "/api/{name=instance/settings/*}"};
     option (google.api.method_signature) = "name";
@@ -70,7 +69,7 @@ service InstanceService {
 // InstanceAccessMode controls whether unauthenticated users may access instance content.
 enum InstanceAccessMode {
   INSTANCE_ACCESS_MODE_UNSPECIFIED = 0;
-  // Unauthenticated users may only reach the endpoints needed to sign in, register and open share links.
+  // Unauthenticated users may only reach the endpoints needed to sign in or complete first-time setup.
   // This is the default.
   INSTANCE_ACCESS_MODE_PRIVATE = 1;
   // Unauthenticated users may read public content.
@@ -135,8 +134,8 @@ message InstanceSetting {
   // Format: instance/settings/{setting}
   string name = 1 [(google.api.field_behavior) = IDENTIFIER];
 
-  reserved 4;
-  reserved "memo_related_setting";
+  reserved 4, 7;
+  reserved "memo_related_setting", "ai_setting";
 
   // The setting value. The set field matches the key in name.
   oneof value {
@@ -148,8 +147,6 @@ message InstanceSetting {
     TagsSetting tags_setting = 5;
     // The value of the NOTIFICATION setting.
     NotificationSetting notification_setting = 6;
-    // The value of the AI setting.
-    AISetting ai_setting = 7;
     // The value of the ACCESS setting.
     AccessSetting access_setting = 8;
     // The value of the USAGE_LIMITS setting.
@@ -163,14 +160,12 @@ message InstanceSetting {
     GENERAL = 1;
     // Attachment storage settings.
     STORAGE = 2;
-    reserved 3;
-    reserved "MEMO_RELATED";
+    reserved 3, 6;
+    reserved "MEMO_RELATED", "AI";
     // Tag metadata.
     TAGS = 4;
     // Notification transport settings.
     NOTIFICATION = 5;
-    // AI provider settings.
-    AI = 6;
     // Instance access policy settings.
     ACCESS = 7;
     // Usage limits.
@@ -186,15 +181,6 @@ message InstanceSetting {
     LOCAL = 2;
     // Stores attachment content in an S3-compatible object store.
     S3 = 3;
-  }
-
-  // AIProviderType is the provider implementation type.
-  enum AIProviderType {
-    AI_PROVIDER_TYPE_UNSPECIFIED = 0;
-    // OpenAI API. The endpoint defaults to https://api.openai.com/v1.
-    OPENAI = 1;
-    // Google Gemini API. The endpoint defaults to https://generativelanguage.googleapis.com/v1beta.
-    GEMINI = 2;
   }
 
   // GeneralSetting is the general instance configuration.
@@ -400,59 +386,6 @@ message InstanceSetting {
       // The Reply-To email address.
       string reply_to = 10;
     }
-  }
-
-  // AISetting is the AI provider configuration.
-  message AISetting {
-    // The AI provider configurations available instance-wide.
-    repeated AIProviderConfig providers = 1;
-
-    // The speech-to-text feature configuration.
-    // When unset or transcription.provider_id is empty, transcription is disabled. An update that omits it keeps the
-    // stored configuration.
-    TranscriptionConfig transcription = 2;
-  }
-
-  // AIProviderConfig is one callable AI provider connection.
-  message AIProviderConfig {
-    // The provider ID. Generated when empty on update.
-    string id = 1;
-
-    // The provider display title.
-    string title = 2;
-
-    // The provider implementation type.
-    AIProviderType type = 3;
-
-    // The provider API endpoint. Defaults to the provider's public endpoint when empty.
-    string endpoint = 4;
-
-    // Input only. The provider API key. Never returned; an empty value keeps the stored key.
-    string api_key = 5 [(google.api.field_behavior) = INPUT_ONLY];
-
-    // Output only. Whether an API key is stored for this provider.
-    bool api_key_set = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
-
-    // Output only. A masked hint of the stored API key.
-    string api_key_hint = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
-  }
-
-  // TranscriptionConfig is the speech-to-text feature configuration.
-  message TranscriptionConfig {
-    // The ID of the provider used for transcription; must reference an entry in AISetting.providers.
-    // Empty means transcription is disabled.
-    string provider_id = 1;
-
-    // The provider-specific model identifier. Hidden from non-admins.
-    // Empty falls back to the engine default (whisper-1 for OPENAI providers, gemini-2.5-flash for GEMINI providers).
-    string model = 2;
-
-    // The default ISO 639-1 language hint sent to the provider. Hidden from non-admins.
-    // Empty lets the provider auto-detect.
-    string language = 3;
-
-    // A default spelling and vocabulary hint passed to the provider. Hidden from non-admins.
-    string prompt = 4;
   }
 
   // AccessSetting is the instance access policy.

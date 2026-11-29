@@ -74,15 +74,9 @@ const (
 	// MemoServiceListMemoSharesProcedure is the fully-qualified name of the MemoService's
 	// ListMemoShares RPC.
 	MemoServiceListMemoSharesProcedure = "/memos.api.MemoService/ListMemoShares"
-	// MemoServiceCreateMemoShareProcedure is the fully-qualified name of the MemoService's
-	// CreateMemoShare RPC.
-	MemoServiceCreateMemoShareProcedure = "/memos.api.MemoService/CreateMemoShare"
 	// MemoServiceDeleteMemoShareProcedure is the fully-qualified name of the MemoService's
 	// DeleteMemoShare RPC.
 	MemoServiceDeleteMemoShareProcedure = "/memos.api.MemoService/DeleteMemoShare"
-	// MemoServiceGetSharedMemoProcedure is the fully-qualified name of the MemoService's GetSharedMemo
-	// RPC.
-	MemoServiceGetSharedMemoProcedure = "/memos.api.MemoService/GetSharedMemo"
 	// MemoServiceGetLinkMetadataProcedure is the fully-qualified name of the MemoService's
 	// GetLinkMetadata RPC.
 	MemoServiceGetLinkMetadataProcedure = "/memos.api.MemoService/GetLinkMetadata"
@@ -142,18 +136,10 @@ type MemoServiceClient interface {
 	// UpsertMemoReaction adds or updates the authenticated user's reaction on a
 	// memo. Requires read access to the memo.
 	UpsertMemoReaction(context.Context, *connect.Request[api.UpsertMemoReactionRequest]) (*connect.Response[api.Reaction], error)
-	// ListMemoShares lists all share links for a memo. Requires the memo creator
-	// or an instance administrator.
+	// ListMemoShares lists retired share records belonging to the authenticated memo owner.
 	ListMemoShares(context.Context, *connect.Request[api.ListMemoSharesRequest]) (*connect.Response[api.ListMemoSharesResponse], error)
-	// CreateMemoShare creates a share link for a memo. Requires the memo creator
-	// or an instance administrator. Only active memos can be shared.
-	CreateMemoShare(context.Context, *connect.Request[api.CreateMemoShareRequest]) (*connect.Response[api.MemoShare], error)
-	// DeleteMemoShare revokes a share link. Requires the memo creator or an
-	// instance administrator.
+	// DeleteMemoShare removes a retired share record belonging to the authenticated memo owner.
 	DeleteMemoShare(context.Context, *connect.Request[api.DeleteMemoShareRequest]) (*connect.Response[emptypb.Empty], error)
-	// GetSharedMemo resolves a share token to its memo. No authentication is
-	// required. Returns NOT_FOUND if the token is invalid or expired.
-	GetSharedMemo(context.Context, *connect.Request[api.GetSharedMemoRequest]) (*connect.Response[api.Memo], error)
 	// GetLinkMetadata fetches the title, description, and image of a link.
 	GetLinkMetadata(context.Context, *connect.Request[api.GetLinkMetadataRequest]) (*connect.Response[api.LinkMetadata], error)
 	// BatchGetLinkMetadata fetches the metadata of up to 10 links.
@@ -261,22 +247,10 @@ func NewMemoServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(memoServiceMethods.ByName("ListMemoShares")),
 			connect.WithClientOptions(opts...),
 		),
-		createMemoShare: connect.NewClient[api.CreateMemoShareRequest, api.MemoShare](
-			httpClient,
-			baseURL+MemoServiceCreateMemoShareProcedure,
-			connect.WithSchema(memoServiceMethods.ByName("CreateMemoShare")),
-			connect.WithClientOptions(opts...),
-		),
 		deleteMemoShare: connect.NewClient[api.DeleteMemoShareRequest, emptypb.Empty](
 			httpClient,
 			baseURL+MemoServiceDeleteMemoShareProcedure,
 			connect.WithSchema(memoServiceMethods.ByName("DeleteMemoShare")),
-			connect.WithClientOptions(opts...),
-		),
-		getSharedMemo: connect.NewClient[api.GetSharedMemoRequest, api.Memo](
-			httpClient,
-			baseURL+MemoServiceGetSharedMemoProcedure,
-			connect.WithSchema(memoServiceMethods.ByName("GetSharedMemo")),
 			connect.WithClientOptions(opts...),
 		),
 		getLinkMetadata: connect.NewClient[api.GetLinkMetadataRequest, api.LinkMetadata](
@@ -311,9 +285,7 @@ type memoServiceClient struct {
 	deleteMemoReaction   *connect.Client[api.DeleteMemoReactionRequest, emptypb.Empty]
 	upsertMemoReaction   *connect.Client[api.UpsertMemoReactionRequest, api.Reaction]
 	listMemoShares       *connect.Client[api.ListMemoSharesRequest, api.ListMemoSharesResponse]
-	createMemoShare      *connect.Client[api.CreateMemoShareRequest, api.MemoShare]
 	deleteMemoShare      *connect.Client[api.DeleteMemoShareRequest, emptypb.Empty]
-	getSharedMemo        *connect.Client[api.GetSharedMemoRequest, api.Memo]
 	getLinkMetadata      *connect.Client[api.GetLinkMetadataRequest, api.LinkMetadata]
 	batchGetLinkMetadata *connect.Client[api.BatchGetLinkMetadataRequest, api.BatchGetLinkMetadataResponse]
 }
@@ -393,19 +365,9 @@ func (c *memoServiceClient) ListMemoShares(ctx context.Context, req *connect.Req
 	return c.listMemoShares.CallUnary(ctx, req)
 }
 
-// CreateMemoShare calls memos.api.MemoService.CreateMemoShare.
-func (c *memoServiceClient) CreateMemoShare(ctx context.Context, req *connect.Request[api.CreateMemoShareRequest]) (*connect.Response[api.MemoShare], error) {
-	return c.createMemoShare.CallUnary(ctx, req)
-}
-
 // DeleteMemoShare calls memos.api.MemoService.DeleteMemoShare.
 func (c *memoServiceClient) DeleteMemoShare(ctx context.Context, req *connect.Request[api.DeleteMemoShareRequest]) (*connect.Response[emptypb.Empty], error) {
 	return c.deleteMemoShare.CallUnary(ctx, req)
-}
-
-// GetSharedMemo calls memos.api.MemoService.GetSharedMemo.
-func (c *memoServiceClient) GetSharedMemo(ctx context.Context, req *connect.Request[api.GetSharedMemoRequest]) (*connect.Response[api.Memo], error) {
-	return c.getSharedMemo.CallUnary(ctx, req)
 }
 
 // GetLinkMetadata calls memos.api.MemoService.GetLinkMetadata.
@@ -469,18 +431,10 @@ type MemoServiceHandler interface {
 	// UpsertMemoReaction adds or updates the authenticated user's reaction on a
 	// memo. Requires read access to the memo.
 	UpsertMemoReaction(context.Context, *connect.Request[api.UpsertMemoReactionRequest]) (*connect.Response[api.Reaction], error)
-	// ListMemoShares lists all share links for a memo. Requires the memo creator
-	// or an instance administrator.
+	// ListMemoShares lists retired share records belonging to the authenticated memo owner.
 	ListMemoShares(context.Context, *connect.Request[api.ListMemoSharesRequest]) (*connect.Response[api.ListMemoSharesResponse], error)
-	// CreateMemoShare creates a share link for a memo. Requires the memo creator
-	// or an instance administrator. Only active memos can be shared.
-	CreateMemoShare(context.Context, *connect.Request[api.CreateMemoShareRequest]) (*connect.Response[api.MemoShare], error)
-	// DeleteMemoShare revokes a share link. Requires the memo creator or an
-	// instance administrator.
+	// DeleteMemoShare removes a retired share record belonging to the authenticated memo owner.
 	DeleteMemoShare(context.Context, *connect.Request[api.DeleteMemoShareRequest]) (*connect.Response[emptypb.Empty], error)
-	// GetSharedMemo resolves a share token to its memo. No authentication is
-	// required. Returns NOT_FOUND if the token is invalid or expired.
-	GetSharedMemo(context.Context, *connect.Request[api.GetSharedMemoRequest]) (*connect.Response[api.Memo], error)
 	// GetLinkMetadata fetches the title, description, and image of a link.
 	GetLinkMetadata(context.Context, *connect.Request[api.GetLinkMetadataRequest]) (*connect.Response[api.LinkMetadata], error)
 	// BatchGetLinkMetadata fetches the metadata of up to 10 links.
@@ -584,22 +538,10 @@ func NewMemoServiceHandler(svc MemoServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(memoServiceMethods.ByName("ListMemoShares")),
 		connect.WithHandlerOptions(opts...),
 	)
-	memoServiceCreateMemoShareHandler := connect.NewUnaryHandler(
-		MemoServiceCreateMemoShareProcedure,
-		svc.CreateMemoShare,
-		connect.WithSchema(memoServiceMethods.ByName("CreateMemoShare")),
-		connect.WithHandlerOptions(opts...),
-	)
 	memoServiceDeleteMemoShareHandler := connect.NewUnaryHandler(
 		MemoServiceDeleteMemoShareProcedure,
 		svc.DeleteMemoShare,
 		connect.WithSchema(memoServiceMethods.ByName("DeleteMemoShare")),
-		connect.WithHandlerOptions(opts...),
-	)
-	memoServiceGetSharedMemoHandler := connect.NewUnaryHandler(
-		MemoServiceGetSharedMemoProcedure,
-		svc.GetSharedMemo,
-		connect.WithSchema(memoServiceMethods.ByName("GetSharedMemo")),
 		connect.WithHandlerOptions(opts...),
 	)
 	memoServiceGetLinkMetadataHandler := connect.NewUnaryHandler(
@@ -646,12 +588,8 @@ func NewMemoServiceHandler(svc MemoServiceHandler, opts ...connect.HandlerOption
 			memoServiceUpsertMemoReactionHandler.ServeHTTP(w, r)
 		case MemoServiceListMemoSharesProcedure:
 			memoServiceListMemoSharesHandler.ServeHTTP(w, r)
-		case MemoServiceCreateMemoShareProcedure:
-			memoServiceCreateMemoShareHandler.ServeHTTP(w, r)
 		case MemoServiceDeleteMemoShareProcedure:
 			memoServiceDeleteMemoShareHandler.ServeHTTP(w, r)
-		case MemoServiceGetSharedMemoProcedure:
-			memoServiceGetSharedMemoHandler.ServeHTTP(w, r)
 		case MemoServiceGetLinkMetadataProcedure:
 			memoServiceGetLinkMetadataHandler.ServeHTTP(w, r)
 		case MemoServiceBatchGetLinkMetadataProcedure:
@@ -725,16 +663,8 @@ func (UnimplementedMemoServiceHandler) ListMemoShares(context.Context, *connect.
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.ListMemoShares is not implemented"))
 }
 
-func (UnimplementedMemoServiceHandler) CreateMemoShare(context.Context, *connect.Request[api.CreateMemoShareRequest]) (*connect.Response[api.MemoShare], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.CreateMemoShare is not implemented"))
-}
-
 func (UnimplementedMemoServiceHandler) DeleteMemoShare(context.Context, *connect.Request[api.DeleteMemoShareRequest]) (*connect.Response[emptypb.Empty], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.DeleteMemoShare is not implemented"))
-}
-
-func (UnimplementedMemoServiceHandler) GetSharedMemo(context.Context, *connect.Request[api.GetSharedMemoRequest]) (*connect.Response[api.Memo], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.GetSharedMemo is not implemented"))
 }
 
 func (UnimplementedMemoServiceHandler) GetLinkMetadata(context.Context, *connect.Request[api.GetLinkMetadataRequest]) (*connect.Response[api.LinkMetadata], error) {

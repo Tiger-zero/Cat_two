@@ -1,4 +1,4 @@
-import type { Editor } from "@usememos/editor";
+import { type Editor, loadMarkdown } from "@usememos/editor";
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
@@ -8,9 +8,11 @@ import { useContentSearchTerms } from "@/contexts/MemoFilterContext";
 import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useNearViewport } from "@/hooks/useNearViewport";
 import { markdownStyles } from "@/lib/markdownStyles";
+import { MEMO_MARKDOWN, MEMO_SYNTAX } from "@/lib/memo-ast";
 import { cn } from "@/lib/utils";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { decodeMemoAnchor, findAnchorTarget } from "@/utils/markdown-manipulation";
+import { toggleTaskMarker } from "@/utils/markdown-task-actions";
 import { headingSlugs } from "./headings";
 import LinkMetadataCard from "./LinkMetadataCard";
 import { type LinkCardMount, linkCardsExtension } from "./linkCards";
@@ -84,6 +86,31 @@ const MemoContentViewImpl = (props: MemoContentViewProps) => {
     onTaskToggle?.(nextContent, previousContent);
   };
 
+  // The editor lowers loose Markdown lists to a single raw block. Its native toggle
+  // handles editable listItem blocks; locate the selected marker in this raw block's
+  // source (including any quote prefix) and use the same revision-checked save.
+  const handleRawTaskClick = (event: React.MouseEvent) => {
+    const box = event.target;
+    if (!onTaskToggle || !editor || !(box instanceof HTMLInputElement) || !box.matches("input.mbe-checkbox:enabled")) return;
+    const element = box.closest<HTMLElement>("[data-block-id]");
+    if (!element) return;
+    const blockIndex = editor.state.doc.blocks.findIndex((block) => block.id === element.dataset.blockId);
+    const displayed = editor.state.doc.blocks[blockIndex];
+    if (displayed?.type !== "raw" || displayed.syntax !== "markdown") return;
+
+    const markdown = taskContent.current;
+    const { doc, source } = loadMarkdown(markdown, { ...MEMO_MARKDOWN, syntax: MEMO_SYNTAX }, false);
+    const block = doc.blocks[blockIndex];
+    if (block?.type !== "raw" || block.syntax !== "markdown") return;
+    const group = source.groupOf.get(block);
+    const range = group?.quote?.children.find((child) => child.blocks.includes(block)) ?? group;
+    if (!range) return;
+    const boxes = Array.from(element.querySelectorAll("input.mbe-checkbox"));
+    const fragment = markdown.slice(range.from, range.to);
+    const next = toggleTaskMarker(fragment, boxes.indexOf(box), boxes.length);
+    if (next !== fragment) handleTaskToggle(markdown.slice(0, range.from) + next + markdown.slice(range.to));
+  };
+
   // Bare links become preview cards through the editor's block view: it hands over an
   // element per such paragraph and keeps it while the block is unchanged, so the card
   // portaled into it survives renders. Built once; the setting is read through a ref and
@@ -135,6 +162,7 @@ const MemoContentViewImpl = (props: MemoContentViewProps) => {
           "[&_.katex-display]:overflow-y-hidden",
           contentClassName,
         )}
+        onClickCapture={onTaskToggle ? handleRawTaskClick : undefined}
         onMouseUp={onClick}
       >
         <MemoMarkdown

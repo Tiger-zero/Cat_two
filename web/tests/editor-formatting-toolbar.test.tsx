@@ -11,8 +11,6 @@ vi.mock("@/lib/memo-editing-activity", () => ({ recordMemoEditingActivity: recor
 vi.mock("@/components/MemoEditor/edit/Toolbar/InsertMenu", () => ({ default: () => null }));
 vi.mock("@/hooks/useUserQueries", () => ({
   useTagCounts: () => ({ data: { "work/planning": 2, home: 1 } }),
-  useUsersByUsernames: () => ({ data: undefined }),
-  userDetailQueryOptions: () => ({}),
 }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ userTagsSetting: undefined }) }));
 

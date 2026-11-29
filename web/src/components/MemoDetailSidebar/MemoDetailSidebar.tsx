@@ -20,7 +20,7 @@ import SidebarRow, {
 } from "@/components/AppSidebar/SidebarRow";
 import SidebarSection, { SIDEBAR_SECTION_STACK_CLASSES } from "@/components/AppSidebar/SidebarSection";
 import { extractHeadings } from "@/components/MemoEditor/view/headings";
-import { getRelationBuckets, getRelationMemo } from "@/components/MemoMetadata/Relation/relationHelpers";
+import { getRelationBuckets, getRelationMemo, referenceSnippet } from "@/components/MemoMetadata/Relation/relationHelpers";
 import { useResolvedRelationMemos } from "@/components/MemoMetadata/Relation/useResolvedRelationMemos";
 import MemoParentPlaceholder, { type MemoParentStatus } from "@/components/MemoParentPlaceholder";
 import { createMemoNavigationState } from "@/components/MemoView/navigation";
@@ -127,7 +127,7 @@ const MemoDetailSidebar = ({
     if (!relatedMemo) {
       return "";
     }
-    return normalizeSnippet(relatedMemo.snippet || resolvedMemos[relatedMemo.name]?.snippet || relatedMemo.name);
+    return normalizeSnippet(referenceSnippet(relatedMemo, resolvedMemos[relatedMemo.name], userTagsSetting) || relatedMemo.name);
   };
 
   const parentBlurred = !!parentMemo && isMemoBlurred(parentMemo, userTagsSetting);

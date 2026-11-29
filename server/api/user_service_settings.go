@@ -52,7 +52,7 @@ func (s *APIService) GetUserSetting(ctx context.Context, request *apipb.GetUserS
 
 func (s *APIService) UpdateUserSetting(ctx context.Context, request *apipb.UpdateUserSettingRequest) (*apipb.UserSetting, error) {
 	// Parse resource name: users/{user}/settings/{setting}
-	user, settingKey, err := s.resolveUserAndSettingKeyFromName(ctx, request.UserSetting.Name)
+	user, settingKey, err := s.resolveUserAndSettingKeyFromName(ctx, request.GetUserSetting().GetName())
 	if err != nil {
 		return nil, status.Errorf(codes.InvalidArgument, "invalid resource name: %v", err)
 	}
@@ -84,48 +84,32 @@ func (s *APIService) UpdateUserSetting(ctx context.Context, request *apipb.Updat
 	var updatedSetting *apipb.UserSetting
 	switch storeKey {
 	case storepb.UserSetting_GENERAL:
-		existingUserSetting, err := s.Store.GetUserSetting(ctx, &store.FindUserSetting{
-			UserID: &userID,
-			Key:    storeKey,
+		incoming := request.UserSetting.GetGeneralSetting()
+		if incoming == nil {
+			return nil, status.Error(codes.InvalidArgument, "general setting is required")
+		}
+		saved, err := s.Store.UpdateUserGeneralSetting(ctx, userID, func(current *storepb.GeneralUserSetting) error {
+			for _, field := range request.UpdateMask.Paths {
+				switch field {
+				case "theme":
+					current.Theme = incoming.Theme
+				case "locale":
+					current.Locale = incoming.Locale
+				case "save_media_metadata":
+					current.SaveMediaMetadata = incoming.SaveMediaMetadata
+				default:
+					return status.Errorf(codes.InvalidArgument, "unsupported general setting update path: %s", field)
+				}
+			}
+			return nil
 		})
 		if err != nil {
-			return nil, status.Errorf(codes.Internal, "failed to get existing general setting: %v", err)
-		}
-
-		// Seed the merge from the shared store→API converter, which already falls
-		// back to defaults when the setting (or its general value) is missing.
-		updatedGeneral := convertUserSettingFromStore(existingUserSetting, user, storeKey).GetGeneralSetting()
-
-		incomingGeneral := request.UserSetting.GetGeneralSetting()
-		if incomingGeneral == nil {
-			return nil, status.Errorf(codes.InvalidArgument, "general setting is required")
-		}
-		for _, field := range request.UpdateMask.Paths {
-			switch field {
-			case "memo_visibility":
-				switch incomingGeneral.MemoVisibility {
-				case store.Private.String(), store.Protected.String(), store.Public.String():
-				default:
-					return nil, status.Errorf(codes.InvalidArgument, "memo_visibility must be PRIVATE, PROTECTED, or PUBLIC")
-				}
-				updatedGeneral.MemoVisibility = incomingGeneral.MemoVisibility
-			case "theme":
-				updatedGeneral.Theme = incomingGeneral.Theme
-			case "locale":
-				updatedGeneral.Locale = incomingGeneral.Locale
-			case "save_media_metadata":
-				updatedGeneral.SaveMediaMetadata = incomingGeneral.SaveMediaMetadata
-			default:
-				// Ignore unsupported fields.
+			if status.Code(err) == codes.InvalidArgument {
+				return nil, err
 			}
+			return nil, status.Errorf(codes.Internal, "failed to update general user setting: %v", err)
 		}
-
-		updatedSetting = &apipb.UserSetting{
-			Name: request.UserSetting.Name,
-			Value: &apipb.UserSetting_GeneralSetting_{
-				GeneralSetting: updatedGeneral,
-			},
-		}
+		return convertUserSettingFromStore(saved, user, storeKey), nil
 	case storepb.UserSetting_TAGS:
 		var shouldUpdateTags bool
 		for _, field := range request.UpdateMask.Paths {

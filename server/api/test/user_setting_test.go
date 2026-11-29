@@ -6,6 +6,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	colorpb "google.golang.org/genproto/googleapis/type/color"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
 	apipb "github.com/usememos/memos/proto/gen/api"
@@ -86,7 +88,6 @@ func TestGeneralUserSettingSaveMediaMetadata(t *testing.T) {
 	require.NoError(t, err)
 	require.True(t, updated.GetGeneralSetting().GetSaveMediaMetadata())
 	require.Equal(t, "zh-Hans", updated.GetGeneralSetting().GetLocale())
-	require.Equal(t, "PRIVATE", updated.GetGeneralSetting().GetMemoVisibility())
 
 	updated, err = ts.Service.UpdateUserSetting(userCtx, &apipb.UpdateUserSettingRequest{
 		UserSetting: &apipb.UserSetting{
@@ -113,6 +114,54 @@ func TestGeneralUserSettingSaveMediaMetadata(t *testing.T) {
 	require.NoError(t, err)
 	require.False(t, updated.GetGeneralSetting().GetSaveMediaMetadata())
 	require.Equal(t, "en", updated.GetGeneralSetting().GetLocale())
+}
+
+func TestGeneralUserSettingConcurrentEdits(t *testing.T) {
+	ctx := t.Context()
+	ts := NewTestService(t)
+	t.Cleanup(ts.Cleanup)
+	user, err := ts.CreateHostUser(ctx, "preferences")
+	require.NoError(t, err)
+	userCtx := ts.CreateUserContext(ctx, user.ID)
+	name := api.BuildUserName(user.Username) + "/settings/GENERAL"
+	update := func(value *apipb.UserSetting_GeneralSetting, paths ...string) error {
+		_, err := ts.Service.UpdateUserSetting(userCtx, &apipb.UpdateUserSettingRequest{
+			UserSetting: &apipb.UserSetting{Name: name, Value: &apipb.UserSetting_GeneralSetting_{GeneralSetting: value}},
+			UpdateMask:  &fieldmaskpb.FieldMask{Paths: paths},
+		})
+		return err
+	}
+	// Exercise an existing preference row from a release with memoVisibility.
+	_, err = ts.Store.GetDriver().GetDB().ExecContext(ctx,
+		"INSERT INTO user_setting (user_id, key, value) VALUES (?, 'GENERAL', ?)", user.ID,
+		`{"locale":"zh-Hans","memoVisibility":"PUBLIC"}`)
+	require.NoError(t, err)
+	_, err = ts.Service.GetUserSetting(userCtx, &apipb.GetUserSettingRequest{Name: name})
+	require.NoError(t, err)
+
+	start := make(chan struct{})
+	results := make(chan error, 3)
+	for path, value := range map[string]*apipb.UserSetting_GeneralSetting{
+		"locale": {Locale: "ja"}, "theme": {Theme: "dark"}, "save_media_metadata": {SaveMediaMetadata: true},
+	} {
+		go func() {
+			<-start
+			results <- update(value, path)
+		}()
+	}
+	close(start)
+	for range 3 {
+		require.NoError(t, <-results)
+	}
+	for _, path := range []string{"memo_visibility", "unknown"} {
+		err := update(&apipb.UserSetting_GeneralSetting{Locale: "en"}, "locale", path)
+		require.Equal(t, codes.InvalidArgument, status.Code(err))
+	}
+	saved, err := ts.Service.GetUserSetting(userCtx, &apipb.GetUserSettingRequest{Name: name})
+	require.NoError(t, err)
+	require.Equal(t, "ja", saved.GetGeneralSetting().Locale)
+	require.Equal(t, "dark", saved.GetGeneralSetting().Theme)
+	require.True(t, saved.GetGeneralSetting().SaveMediaMetadata)
 }
 
 func TestUserTagSettings(t *testing.T) {

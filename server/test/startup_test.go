@@ -26,6 +26,7 @@ import (
 	_ "modernc.org/sqlite"
 
 	"github.com/usememos/memos/core/configuration"
+	coreuser "github.com/usememos/memos/core/user"
 	"github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/internal/version"
 	"github.com/usememos/memos/proto/gen/api/apiconnect"
@@ -201,14 +202,18 @@ func (i *instance) readResponse(t *testing.T, req *http.Request) (int, []byte) {
 }
 
 // createAdmin registers the first user, which the service promotes to admin.
-func (i *instance) createAdmin(t *testing.T) {
+func (i *instance) createAdmin(t *testing.T) []byte {
 	t.Helper()
 
-	status, body := i.connect(t, apiconnect.UserServiceCreateUserProcedure, "", map[string]any{"user": map[string]any{
+	code, err := os.ReadFile(filepath.Join(i.profile.Data, coreuser.SetupTokenFile))
+	require.NoError(t, err)
+	req := i.connectRequest(t, apiconnect.UserServiceCreateUserProcedure, "", map[string]any{"user": map[string]any{
 		"username": testAdminUsername,
 		"password": testAdminPassword,
 		"email":    "startup-admin@example.test",
 	}})
+	req.Header.Set("X-Cat-Two-Setup-Token", strings.TrimSpace(string(code)))
+	status, body := i.readResponse(t, req)
 	require.Equal(t, http.StatusOK, status, "creating the first user should succeed: %s", body)
 
 	var created struct {
@@ -218,6 +223,7 @@ func (i *instance) createAdmin(t *testing.T) {
 	require.NoError(t, json.Unmarshal(body, &created))
 	require.Equal(t, testAdminUsername, created.Username)
 	require.Equal(t, "ADMIN", created.Role, "the first user should be an admin")
+	return body
 }
 
 // signIn authenticates as the admin created by createAdmin.

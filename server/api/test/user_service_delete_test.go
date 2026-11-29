@@ -17,6 +17,7 @@ import (
 	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/server/api"
 	"github.com/usememos/memos/store"
+	teststore "github.com/usememos/memos/store/test"
 )
 
 func TestDeleteUserSelfDeleteCleansAccountDataAndAuthCookies(t *testing.T) {
@@ -168,19 +169,19 @@ func TestDeleteUserSelfDeleteRemovesOnlyOwnedMemosAndResources(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	_, err = ts.Store.CreateMemoShare(ctx, &store.MemoShare{
+	_, err = teststore.SeedLegacyMemoShare(ctx, ts.Store, &store.MemoShare{
 		UID:       "share-owner-ownmemo",
 		MemoID:    ownMemoStore.ID,
 		CreatorID: user.ID,
 	})
 	require.NoError(t, err)
-	_, err = ts.Store.CreateMemoShare(ctx, &store.MemoShare{
+	_, err = teststore.SeedLegacyMemoShare(ctx, ts.Store, &store.MemoShare{
 		UID:       "share-owner-foreignmemo",
 		MemoID:    foreignMemoStore.ID,
 		CreatorID: user.ID,
 	})
 	require.NoError(t, err)
-	peerShare, err := ts.Store.CreateMemoShare(ctx, &store.MemoShare{
+	peerShare, err := teststore.SeedLegacyMemoShare(ctx, ts.Store, &store.MemoShare{
 		UID:       "share-peer-foreignmemo",
 		MemoID:    foreignMemoStore.ID,
 		CreatorID: peer.ID,
@@ -338,7 +339,7 @@ func TestDeleteUserRollbackPreservesAllResources(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	share, err := ts.Store.CreateMemoShare(ctx, &store.MemoShare{
+	share, err := teststore.SeedLegacyMemoShare(ctx, ts.Store, &store.MemoShare{
 		UID:       "share-rollback-owner",
 		MemoID:    ownMemoStore.ID,
 		CreatorID: user.ID,

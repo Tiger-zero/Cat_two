@@ -166,7 +166,6 @@ func (p *planner) declared(rank int, name string, kind Kind, exists bool, change
 func (p *planner) planInstanceSettings() error {
 	for _, declared := range sortedByName(p.desired.Configuration.InstanceSettings, (*apipb.InstanceSetting).GetName) {
 		desiredStore := instancesetting.ToStore(declared)
-		instancesetting.Normalize(desiredStore)
 		actual, err := p.reader.GetUncachedInstanceSetting(p.ctx, &store.FindInstanceSetting{Name: desiredStore.Key.String()})
 		if err != nil {
 			return errors.Wrapf(err, "failed to read %s", declared.Name)
@@ -179,13 +178,11 @@ func (p *planner) planInstanceSettings() error {
 		}
 		op := &operation{setting: desiredStore, settingKey: desiredStore.Key}
 		if actual != nil {
-			instancesetting.Normalize(actual)
 			actualAPI = instancesetting.FromStore(actual)
 			if len(ignored) > 0 {
 				merged := proto.CloneOf(desiredAPI)
 				copyFields(merged, actualAPI, ignored)
 				op.setting = instancesetting.ToStore(merged)
-				instancesetting.Normalize(op.setting)
 			}
 		}
 		changes := diffResource(actualAPI, desiredAPI, ignored)
@@ -233,6 +230,12 @@ func (p *planner) planUsers() error {
 			p.fail(name, "writeOnlyVersion is %d, above the %d last applied, but no password is declared", version, recorded)
 		}
 		return nil
+	}
+	if sendPassword {
+		if err := coreuser.ValidatePassword(declared.Password); err != nil {
+			p.fail(name, "%s", err)
+			return nil
+		}
 	}
 	managedView := managedUserView(declared, optional)
 	changes := p.userChanges(managedView, actual, sendPassword, version)

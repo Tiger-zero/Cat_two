@@ -20,8 +20,7 @@ type MemoBodyReference struct {
 // absent or damaged file only from a copy that matches the committed digest.
 // The caller must have exclusive access to the instance throughout the check.
 func (s *Store) CheckMemoBodies(ctx context.Context, repair bool, report func(id int32, err error, repaired bool)) error {
-	driver, ok := s.driver.(memoBodyDriver)
-	if !ok || !s.memoBodiesEnabled() {
+	if !s.memoBodiesEnabled() {
 		return errors.New("checking Markdown files requires a Cat_two SQLite instance")
 	}
 	var notes *os.Root
@@ -32,7 +31,7 @@ func (s *Store) CheckMemoBodies(ctx context.Context, repair bool, report func(id
 	}()
 	var afterID int32
 	for {
-		rows, err := driver.ListMemoBodyReferences(ctx, afterID, 128)
+		rows, err := s.driver.ListMemoBodyReferences(ctx, afterID, 128)
 		if err != nil {
 			return errors.Wrap(err, "list Markdown references")
 		}
@@ -52,7 +51,7 @@ func (s *Store) CheckMemoBodies(ctx context.Context, repair bool, report func(id
 			fileErr := verifyMemoBodyFile(notes, row.Digest)
 			repaired := false
 			if repair && (errors.Is(fileErr, os.ErrNotExist) || errors.Is(fileErr, errMemoBodyDigestMismatch)) {
-				projection, err := driver.GetMemoBodyProjection(ctx, row.ID, row.Digest)
+				projection, err := s.driver.GetMemoBodyProjection(ctx, row.ID, row.Digest)
 				switch {
 				case err != nil:
 					fileErr = errors.Wrap(err, "read database copy for repair")

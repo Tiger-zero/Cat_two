@@ -5,6 +5,7 @@ import (
 	"mime"
 	"net/http"
 	"strings"
+	"sync"
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -78,6 +79,7 @@ func isInlineAttachmentRPC(r *http.Request, errorWriter *connect.ErrorWriter) bo
 }
 
 type APIService struct {
+	SetupToken *coreuser.SetupToken
 	apipb.UnimplementedInstanceServiceServer
 	apipb.UnimplementedAuthServiceServer
 	apipb.UnimplementedUserServiceServer
@@ -94,6 +96,7 @@ type APIService struct {
 
 	// LoginWallpaperEnabledChanged applies the saved preference to the background worker.
 	LoginWallpaperEnabledChanged func(bool)
+	generalSettingMu             sync.Mutex
 
 	// RateLimiter bounds request rates; nil disables every limit.
 	RateLimiter ratelimit.Limiter

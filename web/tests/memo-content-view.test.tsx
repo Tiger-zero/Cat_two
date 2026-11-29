@@ -8,7 +8,7 @@ import { MemoContentView } from "@/components/MemoEditor/view/MemoContentView";
 
 const state = vi.hoisted(() => ({
   linkPreview: true,
-  resolved: new Set<string>(),
+  username: undefined as string | undefined,
   tagsSetting: undefined as unknown,
   filters: [] as { factor: string; value: string }[],
   addFilter: vi.fn(),
@@ -17,7 +17,11 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock("@/contexts/AuthContext", () => ({
-  useAuth: () => ({ userTagsSetting: state.tagsSetting, userGeneralSetting: { theme: "default" } }),
+  useAuth: () => ({
+    currentUser: state.username ? { username: state.username } : undefined,
+    userTagsSetting: state.tagsSetting,
+    userGeneralSetting: { theme: "default" },
+  }),
 }));
 
 vi.mock("@/contexts/MemoFilterContext", async (importOriginal) => ({
@@ -32,7 +36,6 @@ vi.mock("@/contexts/MemoFilterContext", async (importOriginal) => ({
 vi.mock("@/hooks/useDevicePreferences", () => ({
   useDevicePreferences: () => ({ linkPreview: state.linkPreview, doubleClickEdit: false }),
 }));
-vi.mock("@/contexts/MentionResolutionContext", () => ({ useResolvedMentionUsernames: () => state.resolved }));
 vi.mock("@/hooks/useNavigateTo", () => ({ default: () => state.navigateTo }));
 vi.mock("@/hooks/useNearViewport", () => ({ useNearViewport: () => ({ ref: () => {}, isNearViewport: true }) }));
 vi.mock("@/hooks/useMemoQueries", () => ({
@@ -51,7 +54,7 @@ const renderMemo = (content: string, props: Partial<React.ComponentProps<typeof 
 
 beforeEach(() => {
   state.linkPreview = true;
-  state.resolved = new Set();
+  state.username = undefined;
   state.tagsSetting = undefined;
   state.filters = [];
 });
@@ -82,6 +85,28 @@ describe("memo view", () => {
     const checkboxes = container.querySelectorAll<HTMLInputElement>("input.mbe-checkbox");
     fireEvent.mouseDown(checkboxes[2]!);
     await waitFor(() => expect(onTaskToggle).toHaveBeenCalledWith("- [ ] First\n\n> - [ ] Quoted\n>   - [x] Nested", content));
+  });
+
+  it.each(["multi-paragraph", "fenced-code", "quoted"] as const)("saves exactly the selected nested checkbox in a %s list", (kind) => {
+    const middle = kind === "fenced-code" ? "  ```md\n  - [ ] Example\n  ```" : "  Second paragraph";
+    const raw = `- [x] Parent\n\n${middle}\n\n  - [ ] Child`;
+    const fragment =
+      kind === "quoted"
+        ? raw
+            .split("\n")
+            .map((line) => `> ${line}`)
+            .join("\n")
+        : raw;
+    const content = `- [ ] Child\n\nElsewhere\n\n${fragment}\n\n- [x] Last`;
+    const onTaskToggle = vi.fn();
+    const { container } = renderMemo(content, { onTaskToggle });
+    const boxes = container.querySelectorAll<HTMLInputElement>("input.mbe-checkbox");
+    expect(boxes).toHaveLength(4);
+    fireEvent.click(boxes[2]!);
+    const checked = content.replace("  - [ ] Child", "  - [x] Child");
+    expect(onTaskToggle).toHaveBeenCalledExactlyOnceWith(checked, content);
+    fireEvent.click(boxes[1]!);
+    expect(onTaskToggle).toHaveBeenLastCalledWith(checked.replace("- [x] Parent", "- [ ] Parent"), checked);
   });
 
   it("keeps tasks locked for readers", () => {
@@ -177,7 +202,7 @@ describe("tags and mentions", () => {
   });
 
   it("links resolved mentions to the profile and leaves unknown ones as text", () => {
-    state.resolved = new Set(["alice"]);
+    state.username = "alice";
     const { container } = renderMemo("Hi @alice and @nobody");
     const [alice, nobody] = container.querySelectorAll<HTMLElement>(".mbe-mention");
     expect(alice).toHaveAttribute("data-resolved");

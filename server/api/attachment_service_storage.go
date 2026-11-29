@@ -61,6 +61,10 @@ func saveAttachmentContent(ctx context.Context, dataDir string, create *store.At
 		return err
 	}
 	defer assets.Remove(staged)
+	return publishStagedAttachment(ctx, assets, staged, create)
+}
+
+func publishStagedAttachment(ctx context.Context, assets *os.Root, staged string, create *store.Attachment) error {
 	if err := ctx.Err(); err != nil {
 		return errors.Wrap(err, "failed to finalize attachment file")
 	}

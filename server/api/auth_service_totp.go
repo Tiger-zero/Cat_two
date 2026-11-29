@@ -8,11 +8,11 @@ import (
 	"net/http"
 	"time"
 
-	"golang.org/x/crypto/bcrypt"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	coreuser "github.com/usememos/memos/core/user"
 	"github.com/usememos/memos/internal/httphandler"
 	"github.com/usememos/memos/internal/random"
 	"github.com/usememos/memos/internal/ratelimit"
@@ -101,16 +101,10 @@ func (s *APIService) changeTwoFactor(action twoFactorAction) http.HandlerFunc {
 			writeHTTPStatusError(w, status.Error(codes.InvalidArgument, "expected a two-factor settings request"))
 			return
 		}
-		username := accountKey(user.Username)
-		if err := s.throttleAndCharge(ratelimit.ScopeSignInAccount, username, 1); err != nil {
+		if err := s.verifyCurrentPassword(user, body.Password); err != nil {
 			writeHTTPStatusError(w, err)
 			return
 		}
-		if bcrypt.CompareHashAndPassword([]byte(user.PasswordHash), []byte(body.Password)) != nil {
-			writeHTTPStatusError(w, status.Error(codes.InvalidArgument, "current password is incorrect"))
-			return
-		}
-		s.refund(ratelimit.ScopeSignInAccount, username, 1)
 
 		revision := auth.GetUserClaims(ctx).SessionRevision
 		var response any
@@ -125,6 +119,39 @@ func (s *APIService) changeTwoFactor(action twoFactorAction) http.HandlerFunc {
 		}
 		_ = httphandler.JSON(w, http.StatusOK, response)
 	}
+}
+
+func (s *APIService) verifyCurrentPassword(user *store.User, password string) error {
+	if password == "" {
+		return status.Error(codes.InvalidArgument, "current password is required")
+	}
+	username := accountKey(user.Username)
+	if err := s.throttleAndCharge(ratelimit.ScopeSignInAccount, username, 1); err != nil {
+		return err
+	}
+	if !coreuser.PasswordMatches(user.PasswordHash, password) {
+		return status.Error(codes.InvalidArgument, "current password is incorrect")
+	}
+	s.refund(ratelimit.ScopeSignInAccount, username, 1)
+	return nil
+}
+
+func (s *APIService) verifySensitiveAction(ctx context.Context, user *store.User, password, code string) (*store.UserSecurityProof, error) {
+	claims := auth.GetUserClaims(ctx)
+	if claims == nil || claims.UserID != user.ID {
+		return nil, status.Error(codes.PermissionDenied, "a browser sign-in session is required")
+	}
+	if err := s.verifyCurrentPassword(user, password); err != nil {
+		return nil, err
+	}
+	revision, err := s.verifySignInTwoFactor(ctx, user, code)
+	if err != nil {
+		return nil, err
+	}
+	if revision != claims.SessionRevision {
+		return nil, twoFactorStoreError(store.ErrUserTwoFactorChanged)
+	}
+	return &store.UserSecurityProof{UserID: user.ID, PasswordHash: user.PasswordHash, SessionRevision: revision}, nil
 }
 
 func (s *APIService) prepareTwoFactor(ctx context.Context, user *store.User, revision string) (twoFactorProvisioning, error) {

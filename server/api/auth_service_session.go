@@ -243,36 +243,6 @@ func (s *APIService) clearAuthCookies(ctx context.Context) error {
 	return nil
 }
 
-func isSecureRequest(ctx context.Context) bool {
-	md, ok := metadata.FromIncomingContext(ctx)
-	if !ok {
-		return false
-	}
-
-	for _, value := range md.Get("x-forwarded-proto") {
-		for proto := range strings.SplitSeq(value, ",") {
-			if strings.EqualFold(strings.TrimSpace(proto), "https") {
-				return true
-			}
-		}
-	}
-
-	for _, value := range md.Get("forwarded") {
-		lowerValue := strings.ToLower(value)
-		if strings.Contains(lowerValue, "proto=https") {
-			return true
-		}
-	}
-
-	for _, value := range md.Get("origin") {
-		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(value)), "https://") {
-			return true
-		}
-	}
-
-	return false
-}
-
 func (s *APIService) buildRefreshTokenCookie(ctx context.Context, refreshToken string, expireTime time.Time) string {
 	attrs := []string{
 		fmt.Sprintf("%s=%s", auth.RefreshTokenCookieName, refreshToken),
@@ -289,7 +259,7 @@ func (s *APIService) buildRefreshTokenCookie(ctx context.Context, refreshToken s
 
 	// The canonical HTTPS URL remains authoritative when TLS terminates at a
 	// reverse proxy that omits forwarding headers.
-	if (s.Profile != nil && strings.HasPrefix(s.Profile.InstanceURL, "https://")) || isSecureRequest(ctx) {
+	if (s.Profile != nil && strings.HasPrefix(s.Profile.InstanceURL, "https://")) || clientip.IsHTTPS(ctx) {
 		attrs = append(attrs, "SameSite=Lax", "Secure")
 	} else {
 		attrs = append(attrs, "SameSite=Lax")

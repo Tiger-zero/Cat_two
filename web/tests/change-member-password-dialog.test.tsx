@@ -5,7 +5,9 @@ import ChangeMemberPasswordDialog from "@/components/ChangeMemberPasswordDialog"
 import { UserSchema } from "@/types/proto/api/user_service_pb";
 
 const state = vi.hoisted(() => ({ updateUser: vi.fn() }));
-vi.mock("@/hooks/useUserQueries", () => ({ useUpdateUser: () => ({ mutateAsync: state.updateUser }) }));
+vi.mock("@/hooks/useCurrentUser", () => ({ default: () => user }));
+vi.mock("@/hooks/useTwoFactor", () => ({ useTwoFactorStatus: () => ({ data: { enabled: true } }) }));
+vi.mock("@/hooks/useUserQueries", () => ({ useUpdateUser: () => ({ mutateAsync: state.updateUser, reset: vi.fn() }) }));
 vi.mock("@/utils/i18n", () => ({ useTranslate: () => (key: string) => key }));
 
 const user = create(UserSchema, { name: "users/alice", displayName: "Alice" });
@@ -60,12 +62,16 @@ describe("ChangeMemberPasswordDialog", () => {
   it("saves a new password once and reopens empty after success", async () => {
     const onOpenChange = vi.fn();
     const { rerender } = render(<ChangeMemberPasswordDialog open user={user} onOpenChange={onOpenChange} />);
-    enterPasswords("new-secret");
+    enterPasswords("new-password-for-owner");
+    fireEvent.change(screen.getByLabelText("two-factor.current-password"), { target: { value: "old-password" } });
+    fireEvent.change(screen.getByLabelText("two-factor.code"), { target: { value: "123456" } });
     fireEvent.click(screen.getByRole("button", { name: "common.save" }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(state.updateUser).toHaveBeenCalledExactlyOnceWith({
-      user: { name: "users/alice", password: "new-secret" },
+      user: { name: "users/alice", password: "new-password-for-owner" },
       updateMask: ["password"],
+      currentPassword: "old-password",
+      otpCode: "123456",
     });
     rerender(<ChangeMemberPasswordDialog open={false} user={user} onOpenChange={onOpenChange} />);
     rerender(<ChangeMemberPasswordDialog open user={user} onOpenChange={onOpenChange} />);

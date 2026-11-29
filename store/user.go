@@ -74,13 +74,14 @@ type UpdateUser struct {
 	// KeepSessionID identifies the session to preserve when changing a password.
 	// An empty ID revokes all of the user's browser sessions.
 	KeepSessionID string
+
+	// VerifiedActor guards an interactive password change against concurrent credential changes.
+	VerifiedActor *UserSecurityProof
 }
 
 type FindUser struct {
 	ID     *int32
 	IDList []int32
-
-	UsernameList []string
 
 	RowStatus *RowStatus
 	Username  *string
@@ -205,6 +206,9 @@ func (s *Store) UpdateUser(ctx context.Context, update *UpdateUser) (*User, erro
 }
 
 func (s *Store) updateUserAndRevokeSessions(ctx context.Context, tx *sql.Tx, update *UpdateUser) (*User, error) {
+	if err := s.checkUserSecurityProof(ctx, tx, update.VerifiedActor, update.ID); err != nil {
+		return nil, err
+	}
 	user, err := s.driver.UpdateUserTx(ctx, tx, update)
 	if err != nil || update.PasswordHash == nil {
 		return user, err
@@ -263,7 +267,12 @@ func (s *Store) GetUser(ctx context.Context, find *FindUser) (*User, error) {
 // DeleteUser removes a user and returns cache invalidation state. Deleting an
 // already-missing user is idempotent and returns an empty result.
 func (s *Store) DeleteUser(ctx context.Context, delete *DeleteUser) (*DeleteUserResult, error) {
+	s.memoBodyFiles.RLock()
 	result, err := s.driver.DeleteUser(ctx, delete)
+	s.memoBodyFiles.RUnlock()
+	if err == nil && s.memoBodiesEnabled() {
+		s.cleanAfterMemoWrite(ctx, "")
+	}
 	if err != nil {
 		return nil, err
 	}

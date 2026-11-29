@@ -13,7 +13,6 @@ import {
   type SanitizeHtml,
   type Span,
   type SyntaxView,
-  scanMentions,
   scanTags,
   type TagScanner,
   type TagsOptions,
@@ -392,10 +391,3 @@ export const collectTags = (blocks: readonly Block[]): string[] => collectMatche
 
 /** Parses a memo the way the composer and the memo view read it. */
 export const parseMemoMarkdown = (markdown: string): Doc => parseMarkdown(markdown, { ...MEMO_MARKDOWN, syntax: MEMO_SYNTAX });
-
-/**
- * Usernames a memo mentions, as the memo view highlights them: `@name` outside code,
- * links and other literal text. Only these need resolving to profile links.
- */
-export const extractMentionUsernames = (markdown: string): string[] =>
-  markdown.includes("@") ? collectMatches(parseMemoMarkdown(markdown).blocks, scanMentions) : [];

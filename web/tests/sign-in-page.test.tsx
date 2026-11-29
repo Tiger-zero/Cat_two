@@ -1,6 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { userServiceClient } from "@/connect";
 import AdminSignIn from "@/pages/AdminSignIn";
 import SignIn from "@/pages/SignIn";
 import SignUp from "@/pages/SignUp";
@@ -87,6 +88,30 @@ describe("first administrator setup", () => {
     );
 
     expect(await screen.findByTestId("sign-in-location")).toHaveTextContent("?redirect=%2Fmemos%2Fexample&reason=signups-closed#anchor");
+  });
+
+  it("sends the local setup code only with the account creation request", async () => {
+    profile.needsSetup = true;
+    const createUser = vi.spyOn(userServiceClient, "createUser").mockRejectedValueOnce(new Error("registration refused"));
+    try {
+      render(
+        <MemoryRouter>
+          <SignUp />
+        </MemoryRouter>,
+      );
+      fireEvent.change(screen.getByLabelText("auth.setup-token"), { target: { value: " setup-code " } });
+      fireEvent.change(screen.getByLabelText("common.username"), { target: { value: "owner" } });
+      fireEvent.change(screen.getByLabelText("common.password"), { target: { value: "test-password-123" } });
+      fireEvent.click(screen.getByRole("button", { name: "auth.create-admin-account" }));
+      await waitFor(() =>
+        expect(createUser).toHaveBeenCalledWith(expect.objectContaining({ user: expect.objectContaining({ username: "owner" }) }), {
+          headers: { "X-Cat-Two-Setup-Token": "setup-code" },
+        }),
+      );
+      expect(screen.getByRole("alert")).toBeInTheDocument();
+    } finally {
+      createUser.mockRestore();
+    }
   });
 
   it("still opens the setup form for a new instance", () => {

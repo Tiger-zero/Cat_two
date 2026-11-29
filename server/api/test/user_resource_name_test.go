@@ -35,11 +35,11 @@ func TestUserResourceName(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()
 
-		created, err := ts.Service.CreateUser(ctx, &apipb.CreateUserRequest{
+		created, err := ts.Service.CreateUser(ts.setupContext(ctx, t), &apipb.CreateUserRequest{
 			User: &apipb.User{
 				Username: "newuser",
 				Email:    "newuser@example.com",
-				Password: "password123",
+				Password: "test-password123",
 			},
 		})
 		require.NoError(t, err)
@@ -67,30 +67,15 @@ func TestUserResourceName(t *testing.T) {
 		require.NotNil(t, settings)
 	})
 
-	t.Run("BatchGetUsers preserves mixed-case usernames", func(t *testing.T) {
-		ts := NewTestService(t)
-		defer ts.Cleanup()
-
-		user, err := ts.CreateRegularUser(ctx, "Gnammi")
-		require.NoError(t, err)
-
-		resp, err := ts.Service.BatchGetUsers(ctx, &apipb.BatchGetUsersRequest{
-			Names: []string{"users/" + user.Username},
-		})
-		require.NoError(t, err)
-		require.Len(t, resp.Users, 1)
-		require.Equal(t, "users/Gnammi", resp.Users[0].Name)
-	})
-
 	t.Run("CreateUser accepts all-numeric usernames", func(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()
 
-		created, err := ts.Service.CreateUser(ctx, &apipb.CreateUserRequest{
+		created, err := ts.Service.CreateUser(ts.setupContext(ctx, t), &apipb.CreateUserRequest{
 			User: &apipb.User{
 				Username: "123",
 				Email:    "123@example.com",
-				Password: "password123",
+				Password: "test-password123",
 			},
 		})
 		require.NoError(t, err)

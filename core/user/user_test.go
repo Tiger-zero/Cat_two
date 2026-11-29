@@ -3,6 +3,8 @@ package user
 import (
 	"strings"
 	"testing"
+
+	"golang.org/x/crypto/bcrypt"
 )
 
 func TestValidateUsername(t *testing.T) {
@@ -90,10 +92,28 @@ func TestValidateUsername(t *testing.T) {
 }
 
 func TestValidatePassword(t *testing.T) {
-	if err := ValidatePassword(""); err == nil {
-		t.Fatal("ValidatePassword(\"\") succeeded, want error")
+	for _, tt := range []struct {
+		password string
+		valid    bool
+	}{
+		{"", false}, {"short", false}, {"testing-password", true}, {strings.Repeat("a", 72), true}, {strings.Repeat("a", 73), false},
+		{strings.Repeat("猫", 11), false}, {strings.Repeat("猫", 24), true}, {strings.Repeat("猫", 25), false},
+	} {
+		if (ValidatePassword(tt.password) == nil) != tt.valid {
+			t.Errorf("unexpected password policy for %d UTF-8 bytes", len(tt.password))
+		}
 	}
-	if err := ValidatePassword("secret"); err != nil {
-		t.Fatalf("ValidatePassword(\"secret\") returned error: %v", err)
+}
+
+// A previously configured short password can authenticate until its owner replaces it.
+func TestExistingPasswordLength(t *testing.T) {
+	for _, password := range []string{"short", strings.Repeat("猫", 24)} {
+		hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.MinCost)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !PasswordMatches(string(hash), password) || PasswordMatches(string(hash), password+"x") {
+			t.Fatal("existing password comparison failed")
+		}
 	}
 }

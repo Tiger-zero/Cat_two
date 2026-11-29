@@ -40,9 +40,21 @@ func sessionIDs(ctx context.Context, t *testing.T, ts *TestService, userID int32
 	return ids
 }
 
-func changePassword(ctx context.Context, ts *TestService, user *store.User, password string) error {
+const fixturePassword = "fixture-old-password"
+
+func setFixturePassword(t *testing.T, ts *TestService, user *store.User) {
+	t.Helper()
+	hash, err := bcrypt.GenerateFromPassword([]byte(fixturePassword), bcrypt.MinCost)
+	require.NoError(t, err)
+	hashed := string(hash)
+	_, err = ts.Store.UpdateUser(t.Context(), &store.UpdateUser{ID: user.ID, PasswordHash: &hashed})
+	require.NoError(t, err)
+	user.PasswordHash = hashed
+}
+
+func changePassword(ctx context.Context, ts *TestService, user *store.User, old, password string) error {
 	_, err := ts.Service.UpdateUser(ctx, &apipb.UpdateUserRequest{
-		User:       &apipb.User{Name: "users/" + user.Username, Password: password},
+		CurrentPassword: old, User: &apipb.User{Name: "users/" + user.Username, Password: password},
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"password"}},
 	})
 	return err
@@ -56,6 +68,7 @@ func TestPasswordChangeRejectsOldAccessToken(t *testing.T) {
 	ctx := context.Background()
 	user, err := ts.CreateRegularUser(ctx, "password-victim")
 	require.NoError(t, err)
+	setFixturePassword(t, ts, user)
 	addSession(ctx, t, ts, user.ID, "owner-browser")
 	addSession(ctx, t, ts, user.ID, "stolen-session")
 	ownerRefresh, _, err := auth.GenerateRefreshToken(user.ID, "owner-browser", []byte(ts.Secret))
@@ -70,7 +83,7 @@ func TestPasswordChangeRejectsOldAccessToken(t *testing.T) {
 	handler := ts.Service.NewHandler()
 	updatePassword := func(password, cookie string) *httptest.ResponseRecorder {
 		t.Helper()
-		body := `{"user":{"name":"users/password-victim","password":"` + password + `"},"updateMask":"password"}`
+		body := `{"user":{"name":"users/password-victim","password":"` + password + `"},"updateMask":"password","currentPassword":"fixture-old-password"}`
 		req := httptest.NewRequest(http.MethodPost, "/memos.api.UserService/UpdateUser", strings.NewReader(body))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+oldAccess)
@@ -126,20 +139,21 @@ func TestUpdateUserPasswordRevokesOtherSessions(t *testing.T) {
 	ctx := context.Background()
 	user, err := ts.CreateRegularUser(ctx, "rotator")
 	require.NoError(t, err)
+	setFixturePassword(t, ts, user)
 	addSession(ctx, t, ts, user.ID, "current-browser")
 	addSession(ctx, t, ts, user.ID, "stolen-session")
 	addSession(ctx, t, ts, user.ID, "old-phone")
 
 	refreshToken, _, err := auth.GenerateRefreshToken(user.ID, "current-browser", []byte(ts.Service.Secret))
 	require.NoError(t, err)
-	userCtx := metadata.NewIncomingContext(ts.CreateUserContext(ctx, user.ID), metadata.Pairs("cookie", auth.RefreshTokenCookieName+"="+refreshToken))
+	userCtx := metadata.NewIncomingContext(ts.CreateSessionContext(ctx, user.ID), metadata.Pairs("cookie", auth.RefreshTokenCookieName+"="+refreshToken))
 
-	require.NoError(t, changePassword(userCtx, ts, user, "new-password"))
+	require.NoError(t, changePassword(userCtx, ts, user, fixturePassword, "updated-password"))
 	require.Equal(t, []string{"current-browser"}, sessionIDs(ctx, t, ts, user.ID))
 
 	// Without a refresh cookie every session is revoked.
 	addSession(ctx, t, ts, user.ID, "another")
-	require.NoError(t, changePassword(ts.CreateUserContext(ctx, user.ID), ts, user, "newer-password"))
+	require.NoError(t, changePassword(ts.CreateSessionContext(ctx, user.ID), ts, user, "updated-password", "newer-password"))
 	require.Empty(t, sessionIDs(ctx, t, ts, user.ID))
 }
 
@@ -153,6 +167,7 @@ func TestAdminPasswordResetRevokesTargetSessions(t *testing.T) {
 	require.NoError(t, err)
 	target, err := ts.CreateRegularUser(ctx, "target")
 	require.NoError(t, err)
+	setFixturePassword(t, ts, admin)
 	addSession(ctx, t, ts, admin.ID, "admin-browser")
 	addSession(ctx, t, ts, target.ID, "target-browser")
 	adminAccess, _, err := auth.GenerateAccessTokenV2(admin.ID, admin.Username, string(admin.Role), string(admin.RowStatus), admin.PasswordHash, []byte(ts.Secret))
@@ -164,9 +179,9 @@ func TestAdminPasswordResetRevokesTargetSessions(t *testing.T) {
 
 	adminToken, _, err := auth.GenerateRefreshToken(admin.ID, "admin-browser", []byte(ts.Service.Secret))
 	require.NoError(t, err)
-	adminCtx := metadata.NewIncomingContext(ts.CreateUserContext(ctx, admin.ID), metadata.Pairs("cookie", auth.RefreshTokenCookieName+"="+adminToken))
+	adminCtx := metadata.NewIncomingContext(ts.CreateSessionContext(ctx, admin.ID), metadata.Pairs("cookie", auth.RefreshTokenCookieName+"="+adminToken))
 
-	require.NoError(t, changePassword(adminCtx, ts, target, "reset-by-admin"))
+	require.NoError(t, changePassword(adminCtx, ts, target, fixturePassword, "reset-by-admin"))
 	require.Empty(t, sessionIDs(ctx, t, ts, target.ID))
 	require.Equal(t, []string{"admin-browser"}, sessionIDs(ctx, t, ts, admin.ID))
 	require.Nil(t, authenticator.Authenticate(ctx, "Bearer "+targetAccess))

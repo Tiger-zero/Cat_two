@@ -12,6 +12,7 @@ import (
 	"github.com/pkg/errors"
 	"golang.org/x/crypto/bcrypt"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/emptypb"
 
@@ -22,7 +23,7 @@ import (
 	"github.com/usememos/memos/store"
 )
 
-const maxBatchGetUsers = 100
+const setupTokenHeader = "x-cat-two-setup-token"
 
 const (
 	// maxAvatarImageBytes is the largest avatar image a user may set. It
@@ -120,72 +121,6 @@ func (s *APIService) ListUsers(ctx context.Context, request *apipb.ListUsersRequ
 	return response, nil
 }
 
-// uniqueBatchUsernames parses user resource names into unique usernames,
-// skipping empty entries.
-func uniqueBatchUsernames(names []string) ([]string, error) {
-	uniqueUsernames := make([]string, 0, len(names))
-	seen := make(map[string]struct{}, len(names))
-	for _, name := range names {
-		if name == "" {
-			continue
-		}
-		username, err := parseUsernameFromName(name)
-		if err != nil {
-			return nil, err
-		}
-		if _, ok := seen[username]; ok {
-			continue
-		}
-		seen[username] = struct{}{}
-		uniqueUsernames = append(uniqueUsernames, username)
-	}
-	return uniqueUsernames, nil
-}
-
-func (s *APIService) BatchGetUsers(ctx context.Context, request *apipb.BatchGetUsersRequest) (*apipb.BatchGetUsersResponse, error) {
-	if len(request.Names) == 0 {
-		return &apipb.BatchGetUsersResponse{Users: []*apipb.User{}}, nil
-	}
-
-	nonEmptyNameCount := 0
-	for _, name := range request.Names {
-		if name != "" {
-			nonEmptyNameCount++
-		}
-	}
-	if nonEmptyNameCount > maxBatchGetUsers {
-		return nil, status.Errorf(codes.InvalidArgument, "too many names (max %d)", maxBatchGetUsers)
-	}
-	s.chargeBatch(ctx, nonEmptyNameCount)
-
-	uniqueUsernames, err := uniqueBatchUsernames(request.Names)
-	if err != nil {
-		return nil, status.Errorf(codes.InvalidArgument, "invalid user name: %v", err)
-	}
-
-	if len(uniqueUsernames) == 0 {
-		return &apipb.BatchGetUsersResponse{Users: []*apipb.User{}}, nil
-	}
-
-	normal := store.Normal
-	users, err := s.Store.ListUsers(ctx, &store.FindUser{
-		UsernameList: uniqueUsernames,
-		RowStatus:    &normal,
-	})
-	if err != nil {
-		return nil, status.Errorf(codes.Internal, "failed to list users: %v", err)
-	}
-
-	currentUser, _ := s.fetchCurrentUser(ctx)
-	response := &apipb.BatchGetUsersResponse{
-		Users: make([]*apipb.User, 0, len(users)),
-	}
-	for _, user := range users {
-		response.Users = append(response.Users, convertUserFromStore(user, currentUser))
-	}
-	return response, nil
-}
-
 func (s *APIService) GetUser(ctx context.Context, request *apipb.GetUserRequest) (*apipb.User, error) {
 	user, err := ResolveUserByName(ctx, s.Store, request.Name)
 	if err != nil {
@@ -230,6 +165,10 @@ func (s *APIService) CreateUser(ctx context.Context, request *apipb.CreateUserRe
 	if err := s.throttleAndCharge(scope, clientip.FromContext(ctx), 1); err != nil {
 		return nil, err
 	}
+	token := metadata.ValueFromIncomingContext(ctx, setupTokenHeader)
+	if len(token) != 1 || !s.SetupToken.Matches(token[0]) {
+		return nil, status.Error(codes.PermissionDenied, "valid administrator setup token required")
+	}
 	if request.ValidateOnly {
 		return &apipb.User{Username: request.User.Username, Role: apipb.User_ADMIN, Email: email, DisplayName: request.User.DisplayName}, nil
 	}
@@ -246,6 +185,9 @@ func (s *APIService) CreateUser(ctx context.Context, request *apipb.CreateUserRe
 	}
 	if !created {
 		return nil, status.Error(codes.PermissionDenied, registrationClosed)
+	}
+	if err := s.SetupToken.Consume(); err != nil {
+		slog.Warn("could not remove consumed administrator setup token", "error", err)
 	}
 	return convertUserFromStore(user, user), nil
 }
@@ -348,9 +290,17 @@ func (s *APIService) UpdateUser(ctx context.Context, request *apipb.UpdateUserRe
 			role := convertUserRoleToStore(request.User.Role)
 			update.Role = &role
 		case "password":
+			if update.PasswordHash != nil {
+				continue
+			}
 			if err := coreuser.ValidatePassword(request.User.Password); err != nil {
 				return nil, status.Errorf(codes.InvalidArgument, "%v", err)
 			}
+			proof, err := s.verifySensitiveAction(ctx, currentUser, request.GetCurrentPassword(), request.GetOtpCode())
+			if err != nil {
+				return nil, err
+			}
+			update.VerifiedActor = proof
 			passwordHash, err := bcrypt.GenerateFromPassword([]byte(request.User.Password), bcrypt.DefaultCost)
 			if err != nil {
 				return nil, status.Errorf(codes.Internal, "failed to generate password hash: %v", err)
@@ -373,6 +323,9 @@ func (s *APIService) UpdateUser(ctx context.Context, request *apipb.UpdateUserRe
 	}
 	updatedUser, err := s.Store.UpdateUser(ctx, update)
 	if err != nil {
+		if stderrors.Is(err, store.ErrUserTwoFactorChanged) {
+			return nil, twoFactorStoreError(err)
+		}
 		if stderrors.Is(err, store.ErrLastInstanceAdmin) {
 			return nil, status.Error(codes.FailedPrecondition, lastInstanceAdminMessage)
 		}
@@ -486,9 +439,8 @@ func convertUserWriteError(err error, context string) error {
 
 func getDefaultUserGeneralSetting() *apipb.UserSetting_GeneralSetting {
 	return &apipb.UserSetting_GeneralSetting{
-		Locale:         "zh-Hans",
-		MemoVisibility: "PRIVATE",
-		Theme:          "",
+		Locale: store.DefaultUserLocale,
+		Theme:  "",
 	}
 }
 

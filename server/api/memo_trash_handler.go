@@ -180,14 +180,12 @@ func (s *APIService) attemptCommittedAttachmentCleanup(ctx context.Context, atta
 		if ctx.Err() != nil {
 			return
 		}
-		jobs, err := s.Store.ListMemoTrashAttachmentCleanup(ctx, attachment.ID-1, now, 1)
+		jobs, err := s.Store.PendingAttachmentCleanup(ctx, attachment.UID, now)
 		if err != nil {
 			slog.Error("failed to read attachment cleanup job; retrying", "attachment", attachment.ID, "error", err)
 			continue
 		}
-		if len(jobs) > 0 && jobs[0].ID == attachment.ID {
-			s.cleanupQueuedAttachments(ctx, jobs, now)
-		}
+		s.cleanupQueuedAttachments(ctx, jobs, now)
 	}
 }
 
@@ -205,7 +203,7 @@ func (s *APIService) cleanupQueuedAttachments(ctx context.Context, attachments [
 // PurgeExpiredMemoTrash removes expired entries and retries attachment cleanup.
 func (s *APIService) PurgeExpiredMemoTrash(ctx context.Context, now time.Time) error {
 	purgeErr := s.purgeExpiredTrashMemos(ctx, now)
-	return stderrors.Join(purgeErr, s.retryPurgedMemoAttachments(ctx, now))
+	return stderrors.Join(purgeErr, s.retryPurgedMemoAttachments(ctx, now), s.Store.CleanRetiredMemoBodies(ctx))
 }
 
 func (s *APIService) retryPurgedMemoAttachments(ctx context.Context, now time.Time) error {

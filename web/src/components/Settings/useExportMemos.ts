@@ -17,6 +17,8 @@ export const useExportMemos = () => {
     } catch (error) {
       if (error instanceof MemoExportError && error.status === 429) {
         showErrorToast(t("setting.memo-export.export-busy"));
+      } else if (error instanceof MemoExportError && error.status === 413) {
+        showErrorToast(t("setting.memo-export.export-capacity"));
       } else {
         showErrorToast(getErrorMessage(error, t("setting.memo-export.export-failed")));
       }

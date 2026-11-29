@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { accessSessionID, getAccessSessionToken } from "@/auth-state";
+import { accessSessionID, getAccessToken } from "@/auth-state";
 import { authenticatedFetch } from "@/connect";
 import useCurrentUser from "@/hooks/useCurrentUser";
 
@@ -20,7 +20,7 @@ async function requestWallpaper(init: RequestInit, session: string) {
 
 export function useHomeWallpaper(enabled = true) {
   const account = useCurrentUser()?.name;
-  const session = accessSessionID(getAccessSessionToken());
+  const session = accessSessionID(getAccessToken());
   const client = useQueryClient();
   const queryKey = ["home-wallpaper", account] as const;
   const active = enabled && Boolean(account);

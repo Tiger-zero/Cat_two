@@ -10,8 +10,8 @@ import (
 
 const mcpConnectionColumns = "id, user_id, label, token_hash, status, created_ts, requested_ts, expires_ts, remote_ip, permission"
 
-func (d *DB) CreateMCPConnection(ctx context.Context, connection *store.MCPConnection) error {
-	result, err := d.db.ExecContext(ctx, `INSERT INTO mcp_connection (`+mcpConnectionColumns+`)
+func (*DB) CreateMCPConnectionTx(ctx context.Context, tx *sql.Tx, connection *store.MCPConnection) error {
+	result, err := tx.ExecContext(ctx, `INSERT INTO mcp_connection (`+mcpConnectionColumns+`)
 SELECT ?, id, ?, ?, ?, ?, ?, ?, ?, ? FROM user WHERE id = ?`,
 		connection.ID, connection.Label, connection.TokenHash, connection.Status,
 		connection.CreatedAt, connection.RequestedAt, connection.ExpiresAt, connection.RemoteIP, connection.Permission, connection.UserID,

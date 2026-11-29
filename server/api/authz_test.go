@@ -88,7 +88,6 @@ func TestAuthorizerCheckAccess(t *testing.T) {
 		listRelations   = "/memos.api.MemoService/ListMemoRelations"
 		bootstrapMethod = "/memos.api.AuthService/SignIn"
 		createUser      = "/memos.api.UserService/CreateUser"
-		shareMethod     = "/memos.api.MemoService/GetSharedMemo"
 	)
 
 	cases := []struct {
@@ -110,7 +109,6 @@ func TestAuthorizerCheckAccess(t *testing.T) {
 		{"anonymous denied memo relations on private instance", privateInstance, listRelations, nil, ErrUnauthenticated},
 		{"anonymous allowed on bootstrap method, private instance", privateInstance, bootstrapMethod, nil, nil},
 		{"anonymous allowed to register on private instance", privateInstance, createUser, nil, nil},
-		{"anonymous allowed on share access, private instance", privateInstance, shareMethod, nil, nil},
 		{"access-store failure is not authentication failure", unavailableInstance, publicMethod, nil, accessStoreError},
 	}
 	for _, c := range cases {

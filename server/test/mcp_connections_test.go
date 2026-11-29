@@ -31,9 +31,14 @@ const mcpConnectionsPath = "/internal/mcpConnections"
 
 func createMCPConnection(t *testing.T, inst *instance, browserToken, label, duration string) (observedMCPConnection, string) {
 	t.Helper()
-	request := map[string]string{"label": label}
+	request := map[string]string{"label": label, "currentPassword": testAdminPassword}
 	if duration != "" {
 		request["duration"] = duration
+	}
+	for _, opt := range []map[string]string{{"label": "interactively approved"}, {"label": "long-lived reader", "duration": "permanent", "permission": "read_only"}} {
+		status, body := inst.do(t, http.MethodPost, mcpConnectionsPath, browserToken, opt)
+		require.Equal(t, http.StatusBadRequest, status, "%s", body)
+		require.NotContains(t, string(body), "cat_two_mcp_")
 	}
 	status, body := inst.do(t, http.MethodPost, mcpConnectionsPath, browserToken, request)
 	require.Equal(t, http.StatusCreated, status, "%s", body)
@@ -144,7 +149,7 @@ func TestPersonalMCPConnectionImmediateAccess(t *testing.T) {
 	status, _ = inst.do(t, http.MethodPost, mcpConnectionsPath, legacyPAT, map[string]string{"label": "untrusted"})
 	require.Equal(t, http.StatusUnauthorized, status)
 	status, body := inst.do(t, http.MethodPost, mcpConnectionsPath, browserToken, map[string]string{
-		"label": "Invalid duration", "duration": "week",
+		"currentPassword": testAdminPassword, "label": "Invalid duration", "duration": "week",
 	})
 	require.Equal(t, http.StatusBadRequest, status, "%s", body)
 

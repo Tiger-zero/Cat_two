@@ -131,6 +131,40 @@ func TestWeComMessageCapture(t *testing.T) {
 	require.Equal(t, http.StatusNotFound, requestWithToken(http.MethodGet, "disabled", rotated.CallbackToken).Code)
 }
 
+func TestUnreadableCaptureSettingsAllowStartupAndIsolatedRepair(t *testing.T) {
+	ctx := t.Context()
+	db := teststore.NewTestingStore(ctx, t)
+	t.Cleanup(func() { require.NoError(t, db.Close()) })
+	changed, err := db.CompareAndSwapMessageCaptureSettings(ctx, nil, "damaged saved settings")
+	require.NoError(t, err)
+	require.True(t, changed)
+	t.Setenv("CAT_TWO_TELEGRAM_BOT_TOKEN", "42:env")
+	t.Setenv("CAT_TWO_TELEGRAM_USER_ID", "1024")
+	s, err := NewServer(ctx, &profile.Profile{Personal: true, Data: t.TempDir()}, db)
+	require.NoError(t, err)
+	t.Cleanup(func() { s.apiService.CloseUploads(); s.apiService.SSEHub.Close() })
+	c := s.messageCapture
+	started := make(chan string, 1)
+	c.runTelegram = func(_ context.Context, _ string, _ int64, proxy string, _ func(context.Context, string, string) error) {
+		started <- proxy
+	}
+	c.start(ctx)
+	t.Cleanup(c.stop)
+	cfg, err := c.UpdateConfiguration(ctx, messagecapture.Update{Telegram: &messagecapture.Telegram{Enabled: true, UserID: "1024", BotToken: "42:repaired"}})
+	require.NoError(t, err)
+	require.Equal(t, messagecapture.SourceUnreadable, cfg.WeComSource)
+	require.True(t, cfg.TelegramPausedByNetwork)
+	require.Nil(t, c.telegramDone, "unreadable proxy cannot implicitly enable direct networking")
+	_, err = c.UpdateNetworkConfiguration(ctx, messagecapture.NetworkUpdate{})
+	require.NoError(t, err)
+	select {
+	case proxy := <-started:
+		require.Empty(t, proxy)
+	case <-time.After(3 * time.Second):
+		t.Fatal("saving direct mode must enable the repaired Telegram configuration")
+	}
+}
+
 func TestTelegramCaptureReloadsChangedSettings(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	defer cancel()
@@ -190,7 +224,7 @@ func TestTelegramCaptureReloadsChangedSettings(t *testing.T) {
 	expectRunning(initial)
 
 	const proxy = "http://proxy.example.test:3128"
-	_, err = capture.UpdateNetworkConfiguration(ctx, messagecapture.NetworkUpdate{Enabled: true, ProxyURL: proxy})
+	_, err = capture.UpdateNetworkConfiguration(ctx, messagecapture.NetworkUpdate{Enabled: true, ProxyURL: new(proxy)})
 	require.NoError(t, err)
 	proxied := waitForPoller()
 	require.Equal(t, proxy, proxied.proxy)

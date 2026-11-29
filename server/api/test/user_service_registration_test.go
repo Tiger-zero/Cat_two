@@ -3,18 +3,37 @@ package test
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 
+	coreuser "github.com/usememos/memos/core/user"
 	apipb "github.com/usememos/memos/proto/gen/api"
 	"github.com/usememos/memos/server/api"
 	"github.com/usememos/memos/store"
 )
+
+// setupContext reads the first-run credential as the local deployer does.
+func (ts *TestService) setupContext(ctx context.Context, t *testing.T) context.Context {
+	t.Helper()
+	key, err := coreuser.PrepareSetupToken(ctx, ts.Store, ts.Profile.Data)
+	require.NoError(t, err)
+	ts.Service.SetupToken = key
+	contents, err := os.ReadFile(filepath.Join(ts.Profile.Data, coreuser.SetupTokenFile))
+	require.NoError(t, err)
+	md, _ := metadata.FromIncomingContext(ctx)
+	md = md.Copy()
+	md.Set("x-cat-two-setup-token", strings.TrimSpace(string(contents)))
+	return metadata.NewIncomingContext(ctx, md)
+}
 
 func TestCreateUserRegistration(t *testing.T) {
 	ctx := context.Background()
@@ -23,8 +42,9 @@ func TestCreateUserRegistration(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()
 
+		ctx := ts.setupContext(ctx, t)
 		request := &apipb.CreateUserRequest{
-			User:         &apipb.User{Username: "owner", Email: "owner@example.com", Password: "password123", Role: apipb.User_USER},
+			User:         &apipb.User{Username: "owner", Email: "owner@example.com", Password: "test-password123", Role: apipb.User_USER},
 			ValidateOnly: true,
 		}
 		preview, err := ts.Service.CreateUser(ctx, request)
@@ -47,7 +67,7 @@ func TestCreateUserRegistration(t *testing.T) {
 		for _, caller := range []context.Context{ctx, ts.CreateUserContext(ctx, owner.ID)} {
 			for _, validateOnly := range []bool{false, true} {
 				_, err := ts.Service.CreateUser(caller, &apipb.CreateUserRequest{
-					User:         &apipb.User{Username: "other", Password: "password123", Role: apipb.User_ADMIN},
+					User:         &apipb.User{Username: "other", Password: "test-password123", Role: apipb.User_ADMIN},
 					ValidateOnly: validateOnly,
 				})
 				require.Equal(t, codes.PermissionDenied, status.Code(err))
@@ -70,7 +90,7 @@ func TestCreateUserRegistration(t *testing.T) {
 			},
 		})
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "password must not be empty")
+		require.Equal(t, codes.InvalidArgument, status.Code(err))
 	})
 
 	t.Run("CreateUser rejects invalid writable usernames", func(t *testing.T) {
@@ -83,7 +103,7 @@ func TestCreateUserRegistration(t *testing.T) {
 					User: &apipb.User{
 						Username: username,
 						Email:    "newuser@example.com",
-						Password: "password123",
+						Password: "test-password123",
 					},
 				})
 				require.Error(t, err)
@@ -100,7 +120,7 @@ func TestCreateUserRegistration(t *testing.T) {
 			User: &apipb.User{
 				Username: "alice@example.com",
 				Email:    "newuser@example.com",
-				Password: "password123",
+				Password: "test-password123",
 			},
 			ValidateOnly: true,
 		})
@@ -116,7 +136,7 @@ func TestCreateUserRegistration(t *testing.T) {
 			User: &apipb.User{
 				Username: "alice",
 				Email:    "alice@example.com",
-				Password: "password123",
+				Password: "test-password123",
 			},
 			UserId: "bob",
 		})
@@ -140,7 +160,7 @@ func TestCreateUserRegistration(t *testing.T) {
 			UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"password"}},
 		})
 		require.Error(t, err)
-		require.Contains(t, err.Error(), "password must not be empty")
+		require.Equal(t, codes.InvalidArgument, status.Code(err))
 	})
 
 	t.Run("UpdateUser rejects missing user message", func(t *testing.T) {
@@ -162,6 +182,7 @@ func TestCreateUserRegistration(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()
 
+		ctx := ts.setupContext(ctx, t)
 		const workers = 12
 		var wg sync.WaitGroup
 		for i := range workers {
@@ -170,7 +191,7 @@ func TestCreateUserRegistration(t *testing.T) {
 					User: &apipb.User{
 						Username: fmt.Sprintf("setup-user-%d", i),
 						Email:    "setup-user@example.com",
-						Password: "password123",
+						Password: "test-password123",
 					},
 				})
 			})

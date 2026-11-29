@@ -20,7 +20,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file api/user_service.proto.
  */
 export const file_api_user_service: GenFile = /*@__PURE__*/
-  fileDesc("ChZhcGkvdXNlcl9zZXJ2aWNlLnByb3RvEgltZW1vcy5hcGkixwMKBFVzZXISEQoEbmFtZRgBIAEoCUID4EEIEhUKCHVzZXJuYW1lGAIgASgJQgPgQQISGQoMZGlzcGxheV9uYW1lGAMgASgJQgPgQQESEgoFZW1haWwYBCABKAlCA+BBARIXCgphdmF0YXJfdXJsGAUgASgJQgPgQQESGAoLZGVzY3JpcHRpb24YBiABKAlCA+BBARIVCghwYXNzd29yZBgHIAEoCUID4EEEEicKBHJvbGUYCCABKA4yFC5tZW1vcy5hcGkuVXNlci5Sb2xlQgPgQQISJAoFc3RhdGUYCSABKA4yEC5tZW1vcy5hcGkuU3RhdGVCA+BBAhI0CgtjcmVhdGVfdGltZRgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxI0Cgt1cGRhdGVfdGltZRgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAyIxCgRSb2xlEhQKEFJPTEVfVU5TUEVDSUZJRUQQABIJCgVBRE1JThABEggKBFVTRVIQAjou6kErCg5tZW1vcy5hcGkvVXNlchIMdXNlcnMve3VzZXJ9KgV1c2VyczIEdXNlciJzChBMaXN0VXNlcnNSZXF1ZXN0EhYKCXBhZ2Vfc2l6ZRgBIAEoBUID4EEBEhcKCnBhZ2VfdG9rZW4YAiABKAlCA+BBARITCgZmaWx0ZXIYAyABKAlCA+BBARIZCgxzaG93X2RlbGV0ZWQYBCABKAhCA+BBASJMChFMaXN0VXNlcnNSZXNwb25zZRIeCgV1c2VycxgBIAMoCzIPLm1lbW9zLmFwaS5Vc2VyEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJqCg5HZXRVc2VyUmVxdWVzdBIkCgRuYW1lGAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9Vc2VyEjIKCXJlYWRfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCA+BBASI9ChRCYXRjaEdldFVzZXJzUmVxdWVzdBIlCgVuYW1lcxgBIAMoCUIW4EEC+kEQCg5tZW1vcy5hcGkvVXNlciI3ChVCYXRjaEdldFVzZXJzUmVzcG9uc2USHgoFdXNlcnMYASADKAsyDy5tZW1vcy5hcGkuVXNlciKFAQoRQ3JlYXRlVXNlclJlcXVlc3QSJQoEdXNlchgBIAEoCzIPLm1lbW9zLmFwaS5Vc2VyQgbgQQLgQQQSFAoHdXNlcl9pZBgCIAEoCUID4EEBEhoKDXZhbGlkYXRlX29ubHkYAyABKAhCA+BBARIXCgpyZXF1ZXN0X2lkGAQgASgJQgPgQQEiiQEKEVVwZGF0ZVVzZXJSZXF1ZXN0EiIKBHVzZXIYASABKAsyDy5tZW1vcy5hcGkuVXNlckID4EECEjQKC3VwZGF0ZV9tYXNrGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0ID4EECEhoKDWFsbG93X21pc3NpbmcYAyABKAhCA+BBASJNChFEZWxldGVVc2VyUmVxdWVzdBIkCgRuYW1lGAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9Vc2VyEhIKBWZvcmNlGAIgASgIQgPgQQEiywYKC1VzZXJTZXR0aW5nEhEKBG5hbWUYASABKAlCA+BBCBJACg9nZW5lcmFsX3NldHRpbmcYAiABKAsyJS5tZW1vcy5hcGkuVXNlclNldHRpbmcuR2VuZXJhbFNldHRpbmdIABI6Cgx0YWdzX3NldHRpbmcYBCABKAsyIi5tZW1vcy5hcGkuVXNlclNldHRpbmcuVGFnc1NldHRpbmdIABI+Cg5lZGl0b3Jfc2V0dGluZxgFIAEoCzIkLm1lbW9zLmFwaS5Vc2VyU2V0dGluZy5FZGl0b3JTZXR0aW5nSAAaeQoOR2VuZXJhbFNldHRpbmcSEwoGbG9jYWxlGAEgASgJQgPgQQESHAoPbWVtb192aXNpYmlsaXR5GAIgASgJQgPgQQESEgoFdGhlbWUYAyABKAlCA+BBARIgChNzYXZlX21lZGlhX21ldGFkYXRhGAQgASgIQgPgQQEanwEKC1RhZ3NTZXR0aW5nEj8KBHRhZ3MYASADKAsyLC5tZW1vcy5hcGkuVXNlclNldHRpbmcuVGFnc1NldHRpbmcuVGFnc0VudHJ5QgPgQQEaTwoJVGFnc0VudHJ5EgsKA2tleRgBIAEoCRIxCgV2YWx1ZRgCIAEoCzIiLm1lbW9zLmFwaS5Vc2VyU2V0dGluZy5UYWdNZXRhZGF0YToCOAEaWwoLVGFnTWV0YWRhdGESMQoQYmFja2dyb3VuZF9jb2xvchgBIAEoCzISLmdvb2dsZS50eXBlLkNvbG9yQgPgQQESGQoMYmx1cl9jb250ZW50GAIgASgIQgPgQQEaKQoNRWRpdG9yU2V0dGluZxIYCgtzb3VyY2VfbW9kZRgBIAEoCEID4EEBIk0KA0tleRITCg9LRVlfVU5TUEVDSUZJRUQQABILCgdHRU5FUkFMEAESCAoEVEFHUxADEgoKBkVESVRPUhAEIgQIAhACKghXRUJIT09LUzpW6kFTChVtZW1vcy5hcGkvVXNlclNldHRpbmcSH3VzZXJzL3t1c2VyfS9zZXR0aW5ncy97c2V0dGluZ30qDHVzZXJTZXR0aW5nczILdXNlclNldHRpbmdCBwoFdmFsdWVKBAgDEARSEHdlYmhvb2tzX3NldHRpbmcicgoXTGlzdFVzZXJTZXR0aW5nc1JlcXVlc3QSJgoGcGFyZW50GAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9Vc2VyEhYKCXBhZ2Vfc2l6ZRgCIAEoBUID4EEBEhcKCnBhZ2VfdG9rZW4YAyABKAlCA+BBASJiChhMaXN0VXNlclNldHRpbmdzUmVzcG9uc2USLQoNdXNlcl9zZXR0aW5ncxgBIAMoCzIWLm1lbW9zLmFwaS5Vc2VyU2V0dGluZxIXCg9uZXh0X3BhZ2VfdG9rZW4YAiABKAkiRAoVR2V0VXNlclNldHRpbmdSZXF1ZXN0EisKBG5hbWUYASABKAlCHeBBAvpBFwoVbWVtb3MuYXBpL1VzZXJTZXR0aW5nIoMBChhVcGRhdGVVc2VyU2V0dGluZ1JlcXVlc3QSMQoMdXNlcl9zZXR0aW5nGAEgASgLMhYubWVtb3MuYXBpLlVzZXJTZXR0aW5nQgPgQQISNAoLdXBkYXRlX21hc2sYAiABKAsyGi5nb29nbGUucHJvdG9idWYuRmllbGRNYXNrQgPgQQIi0AcKCVVzZXJTdGF0cxIRCgRuYW1lGAEgASgJQgPgQQgSGAoQdG90YWxfbWVtb19jb3VudBgCIAEoBRI7Cg9tZW1vX3R5cGVfc3RhdHMYAyABKAsyIi5tZW1vcy5hcGkuVXNlclN0YXRzLk1lbW9UeXBlU3RhdHMSNwoKdGFnX2NvdW50cxgEIAMoCzIjLm1lbW9zLmFwaS5Vc2VyU3RhdHMuVGFnQ291bnRzRW50cnkSKQoMcGlubmVkX21lbW9zGAUgAygJQhP6QRAKDm1lbW9zLmFwaS9NZW1vEjsKF21lbW9fY3JlYXRlZF90aW1lc3RhbXBzGAYgAygLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI7ChdtZW1vX3VwZGF0ZWRfdGltZXN0YW1wcxgHIAMoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASKgoYYXR0YWNobWVudF9zdG9yYWdlX2J5dGVzGAggASgDQgPgQQNIAIgBARI/Cg5kYWlseV9hY3Rpdml0eRgJIAEoCzIiLm1lbW9zLmFwaS5Vc2VyU3RhdHMuRGFpbHlBY3Rpdml0eUID4EEDGjAKDlRhZ0NvdW50c0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoBToCOAEamQIKDURhaWx5QWN0aXZpdHkSTQoOY3JlYXRlZF9jb3VudHMYASADKAsyNS5tZW1vcy5hcGkuVXNlclN0YXRzLkRhaWx5QWN0aXZpdHkuQ3JlYXRlZENvdW50c0VudHJ5Ek0KDnVwZGF0ZWRfY291bnRzGAIgAygLMjUubWVtb3MuYXBpLlVzZXJTdGF0cy5EYWlseUFjdGl2aXR5LlVwZGF0ZWRDb3VudHNFbnRyeRo0ChJDcmVhdGVkQ291bnRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgFOgI4ARo0ChJVcGRhdGVkQ291bnRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgFOgI4ARpfCg1NZW1vVHlwZVN0YXRzEhIKCmxpbmtfY291bnQYASABKAUSEgoKY29kZV9jb3VudBgCIAEoBRISCgp0b2RvX2NvdW50GAMgASgFEhIKCnVuZG9fY291bnQYBCABKAU6QupBPwoTbWVtb3MuYXBpL1VzZXJTdGF0cxISdXNlcnMve3VzZXJ9L3N0YXRzKgl1c2VyU3RhdHMyCXVzZXJTdGF0c0IbChlfYXR0YWNobWVudF9zdG9yYWdlX2J5dGVzImUKFExpc3RVc2VyU3RhdHNSZXF1ZXN0EisKBnBhcmVudBgBIAEoCUIb4EEC+kEVEhNtZW1vcy5hcGkvVXNlclN0YXRzEhMKBmZpbHRlchgCIAEoCUID4EEBSgQIAxAEUgVzdGF0ZSJBChVMaXN0VXNlclN0YXRzUmVzcG9uc2USKAoKdXNlcl9zdGF0cxgBIAMoCzIULm1lbW9zLmFwaS5Vc2VyU3RhdHMibgoTR2V0VXNlclN0YXRzUmVxdWVzdBIkCgRuYW1lGAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9Vc2VyEhMKBmZpbHRlchgCIAEoCUID4EEBEhwKD2FjdGl2aXR5X2J5X2RheRgDIAEoCEID4EEBIpUDCglVc2VyVXNhZ2USEQoEbmFtZRgBIAEoCUID4EEIEhIKCm1lbW9fY291bnQYAiABKAMSFQoNc3RvcmFnZV9ieXRlcxgDIAEoAxIrCgZsaW1pdHMYBCABKAsyGy5tZW1vcy5hcGkuVXNlclVzYWdlLkxpbWl0cxITCgtsaW1pdF9pbmRleBgFIAEoBRrCAQoGTGltaXRzEhcKCm1lbW9fY291bnQYASABKANIAIgBARIfChJtZW1vX2NvbnRlbnRfYnl0ZXMYAiABKANIAYgBARIaCg1zdG9yYWdlX2J5dGVzGAMgASgDSAKIAQESGQoMdXBsb2FkX2J5dGVzGAQgASgDSAOIAQFCDQoLX21lbW9fY291bnRCFQoTX21lbW9fY29udGVudF9ieXRlc0IQCg5fc3RvcmFnZV9ieXRlc0IPCg1fdXBsb2FkX2J5dGVzOkPqQUAKE21lbW9zLmFwaS9Vc2VyVXNhZ2USEnVzZXJzL3t1c2VyfS91c2FnZSoKdXNlclVzYWdlczIJdXNlclVzYWdlIkAKE0dldFVzZXJVc2FnZVJlcXVlc3QSKQoEbmFtZRgBIAEoCUIb4EEC+kEVChNtZW1vcy5hcGkvVXNlclVzYWdlIr8HChBVc2VyTm90aWZpY2F0aW9uEhQKBG5hbWUYASABKAlCBuBBA+BBCBImCgZzZW5kZXIYAiABKAlCFuBBA/pBEAoObWVtb3MuYXBpL1VzZXISKQoLc2VuZGVyX3VzZXIYAyABKAsyDy5tZW1vcy5hcGkuVXNlckID4EEDEjMKBHR5cGUYBCABKA4yIC5tZW1vcy5hcGkuVXNlck5vdGlmaWNhdGlvbi5UeXBlQgPgQQMSSwoMbWVtb19jb21tZW50GAUgASgLMi4ubWVtb3MuYXBpLlVzZXJOb3RpZmljYXRpb24uTWVtb0NvbW1lbnRQYXlsb2FkQgPgQQNIABJLCgxtZW1vX21lbnRpb24YBiABKAsyLi5tZW1vcy5hcGkuVXNlck5vdGlmaWNhdGlvbi5NZW1vTWVudGlvblBheWxvYWRCA+BBA0gAEjcKBnN0YXR1cxgIIAEoDjIiLm1lbW9zLmFwaS5Vc2VyTm90aWZpY2F0aW9uLlN0YXR1c0ID4EEBEjQKC2NyZWF0ZV90aW1lGAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDGmwKEk1lbW9Db21tZW50UGF5bG9hZBIMCgRtZW1vGAEgASgJEhQKDHJlbGF0ZWRfbWVtbxgCIAEoCRIUCgxtZW1vX3NuaXBwZXQYAyABKAkSHAoUcmVsYXRlZF9tZW1vX3NuaXBwZXQYBCABKAkabAoSTWVtb01lbnRpb25QYXlsb2FkEgwKBG1lbW8YASABKAkSFAoMcmVsYXRlZF9tZW1vGAIgASgJEhQKDG1lbW9fc25pcHBldBgDIAEoCRIcChRyZWxhdGVkX21lbW9fc25pcHBldBgEIAEoCSI6CgZTdGF0dXMSFgoSU1RBVFVTX1VOU1BFQ0lGSUVEEAASCgoGVU5SRUFEEAESDAoIQVJDSElWRUQQAiJYCgRUeXBlEhQKEFRZUEVfVU5TUEVDSUZJRUQQABIQCgxNRU1PX0NPTU1FTlQQARIQCgxNRU1PX01FTlRJT04QAiIECAMQAyoQU1BBQ0VfSU5WSVRBVElPTjpv6kFsChptZW1vcy5hcGkvVXNlck5vdGlmaWNhdGlvbhIpdXNlcnMve3VzZXJ9L25vdGlmaWNhdGlvbnMve25vdGlmaWNhdGlvbn0qEXVzZXJOb3RpZmljYXRpb25zMhB1c2VyTm90aWZpY2F0aW9uQgkKB3BheWxvYWRKBAgHEAhSEHNwYWNlX2ludml0YXRpb24ijAEKHExpc3RVc2VyTm90aWZpY2F0aW9uc1JlcXVlc3QSJgoGcGFyZW50GAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9Vc2VyEhYKCXBhZ2Vfc2l6ZRgCIAEoBUID4EEBEhcKCnBhZ2VfdG9rZW4YAyABKAlCA+BBARITCgZmaWx0ZXIYBCABKAlCA+BBASJsCh1MaXN0VXNlck5vdGlmaWNhdGlvbnNSZXNwb25zZRIyCg1ub3RpZmljYXRpb25zGAEgAygLMhsubWVtb3MuYXBpLlVzZXJOb3RpZmljYXRpb24SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIo0BCh1VcGRhdGVVc2VyTm90aWZpY2F0aW9uUmVxdWVzdBI2Cgxub3RpZmljYXRpb24YASABKAsyGy5tZW1vcy5hcGkuVXNlck5vdGlmaWNhdGlvbkID4EECEjQKC3VwZGF0ZV9tYXNrGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0ID4EECIlEKHURlbGV0ZVVzZXJOb3RpZmljYXRpb25SZXF1ZXN0EjAKBG5hbWUYASABKAlCIuBBAvpBHAoabWVtb3MuYXBpL1VzZXJOb3RpZmljYXRpb24ijwMKEkltcG9ydE1lbW9zUmVxdWVzdBIkCgRuYW1lGAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9Vc2VyEioKBHNwZWMYAiABKAsyGi5tZW1vcy5hcGkuSW1wb3J0TWVtb3NTcGVjSAASEwoJdXBsb2FkX2lkGAMgASgJSAASGQoMd3JpdGVfb2Zmc2V0GAQgASgDQgPgQQISEQoEZGF0YRgFIAEoDEID4EEBEhkKDGZpbmlzaF93cml0ZRgGIAEoCEID4EEBEkoKD2NvbmZsaWN0X3BvbGljeRgHIAEoDjIsLm1lbW9zLmFwaS5JbXBvcnRNZW1vc1JlcXVlc3QuQ29uZmxpY3RQb2xpY3lCA+BBARIaCg12YWxpZGF0ZV9vbmx5GAggASgIQgPgQQEiVwoOQ29uZmxpY3RQb2xpY3kSHwobQ09ORkxJQ1RfUE9MSUNZX1VOU1BFQ0lGSUVEEAASCAoEU0tJUBABEgsKB1JFUExBQ0UQAhINCglEVVBMSUNBVEUQA0IICgZ1cGxvYWQivgEKE0ltcG9ydE1lbW9zUmVzcG9uc2USEQoJdXBsb2FkX2lkGAEgASgJEhYKDmNvbW1pdHRlZF9zaXplGAIgASgDEhYKDm1heF9jaHVua19zaXplGAMgASgFEioKBHBsYW4YBCABKAsyGi5tZW1vcy5hcGkuSW1wb3J0TWVtb3NQbGFuSAASLgoGcmVwb3J0GAUgASgLMhwubWVtb3MuYXBpLkltcG9ydE1lbW9zUmVwb3J0SABCCAoGcmVzdWx0IioKD0ltcG9ydE1lbW9zU3BlYxIXCgp0b3RhbF9zaXplGAEgASgDQgPgQQEi9AEKD0ltcG9ydE1lbW9zUGxhbhIvCgtleHBvcnRfdGltZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEAoIZXhwb3J0ZXIYAiABKAkSEQoJZ2VuZXJhdG9yGAMgASgJEhIKCm1lbW9fY291bnQYBCABKAUSGAoQYXR0YWNobWVudF9jb3VudBgFIAEoBRILCgNuZXcYBiABKAUSEAoIZXhpc3RpbmcYByABKAUSDwoHcmVuYW1lZBgIIAEoBRItCgh3YXJuaW5ncxgJIAMoCzIbLm1lbW9zLmFwaS5JbXBvcnRNZW1vc0lzc3VlIrQBChFJbXBvcnRNZW1vc1JlcG9ydBIPCgdjcmVhdGVkGAEgASgFEg8KB3VwZGF0ZWQYAiABKAUSDwoHc2tpcHBlZBgDIAEoBRIOCgZmYWlsZWQYBCABKAUSLQoId2FybmluZ3MYBSADKAsyGy5tZW1vcy5hcGkuSW1wb3J0TWVtb3NJc3N1ZRItCghmYWlsdXJlcxgGIAMoCzIbLm1lbW9zLmFwaS5JbXBvcnRNZW1vc0lzc3VlIjUKEEltcG9ydE1lbW9zSXNzdWUSEAoIbWVtb191aWQYASABKAkSDwoHbWVzc2FnZRgCIAEoCTKSEAoLVXNlclNlcnZpY2USWgoJTGlzdFVzZXJzEhsubWVtb3MuYXBpLkxpc3RVc2Vyc1JlcXVlc3QaHC5tZW1vcy5hcGkuTGlzdFVzZXJzUmVzcG9uc2UiEoLT5JMCDBIKL2FwaS91c2VycxJZCgdHZXRVc2VyEhkubWVtb3MuYXBpLkdldFVzZXJSZXF1ZXN0Gg8ubWVtb3MuYXBpLlVzZXIiItpBBG5hbWWC0+STAhUSEy9hcGkve25hbWU9dXNlcnMvKn0ScgoNQmF0Y2hHZXRVc2VycxIfLm1lbW9zLmFwaS5CYXRjaEdldFVzZXJzUmVxdWVzdBogLm1lbW9zLmFwaS5CYXRjaEdldFVzZXJzUmVzcG9uc2UiHoLT5JMCGDoBKiITL2FwaS91c2VyczpiYXRjaEdldBJkCgpDcmVhdGVVc2VyEhwubWVtb3MuYXBpLkNyZWF0ZVVzZXJSZXF1ZXN0Gg8ubWVtb3MuYXBpLlVzZXIiJ9pBDHVzZXIsdXNlcl9pZILT5JMCEjoEdXNlciIKL2FwaS91c2VycxJ2CgpVcGRhdGVVc2VyEhwubWVtb3MuYXBpLlVwZGF0ZVVzZXJSZXF1ZXN0Gg8ubWVtb3MuYXBpLlVzZXIiOdpBEHVzZXIsdXBkYXRlX21hc2uC0+STAiA6BHVzZXIyGC9hcGkve3VzZXIubmFtZT11c2Vycy8qfRJmCgpEZWxldGVVc2VyEhwubWVtb3MuYXBpLkRlbGV0ZVVzZXJSZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5IiLaQQRuYW1lgtPkkwIVKhMvYXBpL3tuYW1lPXVzZXJzLyp9EowBChBMaXN0VXNlclNldHRpbmdzEiIubWVtb3MuYXBpLkxpc3RVc2VyU2V0dGluZ3NSZXF1ZXN0GiMubWVtb3MuYXBpLkxpc3RVc2VyU2V0dGluZ3NSZXNwb25zZSIv2kEGcGFyZW50gtPkkwIgEh4vYXBpL3twYXJlbnQ9dXNlcnMvKn0vc2V0dGluZ3MSeQoOR2V0VXNlclNldHRpbmcSIC5tZW1vcy5hcGkuR2V0VXNlclNldHRpbmdSZXF1ZXN0GhYubWVtb3MuYXBpLlVzZXJTZXR0aW5nIi3aQQRuYW1lgtPkkwIgEh4vYXBpL3tuYW1lPXVzZXJzLyovc2V0dGluZ3MvKn0SrgEKEVVwZGF0ZVVzZXJTZXR0aW5nEiMubWVtb3MuYXBpLlVwZGF0ZVVzZXJTZXR0aW5nUmVxdWVzdBoWLm1lbW9zLmFwaS5Vc2VyU2V0dGluZyJc2kEYdXNlcl9zZXR0aW5nLHVwZGF0ZV9tYXNrgtPkkwI7Ogx1c2VyX3NldHRpbmcyKy9hcGkve3VzZXJfc2V0dGluZy5uYW1lPXVzZXJzLyovc2V0dGluZ3MvKn0SgAEKDUxpc3RVc2VyU3RhdHMSHy5tZW1vcy5hcGkuTGlzdFVzZXJTdGF0c1JlcXVlc3QaIC5tZW1vcy5hcGkuTGlzdFVzZXJTdGF0c1Jlc3BvbnNlIizaQQZwYXJlbnSC0+STAh0SGy9hcGkve3BhcmVudD11c2Vycy8qfS9zdGF0cxJxCgxHZXRVc2VyU3RhdHMSHi5tZW1vcy5hcGkuR2V0VXNlclN0YXRzUmVxdWVzdBoULm1lbW9zLmFwaS5Vc2VyU3RhdHMiK9pBBG5hbWWC0+STAh4SHC9hcGkve25hbWU9dXNlcnMvKn06Z2V0U3RhdHMSbgoMR2V0VXNlclVzYWdlEh4ubWVtb3MuYXBpLkdldFVzZXJVc2FnZVJlcXVlc3QaFC5tZW1vcy5hcGkuVXNlclVzYWdlIijaQQRuYW1lgtPkkwIbEhkvYXBpL3tuYW1lPXVzZXJzLyovdXNhZ2V9EqABChVMaXN0VXNlck5vdGlmaWNhdGlvbnMSJy5tZW1vcy5hcGkuTGlzdFVzZXJOb3RpZmljYXRpb25zUmVxdWVzdBooLm1lbW9zLmFwaS5MaXN0VXNlck5vdGlmaWNhdGlvbnNSZXNwb25zZSI02kEGcGFyZW50gtPkkwIlEiMvYXBpL3twYXJlbnQ9dXNlcnMvKn0vbm90aWZpY2F0aW9ucxLCAQoWVXBkYXRlVXNlck5vdGlmaWNhdGlvbhIoLm1lbW9zLmFwaS5VcGRhdGVVc2VyTm90aWZpY2F0aW9uUmVxdWVzdBobLm1lbW9zLmFwaS5Vc2VyTm90aWZpY2F0aW9uImHaQRhub3RpZmljYXRpb24sdXBkYXRlX21hc2uC0+STAkA6DG5vdGlmaWNhdGlvbjIwL2FwaS97bm90aWZpY2F0aW9uLm5hbWU9dXNlcnMvKi9ub3RpZmljYXRpb25zLyp9Eo4BChZEZWxldGVVc2VyTm90aWZpY2F0aW9uEigubWVtb3MuYXBpLkRlbGV0ZVVzZXJOb3RpZmljYXRpb25SZXF1ZXN0GhYuZ29vZ2xlLnByb3RvYnVmLkVtcHR5IjLaQQRuYW1lgtPkkwIlKiMvYXBpL3tuYW1lPXVzZXJzLyovbm90aWZpY2F0aW9ucy8qfRJ4CgtJbXBvcnRNZW1vcxIdLm1lbW9zLmFwaS5JbXBvcnRNZW1vc1JlcXVlc3QaHi5tZW1vcy5hcGkuSW1wb3J0TWVtb3NSZXNwb25zZSIqgtPkkwIkOgEqIh8vYXBpL3tuYW1lPXVzZXJzLyp9OmltcG9ydE1lbW9zQo8BCg1jb20ubWVtb3MuYXBpQhBVc2VyU2VydmljZVByb3RvUAFaJ2dpdGh1Yi5jb20vdXNlbWVtb3MvbWVtb3MvcHJvdG8vZ2VuL2FwaaICA01BWKoCCU1lbW9zLkFwacoCCU1lbW9zXEFwaeICFU1lbW9zXEFwaVxHUEJNZXRhZGF0YeoCCk1lbW9zOjpBcGliBnByb3RvMw", [file_api_common, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_empty, file_google_protobuf_field_mask, file_google_protobuf_timestamp, file_google_type_color]);
+  fileDesc("ChZhcGkvdXNlcl9zZXJ2aWNlLnByb3RvEgltZW1vcy5hcGkixwMKBFVzZXISEQoEbmFtZRgBIAEoCUID4EEIEhUKCHVzZXJuYW1lGAIgASgJQgPgQQISGQoMZGlzcGxheV9uYW1lGAMgASgJQgPgQQESEgoFZW1haWwYBCABKAlCA+BBARIXCgphdmF0YXJfdXJsGAUgASgJQgPgQQESGAoLZGVzY3JpcHRpb24YBiABKAlCA+BBARIVCghwYXNzd29yZBgHIAEoCUID4EEEEicKBHJvbGUYCCABKA4yFC5tZW1vcy5hcGkuVXNlci5Sb2xlQgPgQQISJAoFc3RhdGUYCSABKA4yEC5tZW1vcy5hcGkuU3RhdGVCA+BBAhI0CgtjcmVhdGVfdGltZRgKIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAxI0Cgt1cGRhdGVfdGltZRgLIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCA+BBAyIxCgRSb2xlEhQKEFJPTEVfVU5TUEVDSUZJRUQQABIJCgVBRE1JThABEggKBFVTRVIQAjou6kErCg5tZW1vcy5hcGkvVXNlchIMdXNlcnMve3VzZXJ9KgV1c2VyczIEdXNlciJzChBMaXN0VXNlcnNSZXF1ZXN0EhYKCXBhZ2Vfc2l6ZRgBIAEoBUID4EEBEhcKCnBhZ2VfdG9rZW4YAiABKAlCA+BBARITCgZmaWx0ZXIYAyABKAlCA+BBARIZCgxzaG93X2RlbGV0ZWQYBCABKAhCA+BBASJMChFMaXN0VXNlcnNSZXNwb25zZRIeCgV1c2VycxgBIAMoCzIPLm1lbW9zLmFwaS5Vc2VyEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJqCg5HZXRVc2VyUmVxdWVzdBIkCgRuYW1lGAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9Vc2VyEjIKCXJlYWRfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCA+BBASKFAQoRQ3JlYXRlVXNlclJlcXVlc3QSJQoEdXNlchgBIAEoCzIPLm1lbW9zLmFwaS5Vc2VyQgbgQQLgQQQSFAoHdXNlcl9pZBgCIAEoCUID4EEBEhoKDXZhbGlkYXRlX29ubHkYAyABKAhCA+BBARIXCgpyZXF1ZXN0X2lkGAQgASgJQgPgQQEivwEKEVVwZGF0ZVVzZXJSZXF1ZXN0EiIKBHVzZXIYASABKAsyDy5tZW1vcy5hcGkuVXNlckID4EECEjQKC3VwZGF0ZV9tYXNrGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0ID4EECEhoKDWFsbG93X21pc3NpbmcYAyABKAhCA+BBARIdChBjdXJyZW50X3Bhc3N3b3JkGAQgASgJQgPgQQQSFQoIb3RwX2NvZGUYBSABKAlCA+BBBCJNChFEZWxldGVVc2VyUmVxdWVzdBIkCgRuYW1lGAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9Vc2VyEhIKBWZvcmNlGAIgASgIQgPgQQEixAYKC1VzZXJTZXR0aW5nEhEKBG5hbWUYASABKAlCA+BBCBJACg9nZW5lcmFsX3NldHRpbmcYAiABKAsyJS5tZW1vcy5hcGkuVXNlclNldHRpbmcuR2VuZXJhbFNldHRpbmdIABI6Cgx0YWdzX3NldHRpbmcYBCABKAsyIi5tZW1vcy5hcGkuVXNlclNldHRpbmcuVGFnc1NldHRpbmdIABI+Cg5lZGl0b3Jfc2V0dGluZxgFIAEoCzIkLm1lbW9zLmFwaS5Vc2VyU2V0dGluZy5FZGl0b3JTZXR0aW5nSAAacgoOR2VuZXJhbFNldHRpbmcSEwoGbG9jYWxlGAEgASgJQgPgQQESEgoFdGhlbWUYAyABKAlCA+BBARIgChNzYXZlX21lZGlhX21ldGFkYXRhGAQgASgIQgPgQQFKBAgCEANSD21lbW9fdmlzaWJpbGl0eRqfAQoLVGFnc1NldHRpbmcSPwoEdGFncxgBIAMoCzIsLm1lbW9zLmFwaS5Vc2VyU2V0dGluZy5UYWdzU2V0dGluZy5UYWdzRW50cnlCA+BBARpPCglUYWdzRW50cnkSCwoDa2V5GAEgASgJEjEKBXZhbHVlGAIgASgLMiIubWVtb3MuYXBpLlVzZXJTZXR0aW5nLlRhZ01ldGFkYXRhOgI4ARpbCgtUYWdNZXRhZGF0YRIxChBiYWNrZ3JvdW5kX2NvbG9yGAEgASgLMhIuZ29vZ2xlLnR5cGUuQ29sb3JCA+BBARIZCgxibHVyX2NvbnRlbnQYAiABKAhCA+BBARopCg1FZGl0b3JTZXR0aW5nEhgKC3NvdXJjZV9tb2RlGAEgASgIQgPgQQEiTQoDS2V5EhMKD0tFWV9VTlNQRUNJRklFRBAAEgsKB0dFTkVSQUwQARIICgRUQUdTEAMSCgoGRURJVE9SEAQiBAgCEAIqCFdFQkhPT0tTOlbqQVMKFW1lbW9zLmFwaS9Vc2VyU2V0dGluZxIfdXNlcnMve3VzZXJ9L3NldHRpbmdzL3tzZXR0aW5nfSoMdXNlclNldHRpbmdzMgt1c2VyU2V0dGluZ0IHCgV2YWx1ZUoECAMQBFIQd2ViaG9va3Nfc2V0dGluZyJyChdMaXN0VXNlclNldHRpbmdzUmVxdWVzdBImCgZwYXJlbnQYASABKAlCFuBBAvpBEAoObWVtb3MuYXBpL1VzZXISFgoJcGFnZV9zaXplGAIgASgFQgPgQQESFwoKcGFnZV90b2tlbhgDIAEoCUID4EEBImIKGExpc3RVc2VyU2V0dGluZ3NSZXNwb25zZRItCg11c2VyX3NldHRpbmdzGAEgAygLMhYubWVtb3MuYXBpLlVzZXJTZXR0aW5nEhcKD25leHRfcGFnZV90b2tlbhgCIAEoCSJEChVHZXRVc2VyU2V0dGluZ1JlcXVlc3QSKwoEbmFtZRgBIAEoCUId4EEC+kEXChVtZW1vcy5hcGkvVXNlclNldHRpbmcigwEKGFVwZGF0ZVVzZXJTZXR0aW5nUmVxdWVzdBIxCgx1c2VyX3NldHRpbmcYASABKAsyFi5tZW1vcy5hcGkuVXNlclNldHRpbmdCA+BBAhI0Cgt1cGRhdGVfbWFzaxgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5GaWVsZE1hc2tCA+BBAiLQBwoJVXNlclN0YXRzEhEKBG5hbWUYASABKAlCA+BBCBIYChB0b3RhbF9tZW1vX2NvdW50GAIgASgFEjsKD21lbW9fdHlwZV9zdGF0cxgDIAEoCzIiLm1lbW9zLmFwaS5Vc2VyU3RhdHMuTWVtb1R5cGVTdGF0cxI3Cgp0YWdfY291bnRzGAQgAygLMiMubWVtb3MuYXBpLlVzZXJTdGF0cy5UYWdDb3VudHNFbnRyeRIpCgxwaW5uZWRfbWVtb3MYBSADKAlCE/pBEAoObWVtb3MuYXBpL01lbW8SOwoXbWVtb19jcmVhdGVkX3RpbWVzdGFtcHMYBiADKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjsKF21lbW9fdXBkYXRlZF90aW1lc3RhbXBzGAcgAygLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIqChhhdHRhY2htZW50X3N0b3JhZ2VfYnl0ZXMYCCABKANCA+BBA0gAiAEBEj8KDmRhaWx5X2FjdGl2aXR5GAkgASgLMiIubWVtb3MuYXBpLlVzZXJTdGF0cy5EYWlseUFjdGl2aXR5QgPgQQMaMAoOVGFnQ291bnRzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgFOgI4ARqZAgoNRGFpbHlBY3Rpdml0eRJNCg5jcmVhdGVkX2NvdW50cxgBIAMoCzI1Lm1lbW9zLmFwaS5Vc2VyU3RhdHMuRGFpbHlBY3Rpdml0eS5DcmVhdGVkQ291bnRzRW50cnkSTQoOdXBkYXRlZF9jb3VudHMYAiADKAsyNS5tZW1vcy5hcGkuVXNlclN0YXRzLkRhaWx5QWN0aXZpdHkuVXBkYXRlZENvdW50c0VudHJ5GjQKEkNyZWF0ZWRDb3VudHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAU6AjgBGjQKElVwZGF0ZWRDb3VudHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAU6AjgBGl8KDU1lbW9UeXBlU3RhdHMSEgoKbGlua19jb3VudBgBIAEoBRISCgpjb2RlX2NvdW50GAIgASgFEhIKCnRvZG9fY291bnQYAyABKAUSEgoKdW5kb19jb3VudBgEIAEoBTpC6kE/ChNtZW1vcy5hcGkvVXNlclN0YXRzEhJ1c2Vycy97dXNlcn0vc3RhdHMqCXVzZXJTdGF0czIJdXNlclN0YXRzQhsKGV9hdHRhY2htZW50X3N0b3JhZ2VfYnl0ZXMibgoTR2V0VXNlclN0YXRzUmVxdWVzdBIkCgRuYW1lGAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9Vc2VyEhMKBmZpbHRlchgCIAEoCUID4EEBEhwKD2FjdGl2aXR5X2J5X2RheRgDIAEoCEID4EEBIpUDCglVc2VyVXNhZ2USEQoEbmFtZRgBIAEoCUID4EEIEhIKCm1lbW9fY291bnQYAiABKAMSFQoNc3RvcmFnZV9ieXRlcxgDIAEoAxIrCgZsaW1pdHMYBCABKAsyGy5tZW1vcy5hcGkuVXNlclVzYWdlLkxpbWl0cxITCgtsaW1pdF9pbmRleBgFIAEoBRrCAQoGTGltaXRzEhcKCm1lbW9fY291bnQYASABKANIAIgBARIfChJtZW1vX2NvbnRlbnRfYnl0ZXMYAiABKANIAYgBARIaCg1zdG9yYWdlX2J5dGVzGAMgASgDSAKIAQESGQoMdXBsb2FkX2J5dGVzGAQgASgDSAOIAQFCDQoLX21lbW9fY291bnRCFQoTX21lbW9fY29udGVudF9ieXRlc0IQCg5fc3RvcmFnZV9ieXRlc0IPCg1fdXBsb2FkX2J5dGVzOkPqQUAKE21lbW9zLmFwaS9Vc2VyVXNhZ2USEnVzZXJzL3t1c2VyfS91c2FnZSoKdXNlclVzYWdlczIJdXNlclVzYWdlIkAKE0dldFVzZXJVc2FnZVJlcXVlc3QSKQoEbmFtZRgBIAEoCUIb4EEC+kEVChNtZW1vcy5hcGkvVXNlclVzYWdlIr8HChBVc2VyTm90aWZpY2F0aW9uEhQKBG5hbWUYASABKAlCBuBBA+BBCBImCgZzZW5kZXIYAiABKAlCFuBBA/pBEAoObWVtb3MuYXBpL1VzZXISKQoLc2VuZGVyX3VzZXIYAyABKAsyDy5tZW1vcy5hcGkuVXNlckID4EEDEjMKBHR5cGUYBCABKA4yIC5tZW1vcy5hcGkuVXNlck5vdGlmaWNhdGlvbi5UeXBlQgPgQQMSSwoMbWVtb19jb21tZW50GAUgASgLMi4ubWVtb3MuYXBpLlVzZXJOb3RpZmljYXRpb24uTWVtb0NvbW1lbnRQYXlsb2FkQgPgQQNIABJLCgxtZW1vX21lbnRpb24YBiABKAsyLi5tZW1vcy5hcGkuVXNlck5vdGlmaWNhdGlvbi5NZW1vTWVudGlvblBheWxvYWRCA+BBA0gAEjcKBnN0YXR1cxgIIAEoDjIiLm1lbW9zLmFwaS5Vc2VyTm90aWZpY2F0aW9uLlN0YXR1c0ID4EEBEjQKC2NyZWF0ZV90aW1lGAkgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEID4EEDGmwKEk1lbW9Db21tZW50UGF5bG9hZBIMCgRtZW1vGAEgASgJEhQKDHJlbGF0ZWRfbWVtbxgCIAEoCRIUCgxtZW1vX3NuaXBwZXQYAyABKAkSHAoUcmVsYXRlZF9tZW1vX3NuaXBwZXQYBCABKAkabAoSTWVtb01lbnRpb25QYXlsb2FkEgwKBG1lbW8YASABKAkSFAoMcmVsYXRlZF9tZW1vGAIgASgJEhQKDG1lbW9fc25pcHBldBgDIAEoCRIcChRyZWxhdGVkX21lbW9fc25pcHBldBgEIAEoCSI6CgZTdGF0dXMSFgoSU1RBVFVTX1VOU1BFQ0lGSUVEEAASCgoGVU5SRUFEEAESDAoIQVJDSElWRUQQAiJYCgRUeXBlEhQKEFRZUEVfVU5TUEVDSUZJRUQQABIQCgxNRU1PX0NPTU1FTlQQARIQCgxNRU1PX01FTlRJT04QAiIECAMQAyoQU1BBQ0VfSU5WSVRBVElPTjpv6kFsChptZW1vcy5hcGkvVXNlck5vdGlmaWNhdGlvbhIpdXNlcnMve3VzZXJ9L25vdGlmaWNhdGlvbnMve25vdGlmaWNhdGlvbn0qEXVzZXJOb3RpZmljYXRpb25zMhB1c2VyTm90aWZpY2F0aW9uQgkKB3BheWxvYWRKBAgHEAhSEHNwYWNlX2ludml0YXRpb24ijAEKHExpc3RVc2VyTm90aWZpY2F0aW9uc1JlcXVlc3QSJgoGcGFyZW50GAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9Vc2VyEhYKCXBhZ2Vfc2l6ZRgCIAEoBUID4EEBEhcKCnBhZ2VfdG9rZW4YAyABKAlCA+BBARITCgZmaWx0ZXIYBCABKAlCA+BBASJsCh1MaXN0VXNlck5vdGlmaWNhdGlvbnNSZXNwb25zZRIyCg1ub3RpZmljYXRpb25zGAEgAygLMhsubWVtb3MuYXBpLlVzZXJOb3RpZmljYXRpb24SFwoPbmV4dF9wYWdlX3Rva2VuGAIgASgJIo0BCh1VcGRhdGVVc2VyTm90aWZpY2F0aW9uUmVxdWVzdBI2Cgxub3RpZmljYXRpb24YASABKAsyGy5tZW1vcy5hcGkuVXNlck5vdGlmaWNhdGlvbkID4EECEjQKC3VwZGF0ZV9tYXNrGAIgASgLMhouZ29vZ2xlLnByb3RvYnVmLkZpZWxkTWFza0ID4EECIlEKHURlbGV0ZVVzZXJOb3RpZmljYXRpb25SZXF1ZXN0EjAKBG5hbWUYASABKAlCIuBBAvpBHAoabWVtb3MuYXBpL1VzZXJOb3RpZmljYXRpb24ijwMKEkltcG9ydE1lbW9zUmVxdWVzdBIkCgRuYW1lGAEgASgJQhbgQQL6QRAKDm1lbW9zLmFwaS9Vc2VyEioKBHNwZWMYAiABKAsyGi5tZW1vcy5hcGkuSW1wb3J0TWVtb3NTcGVjSAASEwoJdXBsb2FkX2lkGAMgASgJSAASGQoMd3JpdGVfb2Zmc2V0GAQgASgDQgPgQQISEQoEZGF0YRgFIAEoDEID4EEBEhkKDGZpbmlzaF93cml0ZRgGIAEoCEID4EEBEkoKD2NvbmZsaWN0X3BvbGljeRgHIAEoDjIsLm1lbW9zLmFwaS5JbXBvcnRNZW1vc1JlcXVlc3QuQ29uZmxpY3RQb2xpY3lCA+BBARIaCg12YWxpZGF0ZV9vbmx5GAggASgIQgPgQQEiVwoOQ29uZmxpY3RQb2xpY3kSHwobQ09ORkxJQ1RfUE9MSUNZX1VOU1BFQ0lGSUVEEAASCAoEU0tJUBABEgsKB1JFUExBQ0UQAhINCglEVVBMSUNBVEUQA0IICgZ1cGxvYWQivgEKE0ltcG9ydE1lbW9zUmVzcG9uc2USEQoJdXBsb2FkX2lkGAEgASgJEhYKDmNvbW1pdHRlZF9zaXplGAIgASgDEhYKDm1heF9jaHVua19zaXplGAMgASgFEioKBHBsYW4YBCABKAsyGi5tZW1vcy5hcGkuSW1wb3J0TWVtb3NQbGFuSAASLgoGcmVwb3J0GAUgASgLMhwubWVtb3MuYXBpLkltcG9ydE1lbW9zUmVwb3J0SABCCAoGcmVzdWx0IioKD0ltcG9ydE1lbW9zU3BlYxIXCgp0b3RhbF9zaXplGAEgASgDQgPgQQEi9AEKD0ltcG9ydE1lbW9zUGxhbhIvCgtleHBvcnRfdGltZRgBIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASEAoIZXhwb3J0ZXIYAiABKAkSEQoJZ2VuZXJhdG9yGAMgASgJEhIKCm1lbW9fY291bnQYBCABKAUSGAoQYXR0YWNobWVudF9jb3VudBgFIAEoBRILCgNuZXcYBiABKAUSEAoIZXhpc3RpbmcYByABKAUSDwoHcmVuYW1lZBgIIAEoBRItCgh3YXJuaW5ncxgJIAMoCzIbLm1lbW9zLmFwaS5JbXBvcnRNZW1vc0lzc3VlIrQBChFJbXBvcnRNZW1vc1JlcG9ydBIPCgdjcmVhdGVkGAEgASgFEg8KB3VwZGF0ZWQYAiABKAUSDwoHc2tpcHBlZBgDIAEoBRIOCgZmYWlsZWQYBCABKAUSLQoId2FybmluZ3MYBSADKAsyGy5tZW1vcy5hcGkuSW1wb3J0TWVtb3NJc3N1ZRItCghmYWlsdXJlcxgGIAMoCzIbLm1lbW9zLmFwaS5JbXBvcnRNZW1vc0lzc3VlIjUKEEltcG9ydE1lbW9zSXNzdWUSEAoIbWVtb191aWQYASABKAkSDwoHbWVzc2FnZRgCIAEoCTKbDgoLVXNlclNlcnZpY2USWgoJTGlzdFVzZXJzEhsubWVtb3MuYXBpLkxpc3RVc2Vyc1JlcXVlc3QaHC5tZW1vcy5hcGkuTGlzdFVzZXJzUmVzcG9uc2UiEoLT5JMCDBIKL2FwaS91c2VycxJZCgdHZXRVc2VyEhkubWVtb3MuYXBpLkdldFVzZXJSZXF1ZXN0Gg8ubWVtb3MuYXBpLlVzZXIiItpBBG5hbWWC0+STAhUSEy9hcGkve25hbWU9dXNlcnMvKn0SZAoKQ3JlYXRlVXNlchIcLm1lbW9zLmFwaS5DcmVhdGVVc2VyUmVxdWVzdBoPLm1lbW9zLmFwaS5Vc2VyIifaQQx1c2VyLHVzZXJfaWSC0+STAhI6BHVzZXIiCi9hcGkvdXNlcnMSdgoKVXBkYXRlVXNlchIcLm1lbW9zLmFwaS5VcGRhdGVVc2VyUmVxdWVzdBoPLm1lbW9zLmFwaS5Vc2VyIjnaQRB1c2VyLHVwZGF0ZV9tYXNrgtPkkwIgOgR1c2VyMhgvYXBpL3t1c2VyLm5hbWU9dXNlcnMvKn0SZgoKRGVsZXRlVXNlchIcLm1lbW9zLmFwaS5EZWxldGVVc2VyUmVxdWVzdBoWLmdvb2dsZS5wcm90b2J1Zi5FbXB0eSIi2kEEbmFtZYLT5JMCFSoTL2FwaS97bmFtZT11c2Vycy8qfRKMAQoQTGlzdFVzZXJTZXR0aW5ncxIiLm1lbW9zLmFwaS5MaXN0VXNlclNldHRpbmdzUmVxdWVzdBojLm1lbW9zLmFwaS5MaXN0VXNlclNldHRpbmdzUmVzcG9uc2UiL9pBBnBhcmVudILT5JMCIBIeL2FwaS97cGFyZW50PXVzZXJzLyp9L3NldHRpbmdzEnkKDkdldFVzZXJTZXR0aW5nEiAubWVtb3MuYXBpLkdldFVzZXJTZXR0aW5nUmVxdWVzdBoWLm1lbW9zLmFwaS5Vc2VyU2V0dGluZyIt2kEEbmFtZYLT5JMCIBIeL2FwaS97bmFtZT11c2Vycy8qL3NldHRpbmdzLyp9Eq4BChFVcGRhdGVVc2VyU2V0dGluZxIjLm1lbW9zLmFwaS5VcGRhdGVVc2VyU2V0dGluZ1JlcXVlc3QaFi5tZW1vcy5hcGkuVXNlclNldHRpbmciXNpBGHVzZXJfc2V0dGluZyx1cGRhdGVfbWFza4LT5JMCOzoMdXNlcl9zZXR0aW5nMisvYXBpL3t1c2VyX3NldHRpbmcubmFtZT11c2Vycy8qL3NldHRpbmdzLyp9EnEKDEdldFVzZXJTdGF0cxIeLm1lbW9zLmFwaS5HZXRVc2VyU3RhdHNSZXF1ZXN0GhQubWVtb3MuYXBpLlVzZXJTdGF0cyIr2kEEbmFtZYLT5JMCHhIcL2FwaS97bmFtZT11c2Vycy8qfTpnZXRTdGF0cxJuCgxHZXRVc2VyVXNhZ2USHi5tZW1vcy5hcGkuR2V0VXNlclVzYWdlUmVxdWVzdBoULm1lbW9zLmFwaS5Vc2VyVXNhZ2UiKNpBBG5hbWWC0+STAhsSGS9hcGkve25hbWU9dXNlcnMvKi91c2FnZX0SoAEKFUxpc3RVc2VyTm90aWZpY2F0aW9ucxInLm1lbW9zLmFwaS5MaXN0VXNlck5vdGlmaWNhdGlvbnNSZXF1ZXN0GigubWVtb3MuYXBpLkxpc3RVc2VyTm90aWZpY2F0aW9uc1Jlc3BvbnNlIjTaQQZwYXJlbnSC0+STAiUSIy9hcGkve3BhcmVudD11c2Vycy8qfS9ub3RpZmljYXRpb25zEsIBChZVcGRhdGVVc2VyTm90aWZpY2F0aW9uEigubWVtb3MuYXBpLlVwZGF0ZVVzZXJOb3RpZmljYXRpb25SZXF1ZXN0GhsubWVtb3MuYXBpLlVzZXJOb3RpZmljYXRpb24iYdpBGG5vdGlmaWNhdGlvbix1cGRhdGVfbWFza4LT5JMCQDoMbm90aWZpY2F0aW9uMjAvYXBpL3tub3RpZmljYXRpb24ubmFtZT11c2Vycy8qL25vdGlmaWNhdGlvbnMvKn0SjgEKFkRlbGV0ZVVzZXJOb3RpZmljYXRpb24SKC5tZW1vcy5hcGkuRGVsZXRlVXNlck5vdGlmaWNhdGlvblJlcXVlc3QaFi5nb29nbGUucHJvdG9idWYuRW1wdHkiMtpBBG5hbWWC0+STAiUqIy9hcGkve25hbWU9dXNlcnMvKi9ub3RpZmljYXRpb25zLyp9EngKC0ltcG9ydE1lbW9zEh0ubWVtb3MuYXBpLkltcG9ydE1lbW9zUmVxdWVzdBoeLm1lbW9zLmFwaS5JbXBvcnRNZW1vc1Jlc3BvbnNlIiqC0+STAiQ6ASoiHy9hcGkve25hbWU9dXNlcnMvKn06aW1wb3J0TWVtb3NCjwEKDWNvbS5tZW1vcy5hcGlCEFVzZXJTZXJ2aWNlUHJvdG9QAVonZ2l0aHViLmNvbS91c2VtZW1vcy9tZW1vcy9wcm90by9nZW4vYXBpogIDTUFYqgIJTWVtb3MuQXBpygIJTWVtb3NcQXBp4gIVTWVtb3NcQXBpXEdQQk1ldGFkYXRh6gIKTWVtb3M6OkFwaWIGcHJvdG8z", [file_api_common, file_google_api_annotations, file_google_api_client, file_google_api_field_behavior, file_google_api_resource, file_google_protobuf_empty, file_google_protobuf_field_mask, file_google_protobuf_timestamp, file_google_type_color]);
 
 /**
  * User is an account on the instance.
@@ -255,50 +255,6 @@ export const GetUserRequestSchema: GenMessage<GetUserRequest> = /*@__PURE__*/
   messageDesc(file_api_user_service, 3);
 
 /**
- * Request message for UserService.BatchGetUsers.
- *
- * @generated from message memos.api.BatchGetUsersRequest
- */
-export type BatchGetUsersRequest = Message<"memos.api.BatchGetUsersRequest"> & {
-  /**
-   * Required. The resource names of the users to get. Empty and duplicate
-   * entries are ignored. At most 100 non-empty names are allowed.
-   * Format: users/{user}
-   *
-   * @generated from field: repeated string names = 1;
-   */
-  names: string[];
-};
-
-/**
- * Describes the message memos.api.BatchGetUsersRequest.
- * Use `create(BatchGetUsersRequestSchema)` to create a new message.
- */
-export const BatchGetUsersRequestSchema: GenMessage<BatchGetUsersRequest> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 4);
-
-/**
- * Response message for UserService.BatchGetUsers.
- *
- * @generated from message memos.api.BatchGetUsersResponse
- */
-export type BatchGetUsersResponse = Message<"memos.api.BatchGetUsersResponse"> & {
-  /**
-   * The active users that match the requested names.
-   *
-   * @generated from field: repeated memos.api.User users = 1;
-   */
-  users: User[];
-};
-
-/**
- * Describes the message memos.api.BatchGetUsersResponse.
- * Use `create(BatchGetUsersResponseSchema)` to create a new message.
- */
-export const BatchGetUsersResponseSchema: GenMessage<BatchGetUsersResponse> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 5);
-
-/**
  * Request message for UserService.CreateUser.
  *
  * @generated from message memos.api.CreateUserRequest
@@ -341,7 +297,7 @@ export type CreateUserRequest = Message<"memos.api.CreateUserRequest"> & {
  * Use `create(CreateUserRequestSchema)` to create a new message.
  */
 export const CreateUserRequestSchema: GenMessage<CreateUserRequest> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 6);
+  messageDesc(file_api_user_service, 4);
 
 /**
  * Request message for UserService.UpdateUser.
@@ -371,6 +327,20 @@ export type UpdateUserRequest = Message<"memos.api.UpdateUserRequest"> & {
    * @generated from field: bool allow_missing = 3;
    */
   allowMissing: boolean;
+
+  /**
+   * Current browser user's password, required when changing a password.
+   *
+   * @generated from field: string current_password = 4;
+   */
+  currentPassword: string;
+
+  /**
+   * Fresh authenticator code when the current browser user has enabled two-factor authentication.
+   *
+   * @generated from field: string otp_code = 5;
+   */
+  otpCode: string;
 };
 
 /**
@@ -378,7 +348,7 @@ export type UpdateUserRequest = Message<"memos.api.UpdateUserRequest"> & {
  * Use `create(UpdateUserRequestSchema)` to create a new message.
  */
 export const UpdateUserRequestSchema: GenMessage<UpdateUserRequest> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 7);
+  messageDesc(file_api_user_service, 5);
 
 /**
  * Request message for UserService.DeleteUser.
@@ -407,7 +377,7 @@ export type DeleteUserRequest = Message<"memos.api.DeleteUserRequest"> & {
  * Use `create(DeleteUserRequestSchema)` to create a new message.
  */
 export const DeleteUserRequestSchema: GenMessage<DeleteUserRequest> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 8);
+  messageDesc(file_api_user_service, 6);
 
 /**
  * UserSetting is one group of a user's preferences, identified by its key.
@@ -461,7 +431,7 @@ export type UserSetting = Message<"memos.api.UserSetting"> & {
  * Use `create(UserSettingSchema)` to create a new message.
  */
 export const UserSettingSchema: GenMessage<UserSetting> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 9);
+  messageDesc(file_api_user_service, 7);
 
 /**
  * GeneralSetting holds general user preferences.
@@ -475,14 +445,6 @@ export type UserSetting_GeneralSetting = Message<"memos.api.UserSetting.GeneralS
    * @generated from field: string locale = 1;
    */
   locale: string;
-
-  /**
-   * Optional. The default visibility of new memos: PRIVATE, PROTECTED or
-   * PUBLIC.
-   *
-   * @generated from field: string memo_visibility = 2;
-   */
-  memoVisibility: string;
 
   /**
    * Optional. The preferred theme of the user. This references a CSS file in
@@ -506,7 +468,7 @@ export type UserSetting_GeneralSetting = Message<"memos.api.UserSetting.GeneralS
  * Use `create(UserSetting_GeneralSettingSchema)` to create a new message.
  */
 export const UserSetting_GeneralSettingSchema: GenMessage<UserSetting_GeneralSetting> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 9, 0);
+  messageDesc(file_api_user_service, 7, 0);
 
 /**
  * TagsSetting holds user-specific tag metadata.
@@ -528,7 +490,7 @@ export type UserSetting_TagsSetting = Message<"memos.api.UserSetting.TagsSetting
  * Use `create(UserSetting_TagsSettingSchema)` to create a new message.
  */
 export const UserSetting_TagsSettingSchema: GenMessage<UserSetting_TagsSetting> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 9, 1);
+  messageDesc(file_api_user_service, 7, 1);
 
 /**
  * TagMetadata holds user-specific display rules for a tag.
@@ -557,7 +519,7 @@ export type UserSetting_TagMetadata = Message<"memos.api.UserSetting.TagMetadata
  * Use `create(UserSetting_TagMetadataSchema)` to create a new message.
  */
 export const UserSetting_TagMetadataSchema: GenMessage<UserSetting_TagMetadata> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 9, 2);
+  messageDesc(file_api_user_service, 7, 2);
 
 /**
  * EditorSetting holds the user's memo editor preferences.
@@ -580,7 +542,7 @@ export type UserSetting_EditorSetting = Message<"memos.api.UserSetting.EditorSet
  * Use `create(UserSetting_EditorSettingSchema)` to create a new message.
  */
 export const UserSetting_EditorSettingSchema: GenMessage<UserSetting_EditorSetting> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 9, 3);
+  messageDesc(file_api_user_service, 7, 3);
 
 /**
  * Key identifies a user setting.
@@ -619,7 +581,7 @@ export enum UserSetting_Key {
  * Describes the enum memos.api.UserSetting.Key.
  */
 export const UserSetting_KeySchema: GenEnum<UserSetting_Key> = /*@__PURE__*/
-  enumDesc(file_api_user_service, 9, 0);
+  enumDesc(file_api_user_service, 7, 0);
 
 /**
  * Request message for UserService.ListUserSettings.
@@ -657,7 +619,7 @@ export type ListUserSettingsRequest = Message<"memos.api.ListUserSettingsRequest
  * Use `create(ListUserSettingsRequestSchema)` to create a new message.
  */
 export const ListUserSettingsRequestSchema: GenMessage<ListUserSettingsRequest> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 10);
+  messageDesc(file_api_user_service, 8);
 
 /**
  * Response message for UserService.ListUserSettings.
@@ -685,7 +647,7 @@ export type ListUserSettingsResponse = Message<"memos.api.ListUserSettingsRespon
  * Use `create(ListUserSettingsResponseSchema)` to create a new message.
  */
 export const ListUserSettingsResponseSchema: GenMessage<ListUserSettingsResponse> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 11);
+  messageDesc(file_api_user_service, 9);
 
 /**
  * Request message for UserService.GetUserSetting.
@@ -707,7 +669,7 @@ export type GetUserSettingRequest = Message<"memos.api.GetUserSettingRequest"> &
  * Use `create(GetUserSettingRequestSchema)` to create a new message.
  */
 export const GetUserSettingRequestSchema: GenMessage<GetUserSettingRequest> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 12);
+  messageDesc(file_api_user_service, 10);
 
 /**
  * Request message for UserService.UpdateUserSetting.
@@ -724,8 +686,8 @@ export type UpdateUserSettingRequest = Message<"memos.api.UpdateUserSettingReque
 
   /**
    * Required. The fields to update, relative to the setting value. GENERAL
-   * supports locale, memo_visibility, theme and save_media_metadata; TAGS
-   * supports tags.
+   * supports locale, theme and save_media_metadata; TAGS
+   * supports tags; EDITOR supports source_mode.
    *
    * @generated from field: google.protobuf.FieldMask update_mask = 2;
    */
@@ -737,7 +699,7 @@ export type UpdateUserSettingRequest = Message<"memos.api.UpdateUserSettingReque
  * Use `create(UpdateUserSettingRequestSchema)` to create a new message.
  */
 export const UpdateUserSettingRequestSchema: GenMessage<UpdateUserSettingRequest> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 13);
+  messageDesc(file_api_user_service, 11);
 
 /**
  * UserStats is a summary of a user's memos. Comments are not counted.
@@ -821,7 +783,7 @@ export type UserStats = Message<"memos.api.UserStats"> & {
  * Use `create(UserStatsSchema)` to create a new message.
  */
 export const UserStatsSchema: GenMessage<UserStats> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 14);
+  messageDesc(file_api_user_service, 12);
 
 /**
  * DailyActivity groups times by Asia/Shanghai date (YYYY-MM-DD).
@@ -849,7 +811,7 @@ export type UserStats_DailyActivity = Message<"memos.api.UserStats.DailyActivity
  * Use `create(UserStats_DailyActivitySchema)` to create a new message.
  */
 export const UserStats_DailyActivitySchema: GenMessage<UserStats_DailyActivity> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 14, 0);
+  messageDesc(file_api_user_service, 12, 0);
 
 /**
  * MemoTypeStats counts memos by the kind of content they contain.
@@ -891,59 +853,7 @@ export type UserStats_MemoTypeStats = Message<"memos.api.UserStats.MemoTypeStats
  * Use `create(UserStats_MemoTypeStatsSchema)` to create a new message.
  */
 export const UserStats_MemoTypeStatsSchema: GenMessage<UserStats_MemoTypeStats> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 14, 1);
-
-/**
- * Request message for UserService.ListUserStats.
- *
- * @generated from message memos.api.ListUserStatsRequest
- */
-export type ListUserStatsRequest = Message<"memos.api.ListUserStatsRequest"> & {
-  /**
-   * Required. The users to list statistics for: users/- for all users, or
-   * users/{user} for one user.
-   * Format: users/{user}
-   *
-   * @generated from field: string parent = 1;
-   */
-  parent: string;
-
-  /**
-   * Optional. A CEL expression selecting the memos to count. Uses the same
-   * filter syntax as ListMemos.
-   *
-   * @generated from field: string filter = 2;
-   */
-  filter: string;
-};
-
-/**
- * Describes the message memos.api.ListUserStatsRequest.
- * Use `create(ListUserStatsRequestSchema)` to create a new message.
- */
-export const ListUserStatsRequestSchema: GenMessage<ListUserStatsRequest> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 15);
-
-/**
- * Response message for UserService.ListUserStats.
- *
- * @generated from message memos.api.ListUserStatsResponse
- */
-export type ListUserStatsResponse = Message<"memos.api.ListUserStatsResponse"> & {
-  /**
-   * The statistics, one entry per user.
-   *
-   * @generated from field: repeated memos.api.UserStats user_stats = 1;
-   */
-  userStats: UserStats[];
-};
-
-/**
- * Describes the message memos.api.ListUserStatsResponse.
- * Use `create(ListUserStatsResponseSchema)` to create a new message.
- */
-export const ListUserStatsResponseSchema: GenMessage<ListUserStatsResponse> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 16);
+  messageDesc(file_api_user_service, 12, 1);
 
 /**
  * Request message for UserService.GetUserStats.
@@ -981,7 +891,7 @@ export type GetUserStatsRequest = Message<"memos.api.GetUserStatsRequest"> & {
  * Use `create(GetUserStatsRequestSchema)` to create a new message.
  */
 export const GetUserStatsRequestSchema: GenMessage<GetUserStatsRequest> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 17);
+  messageDesc(file_api_user_service, 13);
 
 /**
  * UserUsage is a user's usage and the limit set in effect for the user.
@@ -1034,7 +944,7 @@ export type UserUsage = Message<"memos.api.UserUsage"> & {
  * Use `create(UserUsageSchema)` to create a new message.
  */
 export const UserUsageSchema: GenMessage<UserUsage> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 18);
+  messageDesc(file_api_user_service, 14);
 
 /**
  * Limits is the limit for each metric. An unset limit is unlimited, as is 0.
@@ -1076,7 +986,7 @@ export type UserUsage_Limits = Message<"memos.api.UserUsage.Limits"> & {
  * Use `create(UserUsage_LimitsSchema)` to create a new message.
  */
 export const UserUsage_LimitsSchema: GenMessage<UserUsage_Limits> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 18, 0);
+  messageDesc(file_api_user_service, 14, 0);
 
 /**
  * Request message for UserService.GetUserUsage.
@@ -1098,7 +1008,7 @@ export type GetUserUsageRequest = Message<"memos.api.GetUserUsageRequest"> & {
  * Use `create(GetUserUsageRequestSchema)` to create a new message.
  */
 export const GetUserUsageRequestSchema: GenMessage<GetUserUsageRequest> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 19);
+  messageDesc(file_api_user_service, 15);
 
 /**
  * UserNotification is a notification delivered to a user.
@@ -1179,7 +1089,7 @@ export type UserNotification = Message<"memos.api.UserNotification"> & {
  * Use `create(UserNotificationSchema)` to create a new message.
  */
 export const UserNotificationSchema: GenMessage<UserNotification> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 20);
+  messageDesc(file_api_user_service, 16);
 
 /**
  * MemoCommentPayload holds the details of a MEMO_COMMENT notification.
@@ -1223,7 +1133,7 @@ export type UserNotification_MemoCommentPayload = Message<"memos.api.UserNotific
  * Use `create(UserNotification_MemoCommentPayloadSchema)` to create a new message.
  */
 export const UserNotification_MemoCommentPayloadSchema: GenMessage<UserNotification_MemoCommentPayload> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 20, 0);
+  messageDesc(file_api_user_service, 16, 0);
 
 /**
  * MemoMentionPayload holds the details of a MEMO_MENTION notification.
@@ -1267,7 +1177,7 @@ export type UserNotification_MemoMentionPayload = Message<"memos.api.UserNotific
  * Use `create(UserNotification_MemoMentionPayloadSchema)` to create a new message.
  */
 export const UserNotification_MemoMentionPayloadSchema: GenMessage<UserNotification_MemoMentionPayload> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 20, 1);
+  messageDesc(file_api_user_service, 16, 1);
 
 /**
  * Status is the receiver's handling state of a notification.
@@ -1299,7 +1209,7 @@ export enum UserNotification_Status {
  * Describes the enum memos.api.UserNotification.Status.
  */
 export const UserNotification_StatusSchema: GenEnum<UserNotification_Status> = /*@__PURE__*/
-  enumDesc(file_api_user_service, 20, 0);
+  enumDesc(file_api_user_service, 16, 0);
 
 /**
  * Type is the kind of event a notification reports.
@@ -1331,7 +1241,7 @@ export enum UserNotification_Type {
  * Describes the enum memos.api.UserNotification.Type.
  */
 export const UserNotification_TypeSchema: GenEnum<UserNotification_Type> = /*@__PURE__*/
-  enumDesc(file_api_user_service, 20, 1);
+  enumDesc(file_api_user_service, 16, 1);
 
 /**
  * Request message for UserService.ListUserNotifications.
@@ -1377,7 +1287,7 @@ export type ListUserNotificationsRequest = Message<"memos.api.ListUserNotificati
  * Use `create(ListUserNotificationsRequestSchema)` to create a new message.
  */
 export const ListUserNotificationsRequestSchema: GenMessage<ListUserNotificationsRequest> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 21);
+  messageDesc(file_api_user_service, 17);
 
 /**
  * Response message for UserService.ListUserNotifications.
@@ -1405,7 +1315,7 @@ export type ListUserNotificationsResponse = Message<"memos.api.ListUserNotificat
  * Use `create(ListUserNotificationsResponseSchema)` to create a new message.
  */
 export const ListUserNotificationsResponseSchema: GenMessage<ListUserNotificationsResponse> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 22);
+  messageDesc(file_api_user_service, 18);
 
 /**
  * Request message for UserService.UpdateUserNotification.
@@ -1434,7 +1344,7 @@ export type UpdateUserNotificationRequest = Message<"memos.api.UpdateUserNotific
  * Use `create(UpdateUserNotificationRequestSchema)` to create a new message.
  */
 export const UpdateUserNotificationRequestSchema: GenMessage<UpdateUserNotificationRequest> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 23);
+  messageDesc(file_api_user_service, 19);
 
 /**
  * Request message for UserService.DeleteUserNotification.
@@ -1456,7 +1366,7 @@ export type DeleteUserNotificationRequest = Message<"memos.api.DeleteUserNotific
  * Use `create(DeleteUserNotificationRequestSchema)` to create a new message.
  */
 export const DeleteUserNotificationRequestSchema: GenMessage<DeleteUserNotificationRequest> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 24);
+  messageDesc(file_api_user_service, 20);
 
 /**
  * Request message for UserService.ImportMemos.
@@ -1545,7 +1455,7 @@ export type ImportMemosRequest = Message<"memos.api.ImportMemosRequest"> & {
  * Use `create(ImportMemosRequestSchema)` to create a new message.
  */
 export const ImportMemosRequestSchema: GenMessage<ImportMemosRequest> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 25);
+  messageDesc(file_api_user_service, 21);
 
 /**
  * ConflictPolicy says what the importer does with a memo whose UID the user
@@ -1585,7 +1495,7 @@ export enum ImportMemosRequest_ConflictPolicy {
  * Describes the enum memos.api.ImportMemosRequest.ConflictPolicy.
  */
 export const ImportMemosRequest_ConflictPolicySchema: GenEnum<ImportMemosRequest_ConflictPolicy> = /*@__PURE__*/
-  enumDesc(file_api_user_service, 25, 0);
+  enumDesc(file_api_user_service, 21, 0);
 
 /**
  * Response message for UserService.ImportMemos.
@@ -1643,7 +1553,7 @@ export type ImportMemosResponse = Message<"memos.api.ImportMemosResponse"> & {
  * Use `create(ImportMemosResponseSchema)` to create a new message.
  */
 export const ImportMemosResponseSchema: GenMessage<ImportMemosResponse> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 26);
+  messageDesc(file_api_user_service, 22);
 
 /**
  * ImportMemosSpec describes a new memo import upload.
@@ -1664,7 +1574,7 @@ export type ImportMemosSpec = Message<"memos.api.ImportMemosSpec"> & {
  * Use `create(ImportMemosSpecSchema)` to create a new message.
  */
 export const ImportMemosSpecSchema: GenMessage<ImportMemosSpec> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 27);
+  messageDesc(file_api_user_service, 23);
 
 /**
  * ImportMemosPlan describes what importing a staged archive would do.
@@ -1741,7 +1651,7 @@ export type ImportMemosPlan = Message<"memos.api.ImportMemosPlan"> & {
  * Use `create(ImportMemosPlanSchema)` to create a new message.
  */
 export const ImportMemosPlanSchema: GenMessage<ImportMemosPlan> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 28);
+  messageDesc(file_api_user_service, 24);
 
 /**
  * ImportMemosReport is the outcome of an import.
@@ -1797,7 +1707,7 @@ export type ImportMemosReport = Message<"memos.api.ImportMemosReport"> & {
  * Use `create(ImportMemosReportSchema)` to create a new message.
  */
 export const ImportMemosReportSchema: GenMessage<ImportMemosReport> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 29);
+  messageDesc(file_api_user_service, 25);
 
 /**
  * ImportMemosIssue is one warning or failure of an import, tied to the memo
@@ -1826,7 +1736,7 @@ export type ImportMemosIssue = Message<"memos.api.ImportMemosIssue"> & {
  * Use `create(ImportMemosIssueSchema)` to create a new message.
  */
 export const ImportMemosIssueSchema: GenMessage<ImportMemosIssue> = /*@__PURE__*/
-  messageDesc(file_api_user_service, 30);
+  messageDesc(file_api_user_service, 26);
 
 /**
  * UserService manages the local account, settings and memo imports.
@@ -1853,17 +1763,6 @@ export const UserService: GenService<{
     methodKind: "unary";
     input: typeof GetUserRequestSchema;
     output: typeof UserSchema;
-  },
-  /**
-   * BatchGetUsers gets active users by username. Usernames that match no
-   * active user are omitted from the response.
-   *
-   * @generated from rpc memos.api.UserService.BatchGetUsers
-   */
-  batchGetUsers: {
-    methodKind: "unary";
-    input: typeof BatchGetUsersRequestSchema;
-    output: typeof BatchGetUsersResponseSchema;
   },
   /**
    * CreateUser creates a user. The first user of an instance becomes an admin.
@@ -1923,7 +1822,7 @@ export const UserService: GenService<{
   },
   /**
    * UpdateUserSetting updates a user setting. Only the user may call it, and
-   * only the GENERAL and TAGS settings can be updated.
+   * only GENERAL, TAGS and EDITOR fields can be updated.
    *
    * @generated from rpc memos.api.UserService.UpdateUserSetting
    */
@@ -1931,18 +1830,6 @@ export const UserService: GenService<{
     methodKind: "unary";
     input: typeof UpdateUserSettingRequestSchema;
     output: typeof UserSettingSchema;
-  },
-  /**
-   * ListUserStats returns memo statistics for every user who created at least
-   * one matching memo the caller can read. Use the parent users/- for all
-   * users, or users/{user} for one user.
-   *
-   * @generated from rpc memos.api.UserService.ListUserStats
-   */
-  listUserStats: {
-    methodKind: "unary";
-    input: typeof ListUserStatsRequestSchema;
-    output: typeof ListUserStatsResponseSchema;
   },
   /**
    * GetUserStats returns memo statistics for one user, counting the user's

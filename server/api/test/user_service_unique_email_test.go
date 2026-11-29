@@ -20,8 +20,8 @@ func TestUserServiceUniqueEmail(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()
 
-		created, err := ts.Service.CreateUser(ctx, &apipb.CreateUserRequest{
-			User: &apipb.User{Username: "bob", Email: "  Bob@Example.COM ", Password: "password123"},
+		created, err := ts.Service.CreateUser(ts.setupContext(ctx, t), &apipb.CreateUserRequest{
+			User: &apipb.User{Username: "bob", Email: "  Bob@Example.COM ", Password: "test-password123"},
 		})
 		require.NoError(t, err)
 		require.Equal(t, "bob@example.com", created.Email)
@@ -32,8 +32,8 @@ func TestUserServiceUniqueEmail(t *testing.T) {
 		defer ts.Cleanup()
 
 		for _, email := range []string{"not-an-address", "Bob <bob@example.com>", "bob@example.com@example.com"} {
-			_, err := ts.Service.CreateUser(ctx, &apipb.CreateUserRequest{
-				User: &apipb.User{Username: "bob", Email: email, Password: "password123"},
+			_, err := ts.Service.CreateUser(ts.setupContext(ctx, t), &apipb.CreateUserRequest{
+				User: &apipb.User{Username: "bob", Email: email, Password: "test-password123"},
 			})
 			require.Equal(t, codes.InvalidArgument, status.Code(err), "email %q", email)
 		}
@@ -42,8 +42,8 @@ func TestUserServiceUniqueEmail(t *testing.T) {
 	t.Run("initial setup validates a normalized email without storing a user", func(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()
-		validated, err := ts.Service.CreateUser(ctx, &apipb.CreateUserRequest{
-			User:         &apipb.User{Username: "owner", Email: "Owner@Example.com", Password: "password123"},
+		validated, err := ts.Service.CreateUser(ts.setupContext(ctx, t), &apipb.CreateUserRequest{
+			User:         &apipb.User{Username: "owner", Email: "Owner@Example.com", Password: "test-password123"},
 			ValidateOnly: true,
 		})
 		require.NoError(t, err)
@@ -57,8 +57,8 @@ func TestUserServiceUniqueEmail(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()
 
-		_, err := ts.Service.CreateUser(ctx, &apipb.CreateUserRequest{
-			User: &apipb.User{Username: "owner", Email: "owner@example", Password: "password123"},
+		_, err := ts.Service.CreateUser(ts.setupContext(ctx, t), &apipb.CreateUserRequest{
+			User: &apipb.User{Username: "owner", Email: "owner@example", Password: "test-password123"},
 		})
 		require.NoError(t, err, "a dotless domain is allowed")
 

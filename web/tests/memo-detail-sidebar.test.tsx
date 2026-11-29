@@ -59,6 +59,7 @@ describe("MemoDetailSidebar", () => {
       name: "memos/detail",
       content: "# Secret plan\n\n## Step one",
       tags: ["secret"],
+      relations: [createIncomingReference("memos/detail", "memos/other", "Hidden backlink")],
     });
     const parentMemo = create(MemoSchema, { name: "memos/parent", content: "Secret parent", tags: ["secret"] });
 
@@ -67,6 +68,8 @@ describe("MemoDetailSidebar", () => {
     expect(screen.queryByTestId("outline")).not.toBeInTheDocument();
     expect(screen.queryByText("memo.on-this-memo")).not.toBeInTheDocument();
     expect(screen.queryByText("Secret parent")).not.toBeInTheDocument();
+    expect(screen.queryByText("Hidden backlink")).not.toBeInTheDocument();
+    expect(screen.getByText("memos/other")).toBeVisible();
     expect(screen.getByRole("link", { name: "memo.parent-memo" })).toHaveAttribute("href", "/memos/parent");
 
     rerender(

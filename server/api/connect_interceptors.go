@@ -17,7 +17,7 @@ import (
 // MetadataInterceptor converts Connect HTTP headers to gRPC metadata.
 //
 // This ensures service methods can use metadata.FromIncomingContext() to access
-// headers like User-Agent, X-Forwarded-For, etc., regardless of whether the
+// headers like User-Agent and Cookie, regardless of whether the
 // request came via the website Connect transport.
 type MetadataInterceptor struct{}
 
@@ -36,27 +36,15 @@ func (*MetadataInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc 
 		if ua := header.Get("User-Agent"); ua != "" {
 			md.Set("user-agent", ua)
 		}
-		if origin := header.Get("Origin"); origin != "" {
-			md.Set("origin", origin)
-		}
-		if xff := header.Get("X-Forwarded-For"); xff != "" {
-			md.Set("x-forwarded-for", xff)
-		}
-		if xfp := header.Get("X-Forwarded-Proto"); xfp != "" {
-			md.Set("x-forwarded-proto", xfp)
-		}
-		if xri := header.Get("X-Real-Ip"); xri != "" {
-			md.Set("x-real-ip", xri)
-		}
-		if forwarded := header.Get("Forwarded"); forwarded != "" {
-			md.Set("forwarded", forwarded)
-		}
 		// Forward Cookie header for authentication methods that need it (e.g., RefreshToken)
 		if cookie := header.Get("Cookie"); cookie != "" {
 			md.Set("cookie", cookie)
 		}
 		if sessionID := header.Get(refreshSessionIDHeader); sessionID != "" {
 			md.Set(refreshSessionIDHeader, sessionID)
+		}
+		if token := header.Values(setupTokenHeader); len(token) == 1 {
+			md.Set(setupTokenHeader, token[0])
 		}
 		if token := header.Get(challengeTokenHeader); token != "" {
 			md.Set(challengeTokenMetadataKey, token)

@@ -1,6 +1,9 @@
+import { isMemoBlurred } from "@/lib/tag";
 import { APP_TIME_ZONE, inAppTimeZone } from "@/lib/time-zone";
-import type { Memo, MemoRelation } from "@/types/proto/api/memo_service_pb";
+import type { Memo, MemoRelation, MemoRelation_MemoRef } from "@/types/proto/api/memo_service_pb";
 import { MemoRelation_Type } from "@/types/proto/api/memo_service_pb";
+
+import type { UserSetting_TagsSetting } from "@/types/proto/api/user_service_pb";
 
 export type RelationDirection = "referencing" | "referenced";
 
@@ -44,6 +47,17 @@ export const getRelationMemo = (relation: MemoRelation, direction: RelationDirec
 export const getRelationMemoName = (relation: MemoRelation, direction: RelationDirection): string => {
   return getRelationMemo(relation, direction)?.name ?? "";
 };
+
+/** Ordinary reference records carry no reliable tag list until the related note has loaded. */
+export function referenceSnippet(
+  reference: MemoRelation_MemoRef,
+  resolved: MemoRelation_MemoRef | null | undefined,
+  settings: UserSetting_TagsSetting | undefined,
+): string {
+  if (resolved) return isMemoBlurred(resolved, settings) ? resolved.name : resolved.snippet;
+  if (resolved === null || Object.values(settings?.tags ?? {}).some((tag) => tag.blurContent)) return reference.name;
+  return reference.snippet;
+}
 
 /** The links that point to this memo, shown read-only while it's edited. */
 export const getEditorBacklinkRelations = (relations: MemoRelation[], memoName?: string): MemoRelation[] =>

@@ -15,7 +15,17 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/usememos/memos/store"
+	teststore "github.com/usememos/memos/store/test"
 )
+
+func newConfirmationStore(t *testing.T) store.TelegramConfirmations {
+	t.Helper()
+	s := teststore.NewTestingStore(t.Context(), t)
+	t.Cleanup(func() { require.NoError(t, s.Close()) })
+	return s.GetDriver()
+}
 
 func TestTelegramPollUsesConfiguredProxy(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
@@ -37,10 +47,11 @@ func TestTelegramPollUsesConfiguredProxy(t *testing.T) {
 	require.NoError(t, err)
 	proxyURL.User = url.UserPassword("fixture", "secret")
 
+	queue := newConfirmationStore(t)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		RunTelegram(ctx, "123:synthetic", 123, proxyURL.String(), func(context.Context, string, string) error {
+		RunTelegram(ctx, "123:synthetic", 123, proxyURL.String(), queue, func(context.Context, string, string) error {
 			t.Error("no message should be delivered")
 			return nil
 		})
@@ -121,7 +132,7 @@ func TestTelegramSavesOnlyAuthorizedPrivateTextInOrder(t *testing.T) {
 	var attempts []string
 	saved := make(map[string]string)
 	const secondID = "chat:123:message:8"
-	pollTelegram(ctx, server.Client(), server.URL, "123:synthetic", 123, func(_ context.Context, id, text string) error {
+	pollTelegram(ctx, server.Client(), server.URL, "123:synthetic", 123, newConfirmationStore(t), func(_ context.Context, id, text string) error {
 		attempts = append(attempts, id)
 		if previous, exists := saved[id]; exists {
 			require.Equal(t, previous, text)
@@ -189,7 +200,7 @@ func TestTelegramFailedConfirmationDoesNotRetryNoteOrBlockLaterMessages(t *testi
 	}))
 	t.Cleanup(server.Close)
 
-	pollTelegram(ctx, server.Client(), server.URL, "123:synthetic", 123, func(_ context.Context, _, text string) error {
+	pollTelegram(ctx, server.Client(), server.URL, "123:synthetic", 123, newConfirmationStore(t), func(_ context.Context, _, text string) error {
 		record("save " + text)
 		return nil
 	})
@@ -198,36 +209,93 @@ func TestTelegramFailedConfirmationDoesNotRetryNoteOrBlockLaterMessages(t *testi
 	require.Equal(t, []string{"save first", "first confirmation attempt", "first confirmation attempt", "save second", "second confirmation", "checkpoint"}, events)
 }
 
-func TestTelegramConfirmationRetriesOnlyWhenDelayFits(t *testing.T) {
+func TestTelegramConfirmationReturnsPlatformDelay(t *testing.T) {
 	for _, tc := range []struct {
-		name     string
-		status   int
-		body     string
-		sent     bool
-		attempts int32
+		name   string
+		status int
+		body   string
+		delay  time.Duration
 	}{
-		{name: "short rate limit", status: http.StatusTooManyRequests, body: `{"ok":false,"error_code":429,"parameters":{"retry_after":1}}`, sent: true, attempts: 2},
-		{name: "rate limit longer than reply budget", status: http.StatusTooManyRequests, body: `{"ok":false,"error_code":429,"parameters":{"retry_after":60}}`, attempts: 1},
-		{name: "ambiguous response", status: http.StatusBadGateway, body: `unavailable`, attempts: 1},
+		{"short rate limit", 429, `{"ok":false,"error_code":429,"parameters":{"retry_after":1}}`, time.Second},
+		{"long rate limit", 429, `{"ok":false,"error_code":429,"parameters":{"retry_after":60}}`, time.Minute},
+		{"ambiguous response", 502, "unavailable", 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var attempts atomic.Int32
-			startedAt := time.Now()
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-				if attempts.Add(1) == 1 {
-					w.WriteHeader(tc.status)
-					_, _ = io.WriteString(w, tc.body)
-					return
-				}
-				assert.GreaterOrEqual(t, time.Since(startedAt), time.Second)
-				_, _ = io.WriteString(w, `{"ok":true}`)
+				attempts.Add(1)
+				w.WriteHeader(tc.status)
+				_, _ = io.WriteString(w, tc.body)
 			}))
 			t.Cleanup(server.Close)
-			sent := sendTelegramConfirmation(t.Context(), server.Client(), server.URL, &telegramMessage{ID: 7})
-			require.Equal(t, tc.sent, sent)
-			require.Equal(t, tc.attempts, attempts.Load())
+			sent, delay := sendTelegramConfirmation(t.Context(), server.Client(), server.URL, 123, 7)
+			require.False(t, sent)
+			require.Equal(t, tc.delay, delay)
+			require.EqualValues(t, 1, attempts.Load())
 		})
 	}
+}
+
+func TestTelegramRateLimitedReceiptsSurvivePollerRestart(t *testing.T) {
+	queue := newConfirmationStore(t)
+	var replies []int64
+	var polls int
+	var cancel context.CancelFunc
+	var restarted bool
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.EscapedPath() == "/bot123:synthetic/sendMessage" {
+			var reply telegramReplyRequest
+			assert.NoError(t, json.NewDecoder(r.Body).Decode(&reply))
+			replies = append(replies, reply.ReplyParameters.MessageID)
+			if len(replies) == 1 {
+				w.WriteHeader(429)
+				_, _ = io.WriteString(w, `{"ok":false,"error_code":429,"parameters":{"retry_after":60}}`)
+			} else {
+				_, _ = io.WriteString(w, `{"ok":true}`)
+			}
+			return
+		}
+		var request telegramPollRequest
+		assert.NoError(t, json.NewDecoder(r.Body).Decode(&request))
+		polls++
+		if !restarted && polls == 1 {
+			_, _ = io.WriteString(w, `{"ok":true,"result":[{"update_id":40,"message":{"message_id":7,"from":{"id":123},"chat":{"id":123,"type":"private"},"text":"first"}},{"update_id":41,"message":{"message_id":8,"from":{"id":123},"chat":{"id":123,"type":"private"},"text":"second"}}]}`)
+			return
+		}
+		if !restarted {
+			assert.EqualValues(t, 42, request.Offset)
+		}
+		cancel()
+	}))
+	t.Cleanup(server.Close)
+	var texts []string
+	run := func() {
+		var ctx context.Context
+		ctx, cancel = context.WithTimeout(t.Context(), 4*time.Second)
+		defer cancel()
+		pollTelegram(ctx, server.Client(), server.URL, "123:synthetic", 123, queue, func(_ context.Context, _, text string) error {
+			texts = append(texts, text)
+			return nil
+		})
+	}
+	start := time.Now()
+	run()
+	require.Equal(t, []string{"first", "second"}, texts)
+	require.Equal(t, []int64{7}, replies)
+	item, err := queue.NextTelegramConfirmation(t.Context(), "123", 123)
+	require.NoError(t, err)
+	require.NotNil(t, item)
+	require.GreaterOrEqual(t, item.DueMillis, start.Add(time.Minute).UnixMilli())
+	restarted = true
+	run()
+	require.Equal(t, []int64{7}, replies, "the stored cooldown applies after restart")
+	require.NoError(t, queue.SetTelegramConfirmationDue(t.Context(), "123", 123, item.UpdateID, 1))
+	run()
+	require.Equal(t, []int64{7, 7, 8}, replies)
+	require.NoError(t, queue.QueueTelegramConfirmation(t.Context(), "123", 123, 40, 7))
+	item, err = queue.NextTelegramConfirmation(t.Context(), "123", 123)
+	require.NoError(t, err)
+	require.Nil(t, item, "already completed receipt must not be sent again")
 }
 
 func TestTelegramPollReturnsSafeErrors(t *testing.T) {
@@ -248,7 +316,7 @@ func TestTelegramPollReturnsSafeErrors(t *testing.T) {
 				_, _ = io.WriteString(w, tc.body)
 			}))
 			t.Cleanup(server.Close)
-			updates, err := getTelegramUpdates(t.Context(), server.Client(), server.URL+"/synthetic-secret/getUpdates", 0)
+			updates, err := getTelegramUpdates(t.Context(), server.Client(), server.URL+"/synthetic-secret/getUpdates", 0, telegramPollTimeout)
 			require.Nil(t, updates)
 			require.EqualError(t, err, "telegram polling failed")
 		})
@@ -265,10 +333,11 @@ func TestTelegramCancelsInFlightPoll(t *testing.T) {
 		<-r.Context().Done()
 	}))
 	t.Cleanup(server.Close)
+	queue := newConfirmationStore(t)
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
-		pollTelegram(ctx, server.Client(), server.URL, "123:synthetic", 123, func(context.Context, string, string) error {
+		pollTelegram(ctx, server.Client(), server.URL, "123:synthetic", 123, queue, func(context.Context, string, string) error {
 			return errors.New("no update expected")
 		})
 	}()

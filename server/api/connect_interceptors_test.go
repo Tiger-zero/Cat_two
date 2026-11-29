@@ -10,7 +10,7 @@ import (
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
-func TestMetadataInterceptorForwardsSecurityHeaders(t *testing.T) {
+func TestMetadataInterceptorLeavesTransportTrustToHTTPMiddleware(t *testing.T) {
 	interceptor := NewMetadataInterceptor()
 	req := connect.NewRequest(&emptypb.Empty{})
 	req.Header().Set("Origin", "https://memos.example")
@@ -22,14 +22,10 @@ func TestMetadataInterceptorForwardsSecurityHeaders(t *testing.T) {
 		if !ok {
 			t.Fatal("expected metadata in context")
 		}
-		if got := md.Get("origin"); len(got) != 1 || got[0] != "https://memos.example" {
-			t.Fatalf("unexpected origin metadata: %v", got)
-		}
-		if got := md.Get("x-forwarded-proto"); len(got) != 1 || got[0] != "https" {
-			t.Fatalf("unexpected x-forwarded-proto metadata: %v", got)
-		}
-		if got := md.Get("forwarded"); len(got) != 1 || got[0] != "for=203.0.113.1;proto=https" {
-			t.Fatalf("unexpected forwarded metadata: %v", got)
+		for _, key := range []string{"origin", "x-forwarded-proto", "forwarded"} {
+			if got := md.Get(key); len(got) != 0 {
+				t.Fatalf("unexpected raw %s metadata", key)
+			}
 		}
 		return connect.NewResponse(&emptypb.Empty{}), nil
 	})

@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import InstanceSection from "@/components/Settings/InstanceSection";
 import LoginWallpaperSetting from "@/components/Settings/LoginWallpaperSetting";
+import MyAccountSection from "@/components/Settings/MyAccountSection";
 import { SettingList } from "@/components/Settings/SettingList";
 import { InstanceSetting_Key } from "@/types/proto/api/instance_service_pb";
 import { type User, User_Role, UserSchema } from "@/types/proto/api/user_service_pb";
@@ -26,9 +27,13 @@ vi.mock("@/contexts/InstanceContext", () => ({
   useInstance: () => instance,
 }));
 
+vi.mock("@/hooks/useTwoFactor", () => ({ useTwoFactorStatus: () => ({ data: { enabled: false } }) }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => account.user }));
-vi.mock("@/hooks/useUserQueries", () => ({ useUpdateUser: () => ({ mutateAsync: account.update }) }));
+vi.mock("@/hooks/useUserQueries", () => ({ useUpdateUser: () => ({ mutateAsync: account.update, reset: vi.fn() }) }));
 
+vi.mock("@/components/Settings/UserStatsSection", () => ({ default: () => null }));
+vi.mock("@/components/Settings/TwoFactorSection", () => ({ default: () => null }));
+vi.mock("@/components/UpdateAccountDialog", () => ({ default: () => null }));
 vi.mock("@/components/UpdateCustomizedProfileDialog", () => ({ default: () => null }));
 
 vi.mock("@/utils/i18n", () => ({
@@ -50,6 +55,7 @@ describe("<InstanceSection> access setting", () => {
     fireEvent.click(screen.getByRole("button", { name: "setting.account.change-password" }));
 
     const dialog = within(await screen.findByRole("dialog", { name: "setting.account.change-password (Administrator)" }));
+    fireEvent.change(dialog.getByLabelText("two-factor.current-password"), { target: { value: "old-password" } });
     fireEvent.change(dialog.getByPlaceholderText("auth.new-password"), { target: { value: "replacement-password" } });
     fireEvent.change(dialog.getByPlaceholderText("auth.repeat-new-password"), { target: { value: "replacement-password" } });
     fireEvent.click(dialog.getByRole("button", { name: "common.save" }));
@@ -58,9 +64,18 @@ describe("<InstanceSection> access setting", () => {
       expect(account.update).toHaveBeenCalledWith({
         user: { name: "users/admin", password: "replacement-password" },
         updateMask: ["password"],
+        currentPassword: "old-password",
+        otpCode: "",
       }),
     );
     expect(instance.updateSetting).not.toHaveBeenCalled();
+  });
+
+  it("keeps the only account editable without offering an account deletion action", () => {
+    render(<MyAccountSection />);
+    expect(screen.getByRole("button", { name: "common.edit" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "setting.account.change-password" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
   });
 
   it("omits the administrator password entry for a regular account", () => {

@@ -65,19 +65,12 @@ func init() {
 	rootCmd.Flags().String("driver", profile.SQLiteDriver, "database driver (sqlite)")
 	rootCmd.Flags().String("dsn", "", "SQLite database path or file URI")
 	rootCmd.Flags().String("instance-url", "", "canonical external URL of the Memos instance")
-	rootCmd.Flags().Bool("allow-private-webhooks", false, "legacy webhook option")
-	rootCmd.Flags().StringSlice("webhook-private-network-allowlist", nil, "legacy webhook option")
 	rootCmd.Flags().String("log-level", "info", "log verbosity level (debug, info, warn, error)")
 	rootCmd.Flags().Bool("rate-limit", true, "enable request rate limiting")
 	rootCmd.Flags().String("config-dir", configuration.DefaultDir, "directory of declarative configuration files")
 	rootCmd.Flags().String("config-apply", "startup", "when to apply the declarative configuration: startup, or off to leave it to memos config apply")
 	rootCmd.Flags().StringSlice("trusted-proxies", []string{"none"}, "proxies whose forwarding headers identify the client: CIDRs, IPs, \"private\" (loopback and private ranges), or \"none\" (default)")
 
-	for _, flag := range []string{"allow-private-webhooks", "webhook-private-network-allowlist"} {
-		if err := rootCmd.Flags().MarkDeprecated(flag, "Cat_two no longer sends webhooks"); err != nil {
-			panic(err)
-		}
-	}
 	for _, key := range []string{
 		"addr",
 		"port",

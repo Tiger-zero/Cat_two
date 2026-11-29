@@ -26,8 +26,4 @@ func TestMemoShareRejectsInvalidInputBeforeWriting(t *testing.T) {
 			require.Error(t, ts.DeleteMemoShare(context.Background(), test.delete))
 		})
 	}
-	_, err := ts.CreateMemoShare(context.Background(), nil)
-	require.Error(t, err)
-	_, err = ts.CreateMemoShare(context.Background(), &store.MemoShare{Policy: &store.MemoWritePolicy{}})
-	require.Error(t, err)
 }

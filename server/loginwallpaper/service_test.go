@@ -8,7 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
+
 	"testing"
 	"time"
 
@@ -27,11 +27,9 @@ func response(s *Service, path string) *httptest.ResponseRecorder {
 func TestRotationRestartAndOfflineFallback(t *testing.T) {
 	ctx := t.Context()
 	dir := t.TempDir()
-	on := true
-	setting := func(context.Context) (bool, error) { return on, nil }
-	worker := New(dir, setting)
+	worker := New(dir, true)
 	now := time.Now().UTC().Truncate(time.Second)
-	require.Equal(t, http.StatusNotFound, response(worker, metadataPath).Code)
+	require.Equal(t, http.StatusServiceUnavailable, response(worker, metadataPath).Code)
 	a, b := strings.Repeat("a", 64), strings.Repeat("b", 64)
 	pictures := []picture{{ID: a, Title: "第一张", Copyright: "摄影师", JPEG: []byte("first")}, {ID: b, Title: "第二张", JPEG: []byte("next")}}
 	pulls := 0
@@ -79,11 +77,11 @@ func TestRotationRestartAndOfflineFallback(t *testing.T) {
 	}
 	require.Equal(t, http.StatusNotModified, revalidate().Code)
 	require.Empty(t, revalidate().Body.Bytes())
-	on = false
+	worker.SetEnabled(false)
 	require.Equal(t, http.StatusNotFound, revalidate().Code)
-	on = true
+	worker.SetEnabled(true)
 
-	worker = New(dir, setting)
+	worker = New(dir, true)
 	worker.fetch = fetch
 	delay, err = worker.refresh(ctx, now.Add(rotation-time.Second))
 	require.NoError(t, err)
@@ -103,9 +101,9 @@ func TestRotationRestartAndOfflineFallback(t *testing.T) {
 	_, err = os.Stat(worker.imageFile(a))
 	require.ErrorIs(t, err, os.ErrNotExist)
 	// The latest successful image survives a long outage and a cold restart.
-	worker = New(dir, setting)
+	worker = New(dir, true)
 	require.Equal(t, "next", response(worker, imagePath+"?v="+b).Body.String())
-	on = false
+	worker.SetEnabled(false)
 	worker.fetch = func(context.Context, string, []string) (*picture, error) {
 		t.Fatal("fetched while disabled")
 		return nil, nil
@@ -121,11 +119,11 @@ func TestRotationRestartAndOfflineFallback(t *testing.T) {
 
 func TestCleanupConfinedToManagedFilesAndFirstFailure(t *testing.T) {
 	root := t.TempDir()
-	s := New(root, func(context.Context) (bool, error) { return true, nil })
+	s := New(root, true)
 	s.fetch = func(context.Context, string, []string) (*picture, error) { return nil, errors.New("offline") }
 	_, err := s.refresh(t.Context(), time.Now())
 	require.Error(t, err)
-	require.Equal(t, http.StatusNotFound, response(s, metadataPath).Code)
+	require.Equal(t, http.StatusServiceUnavailable, response(s, metadataPath).Code)
 	require.NoError(t, os.MkdirAll(s.dir, 0700))
 	for _, file := range []string{"my-upload.jpg", ".partial-crashed", strings.Repeat("c", 64) + ".jpg"} {
 		require.NoError(t, os.WriteFile(filepath.Join(s.dir, file), []byte("x"), 0600))
@@ -138,9 +136,7 @@ func TestCleanupConfinedToManagedFilesAndFirstFailure(t *testing.T) {
 }
 
 func TestWorkerCancelsWhenDisabledAndOnShutdown(t *testing.T) {
-	var enabled atomic.Bool
-	enabled.Store(true)
-	s := New(t.TempDir(), func(context.Context) (bool, error) { return enabled.Load(), nil })
+	s := New(t.TempDir(), true)
 	started := make(chan struct{}, 2)
 	stopped := make(chan struct{}, 2)
 	s.fetch = func(ctx context.Context, _ string, _ []string) (*picture, error) {
@@ -162,10 +158,8 @@ func TestWorkerCancelsWhenDisabledAndOnShutdown(t *testing.T) {
 		}
 	}
 	await(started)
-	enabled.Store(false)
 	s.SetEnabled(false)
 	await(stopped)
-	enabled.Store(true)
 	s.SetEnabled(true)
 	await(started)
 	cancel()

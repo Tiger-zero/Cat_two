@@ -25,7 +25,11 @@ export const useResolvedRelationMemos = (memoNames: string[], options?: { enable
   queries.forEach((query, index) => {
     if (query.data === null) resolved[names[index]] = null;
     else if (query.data) {
-      resolved[names[index]] = create(MemoRelation_MemoRefSchema, { name: query.data.name, snippet: query.data.snippet });
+      resolved[names[index]] = create(MemoRelation_MemoRefSchema, {
+        name: query.data.name,
+        snippet: query.data.snippet,
+        tags: query.data.tags,
+      });
     }
   });
   return resolved;

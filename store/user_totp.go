@@ -56,6 +56,38 @@ func (s *Store) UpdateUserTwoFactor(ctx context.Context, userID int32, expectedP
 	})
 }
 
+// UserSecurityProof identifies the account credentials verified for an interactive write.
+type UserSecurityProof struct {
+	UserID          int32
+	PasswordHash    string
+	SessionRevision string
+}
+
+// checkUserSecurityProof rechecks the actor inside the transaction committing a sensitive change.
+func (s *Store) checkUserSecurityProof(ctx context.Context, tx *sql.Tx, proof *UserSecurityProof, targetID int32) error {
+	if proof == nil {
+		return nil
+	}
+	users, err := s.driver.ListUsersTx(ctx, tx, &FindUser{ID: &proof.UserID})
+	if err != nil {
+		return err
+	}
+	if len(users) != 1 || users[0].RowStatus != Normal || users[0].PasswordHash != proof.PasswordHash {
+		return ErrUserTwoFactorChanged
+	}
+	if proof.UserID != targetID && users[0].Role != RoleAdmin {
+		return ErrUserTwoFactorChanged
+	}
+	state, err := s.driver.GetUserTwoFactor(ctx, tx, proof.UserID)
+	if err != nil {
+		return err
+	}
+	if state.SessionRevision != proof.SessionRevision {
+		return ErrUserTwoFactorChanged
+	}
+	return nil
+}
+
 // ResetUserTwoFactor removes the user's factor and invalidates all existing
 // browser sessions. MCP connections have independent credentials.
 func (s *Store) ResetUserTwoFactor(ctx context.Context, userID int32) error {

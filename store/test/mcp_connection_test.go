@@ -25,15 +25,21 @@ func TestMCPConnectionStore(t *testing.T) {
 		ID: "first", UserID: owner.ID, Label: strings.Repeat("📝", 80), TokenHash: strings.Repeat("ab", 32),
 		Status: store.MCPConnectionApproved, CreatedAt: 100, ExpiresAt: 200, Permission: store.MCPConnectionReadOnly,
 	}
-	require.NoError(t, ts.CreateMCPConnection(ctx, connection))
+	proof := &store.UserSecurityProof{UserID: owner.ID, PasswordHash: owner.PasswordHash}
+	require.NoError(t, ts.ResetUserTwoFactor(ctx, owner.ID))
+	require.ErrorIs(t, ts.CreateMCPConnection(ctx, connection, proof), store.ErrUserTwoFactorChanged)
+	newHash := "replacement-hash"
+	_, err = ts.UpdateUser(ctx, &store.UpdateUser{ID: owner.ID, PasswordHash: &newHash, VerifiedActor: proof})
+	require.ErrorIs(t, err, store.ErrUserTwoFactorChanged)
+	require.NoError(t, ts.CreateMCPConnection(ctx, connection, nil))
 	duplicate := *connection
 	duplicate.ID, duplicate.UserID = "duplicate-hash", other.ID
-	require.Error(t, ts.CreateMCPConnection(ctx, &duplicate))
+	require.Error(t, ts.CreateMCPConnection(ctx, &duplicate, nil))
 	foreign := &store.MCPConnection{
 		ID: "foreign", UserID: other.ID, Label: "Other", TokenHash: strings.Repeat("bc", 32),
 		Status: store.MCPConnectionApproved, CreatedAt: 101,
 	}
-	require.NoError(t, ts.CreateMCPConnection(ctx, foreign))
+	require.NoError(t, ts.CreateMCPConnection(ctx, foreign, nil))
 	require.Equal(t, store.MCPConnectionReadWrite, foreign.Permission)
 
 	list, err := ts.ListMCPConnections(ctx, owner.ID)
@@ -125,7 +131,7 @@ func TestMCPConnectionStore(t *testing.T) {
 	require.NoError(t, err)
 	require.Nil(t, stored)
 	require.Empty(t, ownerStatus)
-	require.Error(t, ts.CreateMCPConnection(ctx, connection), "a deleted account cannot own another connection")
+	require.Error(t, ts.CreateMCPConnection(ctx, connection, nil), "a deleted account cannot own another connection")
 	stored, ownerStatus, err = ts.GetMCPConnectionByHash(ctx, foreign.TokenHash)
 	require.NoError(t, err)
 	require.Equal(t, foreign, stored)
@@ -143,7 +149,7 @@ func TestMCPConnectionFirstUseSkipsRevokedToken(t *testing.T) {
 		ID: "revoked", UserID: owner.ID, TokenHash: "revoked-token-hash", Label: "Revoked connection",
 		Status: store.MCPConnectionRevoked, CreatedAt: 100,
 	}
-	require.NoError(t, ts.CreateMCPConnection(ctx, connection))
+	require.NoError(t, ts.CreateMCPConnection(ctx, connection, nil))
 	require.NoError(t, ts.RecordMCPConnectionFirstUse(ctx, connection.TokenHash, 110, "192.0.2.1"))
 	stored, ownerStatus, err := ts.GetMCPConnectionByHash(ctx, connection.TokenHash)
 	require.NoError(t, err)
@@ -164,7 +170,7 @@ func TestDeleteMCPConnectionOwnerScope(t *testing.T) {
 		ID: "remove-owned", UserID: owner.ID, Label: "Owned connection", TokenHash: strings.Repeat("de", 32),
 		Status: store.MCPConnectionApproved, CreatedAt: 100,
 	}
-	require.NoError(t, ts.CreateMCPConnection(ctx, connection))
+	require.NoError(t, ts.CreateMCPConnection(ctx, connection, nil))
 
 	removed, err := ts.DeleteMCPConnection(ctx, other.ID, connection.ID)
 	require.NoError(t, err)

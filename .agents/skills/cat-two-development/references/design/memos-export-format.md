@@ -8,7 +8,7 @@ Existing domain language: [Memos context](../../../../../CONTEXT.md)
 
 Related: [Multi-Spaces Design](multi-spaces.md)
 
-Version 1.1 defines a [manifest schema](memo-export/1.1/manifest.schema.json) and a [memo schema](memo-export/1.1/memo.schema.json).
+Cat_two currently writes version 1.2. The amendments below document changes to the original Memos design. [Manifest schema](memo-export/1.2/manifest.schema.json) · [Memo schema](memo-export/1.2/memo.schema.json)
 
 ## Summary
 
@@ -342,3 +342,13 @@ when its source belongs to the exporting account and is active. Exporting an ann
 content. The importer resolves the source using the same account's visible notes and the UID mapping for the import,
 creating the source before its annotations. If the source is unavailable, it imports the annotation as a standalone
 note and records a warning. Replacing an existing note preserves its original annotation relationship.
+
+### 2026-11-29 — Byte-preserving attachment restore in version 1.2
+
+Cat_two streams each local attachment from the ZIP to a temporary file and verifies its size, ZIP checksum and SHA-256 before accepting it. The restored bytes include any metadata present in the exported file. This preserves the original JPEG across successive exports and restores.
+
+The optional `attachments[].motionMedia` member identifies each Apple Live Photo's still image, video and shared group ID. When a note is duplicated, the copied pair gets its own shared group ID. The reader detects an Android motion photo from its JPEG container, including for archives written before this field existed.
+
+Replacing a note also restores the bytes and metadata of its existing attachments with matching UIDs. The note revision and attachment bindings are checked in the same SQLite transaction. A failure on a later attachment leaves the previously saved version of that note intact.
+
+The maximum ZIP length and total uncompressed size are each 4 GiB. The export preflight budgets the Markdown, records, files and ZIP overhead against the reader's limits. A selection that exceeds the budget returns HTTP 413 before download. Use smaller selections for transfer or a copy of the stopped instance's full data volume for backup. The reader still accepts version 1.0 and 1.1 files.

@@ -70,7 +70,7 @@ const TagsSection = () => {
   const editTags = useEditTags();
   const [normalizeOpen, setNormalizeOpen] = useState(false);
   const { mutateAsync: updateUserSetting } = useUpdateUserSetting();
-  const { data: tagCounts } = useTagCounts(true);
+  const { data: tagCounts } = useTagCounts();
   const originalSetting = useMemo(() => userTagsSetting ?? create(UserSetting_TagsSettingSchema, {}), [userTagsSetting]);
 
   // Local state: map of tagName → { color, blur } for editing.

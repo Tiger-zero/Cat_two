@@ -2,6 +2,7 @@ package fileserver
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"math"
@@ -30,6 +31,7 @@ const maxSelectedExportMemos = 100
 // implements it; the file server owns the HTTP side of an export so the
 // archive streams to the client instead of being held in memory.
 type MemoExporter interface {
+	CheckMemoExportCapacity(ctx context.Context, user *store.User, memoUIDs ...string) error
 	WriteMemoExport(ctx context.Context, user *store.User, w io.Writer, exportTime time.Time, memoUIDs ...string) error
 }
 
@@ -88,11 +90,14 @@ func (s *FileServerService) serveMemoExport(w http.ResponseWriter, r *http.Reque
 	w.Header().Set("Content-Type", memoexport.MediaType)
 	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": memoExportFilename(caller.Username, exportTime)}))
 	if preflight {
+		if err := s.MemoExporter.CheckMemoExportCapacity(ctx, caller, memoUIDs...); err != nil {
+			return memoExportError(err)
+		}
 		w.WriteHeader(http.StatusOK)
 		return nil
 	}
 
-	body := &commitOnWrite{ResponseWriter: w}
+	body := &commitOnWrite{ResponseWriter: w, controller: http.NewResponseController(w)}
 	if err := s.MemoExporter.WriteMemoExport(ctx, caller, body, exportTime, memoUIDs...); err != nil {
 		// Before the first byte this becomes a JSON 500, which the handler
 		// wrapper logs and strips the archive headers from. After it, the
@@ -101,9 +106,16 @@ func (s *FileServerService) serveMemoExport(w http.ResponseWriter, r *http.Reque
 		if body.committed && ctx.Err() == nil {
 			slog.Error("memo export failed", slog.Int("user", int(caller.ID)), slog.Any("error", err))
 		}
-		return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to export memos", Cause: err}
+		return memoExportError(err)
 	}
 	return nil
+}
+
+func memoExportError(err error) error {
+	if errors.Is(err, memoexport.ErrCapacity) {
+		return &httphandler.Error{Code: http.StatusRequestEntityTooLarge, Message: err.Error()}
+	}
+	return &httphandler.Error{Code: http.StatusInternalServerError, Message: "failed to export memos", Cause: err}
 }
 
 // admitMemoExport charges the caller's archive budget and takes the export
@@ -145,10 +157,29 @@ func memoExportFilename(username string, exportTime time.Time) string {
 // can be reported as an error response only while that is still possible.
 type commitOnWrite struct {
 	http.ResponseWriter
-	committed bool
+	committed  bool
+	controller *http.ResponseController
 }
 
 func (c *commitOnWrite) Write(p []byte) (int, error) {
-	c.committed = true
-	return c.ResponseWriter.Write(p)
+	// Give each bounded write its own timeout. Large exports can keep making
+	// progress indefinitely, and time spent preparing the next ZIP entry is free.
+	const chunk = 64 << 10
+	defer func() { _ = c.controller.SetWriteDeadline(time.Time{}) }()
+	var written int
+	for len(p) > 0 {
+		_ = c.controller.SetWriteDeadline(time.Now().Add(30 * time.Second))
+		c.committed = true
+		size := min(len(p), chunk)
+		n, err := c.ResponseWriter.Write(p[:size])
+		written += n
+		if err != nil {
+			return written, err
+		}
+		if n != size {
+			return written, io.ErrShortWrite
+		}
+		p = p[n:]
+	}
+	return written, nil
 }

@@ -37,8 +37,7 @@ const (
 type InstanceServiceClient interface {
 	// GetInstanceProfile gets the instance profile. Available without authentication, including on a private instance.
 	GetInstanceProfile(ctx context.Context, in *GetInstanceProfileRequest, opts ...grpc.CallOption) (*InstanceProfile, error)
-	// GetInstanceSetting gets an instance setting. Available without authentication, except STORAGE and NOTIFICATION,
-	// which are admin only, and AI, which requires a signed-in user and hides transcription defaults from non-admins.
+	// GetInstanceSetting reads GENERAL and ACCESS during browser bootstrap. Other supported keys require the administrator.
 	GetInstanceSetting(ctx context.Context, in *GetInstanceSettingRequest, opts ...grpc.CallOption) (*InstanceSetting, error)
 	// BatchGetInstanceSettings gets up to 100 instance settings in request order, with the same access rules as
 	// GetInstanceSetting. The call fails if any setting cannot be returned.
@@ -141,8 +140,7 @@ func (c *instanceServiceClient) GetConfigurationStatus(ctx context.Context, in *
 type InstanceServiceServer interface {
 	// GetInstanceProfile gets the instance profile. Available without authentication, including on a private instance.
 	GetInstanceProfile(context.Context, *GetInstanceProfileRequest) (*InstanceProfile, error)
-	// GetInstanceSetting gets an instance setting. Available without authentication, except STORAGE and NOTIFICATION,
-	// which are admin only, and AI, which requires a signed-in user and hides transcription defaults from non-admins.
+	// GetInstanceSetting reads GENERAL and ACCESS during browser bootstrap. Other supported keys require the administrator.
 	GetInstanceSetting(context.Context, *GetInstanceSettingRequest) (*InstanceSetting, error)
 	// BatchGetInstanceSettings gets up to 100 instance settings in request order, with the same access rules as
 	// GetInstanceSetting. The call fails if any setting cannot be returned.

@@ -11,7 +11,7 @@ interface NetworkSettings {
   enabled: boolean;
   hasProxyUrl: boolean;
   proxyAddress?: string;
-  source: "settings" | "";
+  source: "settings" | "unreadable" | "";
 }
 
 interface NetworkUpdate {
@@ -43,13 +43,13 @@ export default function NetworkSection() {
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const address = proxyUrlEdit?.trim();
-    if (address ? !isProxyUrl(address) : enabled && !settings?.hasProxyUrl) {
+    if (address ? !isProxyUrl(address) : enabled && (address === "" || !settings?.hasProxyUrl)) {
       setError("setting.network.invalid-url");
       return;
     }
     setError(undefined);
     try {
-      await save({ enabled, proxyUrl: address && address !== settings?.proxyAddress ? address : undefined });
+      await save({ enabled, proxyUrl: address !== settings?.proxyAddress ? address : undefined });
       setEnabledEdit(undefined);
       setProxyUrlEdit(undefined);
       toast.add({ type: "success", title: t("setting.network.saved") });
@@ -82,11 +82,13 @@ export default function NetworkSection() {
               <SettingListItem
                 label={t("setting.network.enable")}
                 description={t(
-                  settings.source !== "settings"
-                    ? "setting.network.proxy-inherited"
-                    : settings.enabled
-                      ? "setting.network.proxy-on"
-                      : "setting.network.proxy-off",
+                  settings.source === "unreadable"
+                    ? "setting.network.unreadable"
+                    : settings.source !== "settings"
+                      ? "setting.network.proxy-inherited"
+                      : settings.enabled
+                        ? "setting.network.proxy-on"
+                        : "setting.network.proxy-off",
                 )}
               >
                 <Switch

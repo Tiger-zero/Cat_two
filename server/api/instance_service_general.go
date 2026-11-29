@@ -26,6 +26,9 @@ func (s *APIService) updateInstanceGeneralSetting(ctx context.Context, request *
 	}
 
 	name := instancesetting.NamePrefix + request.Key.String()
+	// Preserve commit order when publishing the new value to the in-memory HTTP handler.
+	s.generalSettingMu.Lock()
+	defer s.generalSettingMu.Unlock()
 	var wallpaperChanged, enabled bool
 	_, err := s.Store.RunConfigurationTransaction(ctx, func(ctx context.Context, tx *store.ConfigurationTransaction) (*storepb.InstanceConfigurationState, error) {
 		stored, err := tx.GetUncachedInstanceSetting(ctx, &store.FindInstanceSetting{Name: request.Key.String()})

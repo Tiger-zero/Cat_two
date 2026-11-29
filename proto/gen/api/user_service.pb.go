@@ -131,7 +131,7 @@ func (x UserSetting_Key) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UserSetting_Key.Descriptor instead.
 func (UserSetting_Key) EnumDescriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{9, 0}
+	return file_api_user_service_proto_rawDescGZIP(), []int{7, 0}
 }
 
 // Status is the receiver's handling state of a notification.
@@ -183,7 +183,7 @@ func (x UserNotification_Status) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UserNotification_Status.Descriptor instead.
 func (UserNotification_Status) EnumDescriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{20, 0}
+	return file_api_user_service_proto_rawDescGZIP(), []int{16, 0}
 }
 
 // Type is the kind of event a notification reports.
@@ -235,7 +235,7 @@ func (x UserNotification_Type) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use UserNotification_Type.Descriptor instead.
 func (UserNotification_Type) EnumDescriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{20, 1}
+	return file_api_user_service_proto_rawDescGZIP(), []int{16, 1}
 }
 
 // ConflictPolicy says what the importer does with a memo whose UID the user
@@ -292,7 +292,7 @@ func (x ImportMemosRequest_ConflictPolicy) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ImportMemosRequest_ConflictPolicy.Descriptor instead.
 func (ImportMemosRequest_ConflictPolicy) EnumDescriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{25, 0}
+	return file_api_user_service_proto_rawDescGZIP(), []int{21, 0}
 }
 
 // User is an account on the instance.
@@ -625,100 +625,6 @@ func (x *GetUserRequest) GetReadMask() *fieldmaskpb.FieldMask {
 	return nil
 }
 
-// Request message for UserService.BatchGetUsers.
-type BatchGetUsersRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Required. The resource names of the users to get. Empty and duplicate
-	// entries are ignored. At most 100 non-empty names are allowed.
-	// Format: users/{user}
-	Names         []string `protobuf:"bytes,1,rep,name=names,proto3" json:"names,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *BatchGetUsersRequest) Reset() {
-	*x = BatchGetUsersRequest{}
-	mi := &file_api_user_service_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *BatchGetUsersRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*BatchGetUsersRequest) ProtoMessage() {}
-
-func (x *BatchGetUsersRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use BatchGetUsersRequest.ProtoReflect.Descriptor instead.
-func (*BatchGetUsersRequest) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *BatchGetUsersRequest) GetNames() []string {
-	if x != nil {
-		return x.Names
-	}
-	return nil
-}
-
-// Response message for UserService.BatchGetUsers.
-type BatchGetUsersResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The active users that match the requested names.
-	Users         []*User `protobuf:"bytes,1,rep,name=users,proto3" json:"users,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *BatchGetUsersResponse) Reset() {
-	*x = BatchGetUsersResponse{}
-	mi := &file_api_user_service_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *BatchGetUsersResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*BatchGetUsersResponse) ProtoMessage() {}
-
-func (x *BatchGetUsersResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use BatchGetUsersResponse.ProtoReflect.Descriptor instead.
-func (*BatchGetUsersResponse) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *BatchGetUsersResponse) GetUsers() []*User {
-	if x != nil {
-		return x.Users
-	}
-	return nil
-}
-
 // Request message for UserService.CreateUser.
 type CreateUserRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -739,7 +645,7 @@ type CreateUserRequest struct {
 
 func (x *CreateUserRequest) Reset() {
 	*x = CreateUserRequest{}
-	mi := &file_api_user_service_proto_msgTypes[6]
+	mi := &file_api_user_service_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -751,7 +657,7 @@ func (x *CreateUserRequest) String() string {
 func (*CreateUserRequest) ProtoMessage() {}
 
 func (x *CreateUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[6]
+	mi := &file_api_user_service_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -764,7 +670,7 @@ func (x *CreateUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateUserRequest.ProtoReflect.Descriptor instead.
 func (*CreateUserRequest) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{6}
+	return file_api_user_service_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CreateUserRequest) GetUser() *User {
@@ -805,14 +711,18 @@ type UpdateUserRequest struct {
 	// require an admin.
 	UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	// Optional. Currently ignored; updating a missing user fails with NOT_FOUND.
-	AllowMissing  bool `protobuf:"varint,3,opt,name=allow_missing,json=allowMissing,proto3" json:"allow_missing,omitempty"`
+	AllowMissing bool `protobuf:"varint,3,opt,name=allow_missing,json=allowMissing,proto3" json:"allow_missing,omitempty"`
+	// Current browser user's password, required when changing a password.
+	CurrentPassword string `protobuf:"bytes,4,opt,name=current_password,json=currentPassword,proto3" json:"current_password,omitempty"`
+	// Fresh authenticator code when the current browser user has enabled two-factor authentication.
+	OtpCode       string `protobuf:"bytes,5,opt,name=otp_code,json=otpCode,proto3" json:"otp_code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *UpdateUserRequest) Reset() {
 	*x = UpdateUserRequest{}
-	mi := &file_api_user_service_proto_msgTypes[7]
+	mi := &file_api_user_service_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -824,7 +734,7 @@ func (x *UpdateUserRequest) String() string {
 func (*UpdateUserRequest) ProtoMessage() {}
 
 func (x *UpdateUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[7]
+	mi := &file_api_user_service_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -837,7 +747,7 @@ func (x *UpdateUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUserRequest.ProtoReflect.Descriptor instead.
 func (*UpdateUserRequest) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{7}
+	return file_api_user_service_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *UpdateUserRequest) GetUser() *User {
@@ -861,6 +771,20 @@ func (x *UpdateUserRequest) GetAllowMissing() bool {
 	return false
 }
 
+func (x *UpdateUserRequest) GetCurrentPassword() string {
+	if x != nil {
+		return x.CurrentPassword
+	}
+	return ""
+}
+
+func (x *UpdateUserRequest) GetOtpCode() string {
+	if x != nil {
+		return x.OtpCode
+	}
+	return ""
+}
+
 // Request message for UserService.DeleteUser.
 type DeleteUserRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -875,7 +799,7 @@ type DeleteUserRequest struct {
 
 func (x *DeleteUserRequest) Reset() {
 	*x = DeleteUserRequest{}
-	mi := &file_api_user_service_proto_msgTypes[8]
+	mi := &file_api_user_service_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -887,7 +811,7 @@ func (x *DeleteUserRequest) String() string {
 func (*DeleteUserRequest) ProtoMessage() {}
 
 func (x *DeleteUserRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[8]
+	mi := &file_api_user_service_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -900,7 +824,7 @@ func (x *DeleteUserRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUserRequest.ProtoReflect.Descriptor instead.
 func (*DeleteUserRequest) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{8}
+	return file_api_user_service_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DeleteUserRequest) GetName() string {
@@ -938,7 +862,7 @@ type UserSetting struct {
 
 func (x *UserSetting) Reset() {
 	*x = UserSetting{}
-	mi := &file_api_user_service_proto_msgTypes[9]
+	mi := &file_api_user_service_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -950,7 +874,7 @@ func (x *UserSetting) String() string {
 func (*UserSetting) ProtoMessage() {}
 
 func (x *UserSetting) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[9]
+	mi := &file_api_user_service_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -963,7 +887,7 @@ func (x *UserSetting) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserSetting.ProtoReflect.Descriptor instead.
 func (*UserSetting) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{9}
+	return file_api_user_service_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *UserSetting) GetName() string {
@@ -1050,7 +974,7 @@ type ListUserSettingsRequest struct {
 
 func (x *ListUserSettingsRequest) Reset() {
 	*x = ListUserSettingsRequest{}
-	mi := &file_api_user_service_proto_msgTypes[10]
+	mi := &file_api_user_service_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1062,7 +986,7 @@ func (x *ListUserSettingsRequest) String() string {
 func (*ListUserSettingsRequest) ProtoMessage() {}
 
 func (x *ListUserSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[10]
+	mi := &file_api_user_service_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1075,7 +999,7 @@ func (x *ListUserSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserSettingsRequest.ProtoReflect.Descriptor instead.
 func (*ListUserSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{10}
+	return file_api_user_service_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListUserSettingsRequest) GetParent() string {
@@ -1112,7 +1036,7 @@ type ListUserSettingsResponse struct {
 
 func (x *ListUserSettingsResponse) Reset() {
 	*x = ListUserSettingsResponse{}
-	mi := &file_api_user_service_proto_msgTypes[11]
+	mi := &file_api_user_service_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1124,7 +1048,7 @@ func (x *ListUserSettingsResponse) String() string {
 func (*ListUserSettingsResponse) ProtoMessage() {}
 
 func (x *ListUserSettingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[11]
+	mi := &file_api_user_service_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1137,7 +1061,7 @@ func (x *ListUserSettingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserSettingsResponse.ProtoReflect.Descriptor instead.
 func (*ListUserSettingsResponse) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{11}
+	return file_api_user_service_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListUserSettingsResponse) GetUserSettings() []*UserSetting {
@@ -1166,7 +1090,7 @@ type GetUserSettingRequest struct {
 
 func (x *GetUserSettingRequest) Reset() {
 	*x = GetUserSettingRequest{}
-	mi := &file_api_user_service_proto_msgTypes[12]
+	mi := &file_api_user_service_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1178,7 +1102,7 @@ func (x *GetUserSettingRequest) String() string {
 func (*GetUserSettingRequest) ProtoMessage() {}
 
 func (x *GetUserSettingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[12]
+	mi := &file_api_user_service_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1191,7 +1115,7 @@ func (x *GetUserSettingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserSettingRequest.ProtoReflect.Descriptor instead.
 func (*GetUserSettingRequest) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{12}
+	return file_api_user_service_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *GetUserSettingRequest) GetName() string {
@@ -1207,8 +1131,8 @@ type UpdateUserSettingRequest struct {
 	// Required. The user setting to update. Its name identifies the setting.
 	UserSetting *UserSetting `protobuf:"bytes,1,opt,name=user_setting,json=userSetting,proto3" json:"user_setting,omitempty"`
 	// Required. The fields to update, relative to the setting value. GENERAL
-	// supports locale, memo_visibility, theme and save_media_metadata; TAGS
-	// supports tags.
+	// supports locale, theme and save_media_metadata; TAGS
+	// supports tags; EDITOR supports source_mode.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1216,7 +1140,7 @@ type UpdateUserSettingRequest struct {
 
 func (x *UpdateUserSettingRequest) Reset() {
 	*x = UpdateUserSettingRequest{}
-	mi := &file_api_user_service_proto_msgTypes[13]
+	mi := &file_api_user_service_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1228,7 +1152,7 @@ func (x *UpdateUserSettingRequest) String() string {
 func (*UpdateUserSettingRequest) ProtoMessage() {}
 
 func (x *UpdateUserSettingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[13]
+	mi := &file_api_user_service_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1241,7 +1165,7 @@ func (x *UpdateUserSettingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUserSettingRequest.ProtoReflect.Descriptor instead.
 func (*UpdateUserSettingRequest) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{13}
+	return file_api_user_service_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UpdateUserSettingRequest) GetUserSetting() *UserSetting {
@@ -1292,7 +1216,7 @@ type UserStats struct {
 
 func (x *UserStats) Reset() {
 	*x = UserStats{}
-	mi := &file_api_user_service_proto_msgTypes[14]
+	mi := &file_api_user_service_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1304,7 +1228,7 @@ func (x *UserStats) String() string {
 func (*UserStats) ProtoMessage() {}
 
 func (x *UserStats) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[14]
+	mi := &file_api_user_service_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1317,7 +1241,7 @@ func (x *UserStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserStats.ProtoReflect.Descriptor instead.
 func (*UserStats) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{14}
+	return file_api_user_service_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *UserStats) GetName() string {
@@ -1383,110 +1307,6 @@ func (x *UserStats) GetDailyActivity() *UserStats_DailyActivity {
 	return nil
 }
 
-// Request message for UserService.ListUserStats.
-type ListUserStatsRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Required. The users to list statistics for: users/- for all users, or
-	// users/{user} for one user.
-	// Format: users/{user}
-	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
-	// Optional. A CEL expression selecting the memos to count. Uses the same
-	// filter syntax as ListMemos.
-	Filter        string `protobuf:"bytes,2,opt,name=filter,proto3" json:"filter,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListUserStatsRequest) Reset() {
-	*x = ListUserStatsRequest{}
-	mi := &file_api_user_service_proto_msgTypes[15]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListUserStatsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListUserStatsRequest) ProtoMessage() {}
-
-func (x *ListUserStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[15]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListUserStatsRequest.ProtoReflect.Descriptor instead.
-func (*ListUserStatsRequest) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{15}
-}
-
-func (x *ListUserStatsRequest) GetParent() string {
-	if x != nil {
-		return x.Parent
-	}
-	return ""
-}
-
-func (x *ListUserStatsRequest) GetFilter() string {
-	if x != nil {
-		return x.Filter
-	}
-	return ""
-}
-
-// Response message for UserService.ListUserStats.
-type ListUserStatsResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The statistics, one entry per user.
-	UserStats     []*UserStats `protobuf:"bytes,1,rep,name=user_stats,json=userStats,proto3" json:"user_stats,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListUserStatsResponse) Reset() {
-	*x = ListUserStatsResponse{}
-	mi := &file_api_user_service_proto_msgTypes[16]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListUserStatsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListUserStatsResponse) ProtoMessage() {}
-
-func (x *ListUserStatsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[16]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListUserStatsResponse.ProtoReflect.Descriptor instead.
-func (*ListUserStatsResponse) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{16}
-}
-
-func (x *ListUserStatsResponse) GetUserStats() []*UserStats {
-	if x != nil {
-		return x.UserStats
-	}
-	return nil
-}
-
 // Request message for UserService.GetUserStats.
 type GetUserStatsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1505,7 +1325,7 @@ type GetUserStatsRequest struct {
 
 func (x *GetUserStatsRequest) Reset() {
 	*x = GetUserStatsRequest{}
-	mi := &file_api_user_service_proto_msgTypes[17]
+	mi := &file_api_user_service_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1517,7 +1337,7 @@ func (x *GetUserStatsRequest) String() string {
 func (*GetUserStatsRequest) ProtoMessage() {}
 
 func (x *GetUserStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[17]
+	mi := &file_api_user_service_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1530,7 +1350,7 @@ func (x *GetUserStatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserStatsRequest.ProtoReflect.Descriptor instead.
 func (*GetUserStatsRequest) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{17}
+	return file_api_user_service_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *GetUserStatsRequest) GetName() string {
@@ -1577,7 +1397,7 @@ type UserUsage struct {
 
 func (x *UserUsage) Reset() {
 	*x = UserUsage{}
-	mi := &file_api_user_service_proto_msgTypes[18]
+	mi := &file_api_user_service_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1589,7 +1409,7 @@ func (x *UserUsage) String() string {
 func (*UserUsage) ProtoMessage() {}
 
 func (x *UserUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[18]
+	mi := &file_api_user_service_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1602,7 +1422,7 @@ func (x *UserUsage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserUsage.ProtoReflect.Descriptor instead.
 func (*UserUsage) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{18}
+	return file_api_user_service_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *UserUsage) GetName() string {
@@ -1652,7 +1472,7 @@ type GetUserUsageRequest struct {
 
 func (x *GetUserUsageRequest) Reset() {
 	*x = GetUserUsageRequest{}
-	mi := &file_api_user_service_proto_msgTypes[19]
+	mi := &file_api_user_service_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1664,7 +1484,7 @@ func (x *GetUserUsageRequest) String() string {
 func (*GetUserUsageRequest) ProtoMessage() {}
 
 func (x *GetUserUsageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[19]
+	mi := &file_api_user_service_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1677,7 +1497,7 @@ func (x *GetUserUsageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetUserUsageRequest.ProtoReflect.Descriptor instead.
 func (*GetUserUsageRequest) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{19}
+	return file_api_user_service_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *GetUserUsageRequest) GetName() string {
@@ -1717,7 +1537,7 @@ type UserNotification struct {
 
 func (x *UserNotification) Reset() {
 	*x = UserNotification{}
-	mi := &file_api_user_service_proto_msgTypes[20]
+	mi := &file_api_user_service_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1729,7 +1549,7 @@ func (x *UserNotification) String() string {
 func (*UserNotification) ProtoMessage() {}
 
 func (x *UserNotification) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[20]
+	mi := &file_api_user_service_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1742,7 +1562,7 @@ func (x *UserNotification) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserNotification.ProtoReflect.Descriptor instead.
 func (*UserNotification) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{20}
+	return file_api_user_service_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *UserNotification) GetName() string {
@@ -1851,7 +1671,7 @@ type ListUserNotificationsRequest struct {
 
 func (x *ListUserNotificationsRequest) Reset() {
 	*x = ListUserNotificationsRequest{}
-	mi := &file_api_user_service_proto_msgTypes[21]
+	mi := &file_api_user_service_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1863,7 +1683,7 @@ func (x *ListUserNotificationsRequest) String() string {
 func (*ListUserNotificationsRequest) ProtoMessage() {}
 
 func (x *ListUserNotificationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[21]
+	mi := &file_api_user_service_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1876,7 +1696,7 @@ func (x *ListUserNotificationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserNotificationsRequest.ProtoReflect.Descriptor instead.
 func (*ListUserNotificationsRequest) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{21}
+	return file_api_user_service_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ListUserNotificationsRequest) GetParent() string {
@@ -1920,7 +1740,7 @@ type ListUserNotificationsResponse struct {
 
 func (x *ListUserNotificationsResponse) Reset() {
 	*x = ListUserNotificationsResponse{}
-	mi := &file_api_user_service_proto_msgTypes[22]
+	mi := &file_api_user_service_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1932,7 +1752,7 @@ func (x *ListUserNotificationsResponse) String() string {
 func (*ListUserNotificationsResponse) ProtoMessage() {}
 
 func (x *ListUserNotificationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[22]
+	mi := &file_api_user_service_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1945,7 +1765,7 @@ func (x *ListUserNotificationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUserNotificationsResponse.ProtoReflect.Descriptor instead.
 func (*ListUserNotificationsResponse) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{22}
+	return file_api_user_service_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *ListUserNotificationsResponse) GetNotifications() []*UserNotification {
@@ -1976,7 +1796,7 @@ type UpdateUserNotificationRequest struct {
 
 func (x *UpdateUserNotificationRequest) Reset() {
 	*x = UpdateUserNotificationRequest{}
-	mi := &file_api_user_service_proto_msgTypes[23]
+	mi := &file_api_user_service_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1988,7 +1808,7 @@ func (x *UpdateUserNotificationRequest) String() string {
 func (*UpdateUserNotificationRequest) ProtoMessage() {}
 
 func (x *UpdateUserNotificationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[23]
+	mi := &file_api_user_service_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2001,7 +1821,7 @@ func (x *UpdateUserNotificationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateUserNotificationRequest.ProtoReflect.Descriptor instead.
 func (*UpdateUserNotificationRequest) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{23}
+	return file_api_user_service_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *UpdateUserNotificationRequest) GetNotification() *UserNotification {
@@ -2030,7 +1850,7 @@ type DeleteUserNotificationRequest struct {
 
 func (x *DeleteUserNotificationRequest) Reset() {
 	*x = DeleteUserNotificationRequest{}
-	mi := &file_api_user_service_proto_msgTypes[24]
+	mi := &file_api_user_service_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2042,7 +1862,7 @@ func (x *DeleteUserNotificationRequest) String() string {
 func (*DeleteUserNotificationRequest) ProtoMessage() {}
 
 func (x *DeleteUserNotificationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[24]
+	mi := &file_api_user_service_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2055,7 +1875,7 @@ func (x *DeleteUserNotificationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUserNotificationRequest.ProtoReflect.Descriptor instead.
 func (*DeleteUserNotificationRequest) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{24}
+	return file_api_user_service_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *DeleteUserNotificationRequest) GetName() string {
@@ -2103,7 +1923,7 @@ type ImportMemosRequest struct {
 
 func (x *ImportMemosRequest) Reset() {
 	*x = ImportMemosRequest{}
-	mi := &file_api_user_service_proto_msgTypes[25]
+	mi := &file_api_user_service_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2115,7 +1935,7 @@ func (x *ImportMemosRequest) String() string {
 func (*ImportMemosRequest) ProtoMessage() {}
 
 func (x *ImportMemosRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[25]
+	mi := &file_api_user_service_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2128,7 +1948,7 @@ func (x *ImportMemosRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportMemosRequest.ProtoReflect.Descriptor instead.
 func (*ImportMemosRequest) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{25}
+	return file_api_user_service_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ImportMemosRequest) GetName() string {
@@ -2238,7 +2058,7 @@ type ImportMemosResponse struct {
 
 func (x *ImportMemosResponse) Reset() {
 	*x = ImportMemosResponse{}
-	mi := &file_api_user_service_proto_msgTypes[26]
+	mi := &file_api_user_service_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2250,7 +2070,7 @@ func (x *ImportMemosResponse) String() string {
 func (*ImportMemosResponse) ProtoMessage() {}
 
 func (x *ImportMemosResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[26]
+	mi := &file_api_user_service_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2263,7 +2083,7 @@ func (x *ImportMemosResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportMemosResponse.ProtoReflect.Descriptor instead.
 func (*ImportMemosResponse) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{26}
+	return file_api_user_service_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ImportMemosResponse) GetUploadId() string {
@@ -2341,7 +2161,7 @@ type ImportMemosSpec struct {
 
 func (x *ImportMemosSpec) Reset() {
 	*x = ImportMemosSpec{}
-	mi := &file_api_user_service_proto_msgTypes[27]
+	mi := &file_api_user_service_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2353,7 +2173,7 @@ func (x *ImportMemosSpec) String() string {
 func (*ImportMemosSpec) ProtoMessage() {}
 
 func (x *ImportMemosSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[27]
+	mi := &file_api_user_service_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2366,7 +2186,7 @@ func (x *ImportMemosSpec) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportMemosSpec.ProtoReflect.Descriptor instead.
 func (*ImportMemosSpec) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{27}
+	return file_api_user_service_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ImportMemosSpec) GetTotalSize() int64 {
@@ -2403,7 +2223,7 @@ type ImportMemosPlan struct {
 
 func (x *ImportMemosPlan) Reset() {
 	*x = ImportMemosPlan{}
-	mi := &file_api_user_service_proto_msgTypes[28]
+	mi := &file_api_user_service_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2415,7 +2235,7 @@ func (x *ImportMemosPlan) String() string {
 func (*ImportMemosPlan) ProtoMessage() {}
 
 func (x *ImportMemosPlan) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[28]
+	mi := &file_api_user_service_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2428,7 +2248,7 @@ func (x *ImportMemosPlan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportMemosPlan.ProtoReflect.Descriptor instead.
 func (*ImportMemosPlan) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{28}
+	return file_api_user_service_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *ImportMemosPlan) GetExportTime() *timestamppb.Timestamp {
@@ -2515,7 +2335,7 @@ type ImportMemosReport struct {
 
 func (x *ImportMemosReport) Reset() {
 	*x = ImportMemosReport{}
-	mi := &file_api_user_service_proto_msgTypes[29]
+	mi := &file_api_user_service_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2527,7 +2347,7 @@ func (x *ImportMemosReport) String() string {
 func (*ImportMemosReport) ProtoMessage() {}
 
 func (x *ImportMemosReport) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[29]
+	mi := &file_api_user_service_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2540,7 +2360,7 @@ func (x *ImportMemosReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportMemosReport.ProtoReflect.Descriptor instead.
 func (*ImportMemosReport) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{29}
+	return file_api_user_service_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ImportMemosReport) GetCreated() int32 {
@@ -2599,7 +2419,7 @@ type ImportMemosIssue struct {
 
 func (x *ImportMemosIssue) Reset() {
 	*x = ImportMemosIssue{}
-	mi := &file_api_user_service_proto_msgTypes[30]
+	mi := &file_api_user_service_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2611,7 +2431,7 @@ func (x *ImportMemosIssue) String() string {
 func (*ImportMemosIssue) ProtoMessage() {}
 
 func (x *ImportMemosIssue) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[30]
+	mi := &file_api_user_service_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2624,7 +2444,7 @@ func (x *ImportMemosIssue) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportMemosIssue.ProtoReflect.Descriptor instead.
 func (*ImportMemosIssue) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{30}
+	return file_api_user_service_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *ImportMemosIssue) GetMemoUid() string {
@@ -2646,9 +2466,6 @@ type UserSetting_GeneralSetting struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Optional. The preferred locale of the user.
 	Locale string `protobuf:"bytes,1,opt,name=locale,proto3" json:"locale,omitempty"`
-	// Optional. The default visibility of new memos: PRIVATE, PROTECTED or
-	// PUBLIC.
-	MemoVisibility string `protobuf:"bytes,2,opt,name=memo_visibility,json=memoVisibility,proto3" json:"memo_visibility,omitempty"`
 	// Optional. The preferred theme of the user. This references a CSS file in
 	// the web/public/themes/ directory. If not set, the default theme is used.
 	Theme string `protobuf:"bytes,3,opt,name=theme,proto3" json:"theme,omitempty"`
@@ -2661,7 +2478,7 @@ type UserSetting_GeneralSetting struct {
 
 func (x *UserSetting_GeneralSetting) Reset() {
 	*x = UserSetting_GeneralSetting{}
-	mi := &file_api_user_service_proto_msgTypes[31]
+	mi := &file_api_user_service_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2673,7 +2490,7 @@ func (x *UserSetting_GeneralSetting) String() string {
 func (*UserSetting_GeneralSetting) ProtoMessage() {}
 
 func (x *UserSetting_GeneralSetting) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[31]
+	mi := &file_api_user_service_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2686,19 +2503,12 @@ func (x *UserSetting_GeneralSetting) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserSetting_GeneralSetting.ProtoReflect.Descriptor instead.
 func (*UserSetting_GeneralSetting) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{9, 0}
+	return file_api_user_service_proto_rawDescGZIP(), []int{7, 0}
 }
 
 func (x *UserSetting_GeneralSetting) GetLocale() string {
 	if x != nil {
 		return x.Locale
-	}
-	return ""
-}
-
-func (x *UserSetting_GeneralSetting) GetMemoVisibility() string {
-	if x != nil {
-		return x.MemoVisibility
 	}
 	return ""
 }
@@ -2729,7 +2539,7 @@ type UserSetting_TagsSetting struct {
 
 func (x *UserSetting_TagsSetting) Reset() {
 	*x = UserSetting_TagsSetting{}
-	mi := &file_api_user_service_proto_msgTypes[32]
+	mi := &file_api_user_service_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2741,7 +2551,7 @@ func (x *UserSetting_TagsSetting) String() string {
 func (*UserSetting_TagsSetting) ProtoMessage() {}
 
 func (x *UserSetting_TagsSetting) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[32]
+	mi := &file_api_user_service_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2754,7 +2564,7 @@ func (x *UserSetting_TagsSetting) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserSetting_TagsSetting.ProtoReflect.Descriptor instead.
 func (*UserSetting_TagsSetting) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{9, 1}
+	return file_api_user_service_proto_rawDescGZIP(), []int{7, 1}
 }
 
 func (x *UserSetting_TagsSetting) GetTags() map[string]*UserSetting_TagMetadata {
@@ -2778,7 +2588,7 @@ type UserSetting_TagMetadata struct {
 
 func (x *UserSetting_TagMetadata) Reset() {
 	*x = UserSetting_TagMetadata{}
-	mi := &file_api_user_service_proto_msgTypes[33]
+	mi := &file_api_user_service_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2790,7 +2600,7 @@ func (x *UserSetting_TagMetadata) String() string {
 func (*UserSetting_TagMetadata) ProtoMessage() {}
 
 func (x *UserSetting_TagMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[33]
+	mi := &file_api_user_service_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2803,7 +2613,7 @@ func (x *UserSetting_TagMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserSetting_TagMetadata.ProtoReflect.Descriptor instead.
 func (*UserSetting_TagMetadata) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{9, 2}
+	return file_api_user_service_proto_rawDescGZIP(), []int{7, 2}
 }
 
 func (x *UserSetting_TagMetadata) GetBackgroundColor() *color.Color {
@@ -2833,7 +2643,7 @@ type UserSetting_EditorSetting struct {
 
 func (x *UserSetting_EditorSetting) Reset() {
 	*x = UserSetting_EditorSetting{}
-	mi := &file_api_user_service_proto_msgTypes[34]
+	mi := &file_api_user_service_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2845,7 +2655,7 @@ func (x *UserSetting_EditorSetting) String() string {
 func (*UserSetting_EditorSetting) ProtoMessage() {}
 
 func (x *UserSetting_EditorSetting) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[34]
+	mi := &file_api_user_service_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2858,7 +2668,7 @@ func (x *UserSetting_EditorSetting) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserSetting_EditorSetting.ProtoReflect.Descriptor instead.
 func (*UserSetting_EditorSetting) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{9, 3}
+	return file_api_user_service_proto_rawDescGZIP(), []int{7, 3}
 }
 
 func (x *UserSetting_EditorSetting) GetSourceMode() bool {
@@ -2881,7 +2691,7 @@ type UserStats_DailyActivity struct {
 
 func (x *UserStats_DailyActivity) Reset() {
 	*x = UserStats_DailyActivity{}
-	mi := &file_api_user_service_proto_msgTypes[37]
+	mi := &file_api_user_service_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2893,7 +2703,7 @@ func (x *UserStats_DailyActivity) String() string {
 func (*UserStats_DailyActivity) ProtoMessage() {}
 
 func (x *UserStats_DailyActivity) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[37]
+	mi := &file_api_user_service_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2906,7 +2716,7 @@ func (x *UserStats_DailyActivity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserStats_DailyActivity.ProtoReflect.Descriptor instead.
 func (*UserStats_DailyActivity) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{14, 1}
+	return file_api_user_service_proto_rawDescGZIP(), []int{12, 1}
 }
 
 func (x *UserStats_DailyActivity) GetCreatedCounts() map[string]int32 {
@@ -2940,7 +2750,7 @@ type UserStats_MemoTypeStats struct {
 
 func (x *UserStats_MemoTypeStats) Reset() {
 	*x = UserStats_MemoTypeStats{}
-	mi := &file_api_user_service_proto_msgTypes[38]
+	mi := &file_api_user_service_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2952,7 +2762,7 @@ func (x *UserStats_MemoTypeStats) String() string {
 func (*UserStats_MemoTypeStats) ProtoMessage() {}
 
 func (x *UserStats_MemoTypeStats) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[38]
+	mi := &file_api_user_service_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2965,7 +2775,7 @@ func (x *UserStats_MemoTypeStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserStats_MemoTypeStats.ProtoReflect.Descriptor instead.
 func (*UserStats_MemoTypeStats) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{14, 2}
+	return file_api_user_service_proto_rawDescGZIP(), []int{12, 2}
 }
 
 func (x *UserStats_MemoTypeStats) GetLinkCount() int32 {
@@ -3013,7 +2823,7 @@ type UserUsage_Limits struct {
 
 func (x *UserUsage_Limits) Reset() {
 	*x = UserUsage_Limits{}
-	mi := &file_api_user_service_proto_msgTypes[41]
+	mi := &file_api_user_service_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3025,7 +2835,7 @@ func (x *UserUsage_Limits) String() string {
 func (*UserUsage_Limits) ProtoMessage() {}
 
 func (x *UserUsage_Limits) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[41]
+	mi := &file_api_user_service_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3038,7 +2848,7 @@ func (x *UserUsage_Limits) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserUsage_Limits.ProtoReflect.Descriptor instead.
 func (*UserUsage_Limits) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{18, 0}
+	return file_api_user_service_proto_rawDescGZIP(), []int{14, 0}
 }
 
 func (x *UserUsage_Limits) GetMemoCount() int64 {
@@ -3088,7 +2898,7 @@ type UserNotification_MemoCommentPayload struct {
 
 func (x *UserNotification_MemoCommentPayload) Reset() {
 	*x = UserNotification_MemoCommentPayload{}
-	mi := &file_api_user_service_proto_msgTypes[42]
+	mi := &file_api_user_service_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3100,7 +2910,7 @@ func (x *UserNotification_MemoCommentPayload) String() string {
 func (*UserNotification_MemoCommentPayload) ProtoMessage() {}
 
 func (x *UserNotification_MemoCommentPayload) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[42]
+	mi := &file_api_user_service_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3113,7 +2923,7 @@ func (x *UserNotification_MemoCommentPayload) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use UserNotification_MemoCommentPayload.ProtoReflect.Descriptor instead.
 func (*UserNotification_MemoCommentPayload) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{20, 0}
+	return file_api_user_service_proto_rawDescGZIP(), []int{16, 0}
 }
 
 func (x *UserNotification_MemoCommentPayload) GetMemo() string {
@@ -3163,7 +2973,7 @@ type UserNotification_MemoMentionPayload struct {
 
 func (x *UserNotification_MemoMentionPayload) Reset() {
 	*x = UserNotification_MemoMentionPayload{}
-	mi := &file_api_user_service_proto_msgTypes[43]
+	mi := &file_api_user_service_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3175,7 +2985,7 @@ func (x *UserNotification_MemoMentionPayload) String() string {
 func (*UserNotification_MemoMentionPayload) ProtoMessage() {}
 
 func (x *UserNotification_MemoMentionPayload) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[43]
+	mi := &file_api_user_service_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3188,7 +2998,7 @@ func (x *UserNotification_MemoMentionPayload) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use UserNotification_MemoMentionPayload.ProtoReflect.Descriptor instead.
 func (*UserNotification_MemoMentionPayload) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{20, 1}
+	return file_api_user_service_proto_rawDescGZIP(), []int{16, 1}
 }
 
 func (x *UserNotification_MemoMentionPayload) GetMemo() string {
@@ -3257,37 +3067,33 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\x0eGetUserRequest\x12*\n" +
 	"\x04name\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
 	"\x0ememos.api/UserR\x04name\x12<\n" +
-	"\tread_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x01R\breadMask\"D\n" +
-	"\x14BatchGetUsersRequest\x12,\n" +
-	"\x05names\x18\x01 \x03(\tB\x16\xe0A\x02\xfaA\x10\n" +
-	"\x0ememos.api/UserR\x05names\">\n" +
-	"\x15BatchGetUsersResponse\x12%\n" +
-	"\x05users\x18\x01 \x03(\v2\x0f.memos.api.UserR\x05users\"\xac\x01\n" +
+	"\tread_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x01R\breadMask\"\xac\x01\n" +
 	"\x11CreateUserRequest\x12+\n" +
 	"\x04user\x18\x01 \x01(\v2\x0f.memos.api.UserB\x06\xe0A\x02\xe0A\x04R\x04user\x12\x1c\n" +
 	"\auser_id\x18\x02 \x01(\tB\x03\xe0A\x01R\x06userId\x12(\n" +
 	"\rvalidate_only\x18\x03 \x01(\bB\x03\xe0A\x01R\fvalidateOnly\x12\"\n" +
 	"\n" +
-	"request_id\x18\x04 \x01(\tB\x03\xe0A\x01R\trequestId\"\xa9\x01\n" +
+	"request_id\x18\x04 \x01(\tB\x03\xe0A\x01R\trequestId\"\xf9\x01\n" +
 	"\x11UpdateUserRequest\x12(\n" +
 	"\x04user\x18\x01 \x01(\v2\x0f.memos.api.UserB\x03\xe0A\x02R\x04user\x12@\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x02R\n" +
 	"updateMask\x12(\n" +
-	"\rallow_missing\x18\x03 \x01(\bB\x03\xe0A\x01R\fallowMissing\"Z\n" +
+	"\rallow_missing\x18\x03 \x01(\bB\x03\xe0A\x01R\fallowMissing\x12.\n" +
+	"\x10current_password\x18\x04 \x01(\tB\x03\xe0A\x04R\x0fcurrentPassword\x12\x1e\n" +
+	"\botp_code\x18\x05 \x01(\tB\x03\xe0A\x04R\aotpCode\"Z\n" +
 	"\x11DeleteUserRequest\x12*\n" +
 	"\x04name\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
 	"\x0ememos.api/UserR\x04name\x12\x19\n" +
-	"\x05force\x18\x02 \x01(\bB\x03\xe0A\x01R\x05force\"\xec\a\n" +
+	"\x05force\x18\x02 \x01(\bB\x03\xe0A\x01R\x05force\"\xd5\a\n" +
 	"\vUserSetting\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12P\n" +
 	"\x0fgeneral_setting\x18\x02 \x01(\v2%.memos.api.UserSetting.GeneralSettingH\x00R\x0egeneralSetting\x12G\n" +
 	"\ftags_setting\x18\x04 \x01(\v2\".memos.api.UserSetting.TagsSettingH\x00R\vtagsSetting\x12M\n" +
-	"\x0eeditor_setting\x18\x05 \x01(\v2$.memos.api.UserSetting.EditorSettingH\x00R\reditorSetting\x1a\xab\x01\n" +
+	"\x0eeditor_setting\x18\x05 \x01(\v2$.memos.api.UserSetting.EditorSettingH\x00R\reditorSetting\x1a\x94\x01\n" +
 	"\x0eGeneralSetting\x12\x1b\n" +
-	"\x06locale\x18\x01 \x01(\tB\x03\xe0A\x01R\x06locale\x12,\n" +
-	"\x0fmemo_visibility\x18\x02 \x01(\tB\x03\xe0A\x01R\x0ememoVisibility\x12\x19\n" +
+	"\x06locale\x18\x01 \x01(\tB\x03\xe0A\x01R\x06locale\x12\x19\n" +
 	"\x05theme\x18\x03 \x01(\tB\x03\xe0A\x01R\x05theme\x123\n" +
-	"\x13save_media_metadata\x18\x04 \x01(\bB\x03\xe0A\x01R\x11saveMediaMetadata\x1a\xb1\x01\n" +
+	"\x13save_media_metadata\x18\x04 \x01(\bB\x03\xe0A\x01R\x11saveMediaMetadataJ\x04\b\x02\x10\x03R\x0fmemo_visibility\x1a\xb1\x01\n" +
 	"\vTagsSetting\x12E\n" +
 	"\x04tags\x18\x01 \x03(\v2,.memos.api.UserSetting.TagsSetting.TagsEntryB\x03\xe0A\x01R\x04tags\x1a[\n" +
 	"\tTagsEntry\x12\x10\n" +
@@ -3357,13 +3163,7 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\n" +
 	"undo_count\x18\x04 \x01(\x05R\tundoCount:B\xeaA?\n" +
 	"\x13memos.api/UserStats\x12\x12users/{user}/stats*\tuserStats2\tuserStatsB\x1b\n" +
-	"\x19_attachment_storage_bytes\"u\n" +
-	"\x14ListUserStatsRequest\x123\n" +
-	"\x06parent\x18\x01 \x01(\tB\x1b\xe0A\x02\xfaA\x15\x12\x13memos.api/UserStatsR\x06parent\x12\x1b\n" +
-	"\x06filter\x18\x02 \x01(\tB\x03\xe0A\x01R\x06filterJ\x04\b\x03\x10\x04R\x05state\"L\n" +
-	"\x15ListUserStatsResponse\x123\n" +
-	"\n" +
-	"user_stats\x18\x01 \x03(\v2\x14.memos.api.UserStatsR\tuserStats\"\x8b\x01\n" +
+	"\x19_attachment_storage_bytes\"\x8b\x01\n" +
 	"\x13GetUserStatsRequest\x12*\n" +
 	"\x04name\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
 	"\x0ememos.api/UserR\x04name\x12\x1b\n" +
@@ -3489,12 +3289,11 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\bfailures\x18\x06 \x03(\v2\x1b.memos.api.ImportMemosIssueR\bfailures\"G\n" +
 	"\x10ImportMemosIssue\x12\x19\n" +
 	"\bmemo_uid\x18\x01 \x01(\tR\amemoUid\x12\x18\n" +
-	"\amessage\x18\x02 \x01(\tR\amessage2\x92\x10\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage2\x9b\x0e\n" +
 	"\vUserService\x12Z\n" +
 	"\tListUsers\x12\x1b.memos.api.ListUsersRequest\x1a\x1c.memos.api.ListUsersResponse\"\x12\x82\xd3\xe4\x93\x02\f\x12\n" +
 	"/api/users\x12Y\n" +
-	"\aGetUser\x12\x19.memos.api.GetUserRequest\x1a\x0f.memos.api.User\"\"\xdaA\x04name\x82\xd3\xe4\x93\x02\x15\x12\x13/api/{name=users/*}\x12r\n" +
-	"\rBatchGetUsers\x12\x1f.memos.api.BatchGetUsersRequest\x1a .memos.api.BatchGetUsersResponse\"\x1e\x82\xd3\xe4\x93\x02\x18:\x01*\"\x13/api/users:batchGet\x12d\n" +
+	"\aGetUser\x12\x19.memos.api.GetUserRequest\x1a\x0f.memos.api.User\"\"\xdaA\x04name\x82\xd3\xe4\x93\x02\x15\x12\x13/api/{name=users/*}\x12d\n" +
 	"\n" +
 	"CreateUser\x12\x1c.memos.api.CreateUserRequest\x1a\x0f.memos.api.User\"'\xdaA\fuser,user_id\x82\xd3\xe4\x93\x02\x12:\x04user\"\n" +
 	"/api/users\x12v\n" +
@@ -3504,8 +3303,7 @@ const file_api_user_service_proto_rawDesc = "" +
 	"DeleteUser\x12\x1c.memos.api.DeleteUserRequest\x1a\x16.google.protobuf.Empty\"\"\xdaA\x04name\x82\xd3\xe4\x93\x02\x15*\x13/api/{name=users/*}\x12\x8c\x01\n" +
 	"\x10ListUserSettings\x12\".memos.api.ListUserSettingsRequest\x1a#.memos.api.ListUserSettingsResponse\"/\xdaA\x06parent\x82\xd3\xe4\x93\x02 \x12\x1e/api/{parent=users/*}/settings\x12y\n" +
 	"\x0eGetUserSetting\x12 .memos.api.GetUserSettingRequest\x1a\x16.memos.api.UserSetting\"-\xdaA\x04name\x82\xd3\xe4\x93\x02 \x12\x1e/api/{name=users/*/settings/*}\x12\xae\x01\n" +
-	"\x11UpdateUserSetting\x12#.memos.api.UpdateUserSettingRequest\x1a\x16.memos.api.UserSetting\"\\\xdaA\x18user_setting,update_mask\x82\xd3\xe4\x93\x02;:\fuser_setting2+/api/{user_setting.name=users/*/settings/*}\x12\x80\x01\n" +
-	"\rListUserStats\x12\x1f.memos.api.ListUserStatsRequest\x1a .memos.api.ListUserStatsResponse\",\xdaA\x06parent\x82\xd3\xe4\x93\x02\x1d\x12\x1b/api/{parent=users/*}/stats\x12q\n" +
+	"\x11UpdateUserSetting\x12#.memos.api.UpdateUserSettingRequest\x1a\x16.memos.api.UserSetting\"\\\xdaA\x18user_setting,update_mask\x82\xd3\xe4\x93\x02;:\fuser_setting2+/api/{user_setting.name=users/*/settings/*}\x12q\n" +
 	"\fGetUserStats\x12\x1e.memos.api.GetUserStatsRequest\x1a\x14.memos.api.UserStats\"+\xdaA\x04name\x82\xd3\xe4\x93\x02\x1e\x12\x1c/api/{name=users/*}:getStats\x12n\n" +
 	"\fGetUserUsage\x12\x1e.memos.api.GetUserUsageRequest\x1a\x14.memos.api.UserUsage\"(\xdaA\x04name\x82\xd3\xe4\x93\x02\x1b\x12\x19/api/{name=users/*/usage}\x12\xa0\x01\n" +
 	"\x15ListUserNotifications\x12'.memos.api.ListUserNotificationsRequest\x1a(.memos.api.ListUserNotificationsResponse\"4\xdaA\x06parent\x82\xd3\xe4\x93\x02%\x12#/api/{parent=users/*}/notifications\x12\xc2\x01\n" +
@@ -3528,7 +3326,7 @@ func file_api_user_service_proto_rawDescGZIP() []byte {
 }
 
 var file_api_user_service_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_api_user_service_proto_msgTypes = make([]protoimpl.MessageInfo, 44)
+var file_api_user_service_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
 var file_api_user_service_proto_goTypes = []any{
 	(User_Role)(0),                              // 0: memos.api.User.Role
 	(UserSetting_Key)(0),                        // 1: memos.api.UserSetting.Key
@@ -3539,135 +3337,125 @@ var file_api_user_service_proto_goTypes = []any{
 	(*ListUsersRequest)(nil),                    // 6: memos.api.ListUsersRequest
 	(*ListUsersResponse)(nil),                   // 7: memos.api.ListUsersResponse
 	(*GetUserRequest)(nil),                      // 8: memos.api.GetUserRequest
-	(*BatchGetUsersRequest)(nil),                // 9: memos.api.BatchGetUsersRequest
-	(*BatchGetUsersResponse)(nil),               // 10: memos.api.BatchGetUsersResponse
-	(*CreateUserRequest)(nil),                   // 11: memos.api.CreateUserRequest
-	(*UpdateUserRequest)(nil),                   // 12: memos.api.UpdateUserRequest
-	(*DeleteUserRequest)(nil),                   // 13: memos.api.DeleteUserRequest
-	(*UserSetting)(nil),                         // 14: memos.api.UserSetting
-	(*ListUserSettingsRequest)(nil),             // 15: memos.api.ListUserSettingsRequest
-	(*ListUserSettingsResponse)(nil),            // 16: memos.api.ListUserSettingsResponse
-	(*GetUserSettingRequest)(nil),               // 17: memos.api.GetUserSettingRequest
-	(*UpdateUserSettingRequest)(nil),            // 18: memos.api.UpdateUserSettingRequest
-	(*UserStats)(nil),                           // 19: memos.api.UserStats
-	(*ListUserStatsRequest)(nil),                // 20: memos.api.ListUserStatsRequest
-	(*ListUserStatsResponse)(nil),               // 21: memos.api.ListUserStatsResponse
-	(*GetUserStatsRequest)(nil),                 // 22: memos.api.GetUserStatsRequest
-	(*UserUsage)(nil),                           // 23: memos.api.UserUsage
-	(*GetUserUsageRequest)(nil),                 // 24: memos.api.GetUserUsageRequest
-	(*UserNotification)(nil),                    // 25: memos.api.UserNotification
-	(*ListUserNotificationsRequest)(nil),        // 26: memos.api.ListUserNotificationsRequest
-	(*ListUserNotificationsResponse)(nil),       // 27: memos.api.ListUserNotificationsResponse
-	(*UpdateUserNotificationRequest)(nil),       // 28: memos.api.UpdateUserNotificationRequest
-	(*DeleteUserNotificationRequest)(nil),       // 29: memos.api.DeleteUserNotificationRequest
-	(*ImportMemosRequest)(nil),                  // 30: memos.api.ImportMemosRequest
-	(*ImportMemosResponse)(nil),                 // 31: memos.api.ImportMemosResponse
-	(*ImportMemosSpec)(nil),                     // 32: memos.api.ImportMemosSpec
-	(*ImportMemosPlan)(nil),                     // 33: memos.api.ImportMemosPlan
-	(*ImportMemosReport)(nil),                   // 34: memos.api.ImportMemosReport
-	(*ImportMemosIssue)(nil),                    // 35: memos.api.ImportMemosIssue
-	(*UserSetting_GeneralSetting)(nil),          // 36: memos.api.UserSetting.GeneralSetting
-	(*UserSetting_TagsSetting)(nil),             // 37: memos.api.UserSetting.TagsSetting
-	(*UserSetting_TagMetadata)(nil),             // 38: memos.api.UserSetting.TagMetadata
-	(*UserSetting_EditorSetting)(nil),           // 39: memos.api.UserSetting.EditorSetting
-	nil,                                         // 40: memos.api.UserSetting.TagsSetting.TagsEntry
-	nil,                                         // 41: memos.api.UserStats.TagCountsEntry
-	(*UserStats_DailyActivity)(nil),             // 42: memos.api.UserStats.DailyActivity
-	(*UserStats_MemoTypeStats)(nil),             // 43: memos.api.UserStats.MemoTypeStats
-	nil,                                         // 44: memos.api.UserStats.DailyActivity.CreatedCountsEntry
-	nil,                                         // 45: memos.api.UserStats.DailyActivity.UpdatedCountsEntry
-	(*UserUsage_Limits)(nil),                    // 46: memos.api.UserUsage.Limits
-	(*UserNotification_MemoCommentPayload)(nil), // 47: memos.api.UserNotification.MemoCommentPayload
-	(*UserNotification_MemoMentionPayload)(nil), // 48: memos.api.UserNotification.MemoMentionPayload
-	(State)(0),                                  // 49: memos.api.State
-	(*timestamppb.Timestamp)(nil),               // 50: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),               // 51: google.protobuf.FieldMask
-	(*color.Color)(nil),                         // 52: google.type.Color
-	(*emptypb.Empty)(nil),                       // 53: google.protobuf.Empty
+	(*CreateUserRequest)(nil),                   // 9: memos.api.CreateUserRequest
+	(*UpdateUserRequest)(nil),                   // 10: memos.api.UpdateUserRequest
+	(*DeleteUserRequest)(nil),                   // 11: memos.api.DeleteUserRequest
+	(*UserSetting)(nil),                         // 12: memos.api.UserSetting
+	(*ListUserSettingsRequest)(nil),             // 13: memos.api.ListUserSettingsRequest
+	(*ListUserSettingsResponse)(nil),            // 14: memos.api.ListUserSettingsResponse
+	(*GetUserSettingRequest)(nil),               // 15: memos.api.GetUserSettingRequest
+	(*UpdateUserSettingRequest)(nil),            // 16: memos.api.UpdateUserSettingRequest
+	(*UserStats)(nil),                           // 17: memos.api.UserStats
+	(*GetUserStatsRequest)(nil),                 // 18: memos.api.GetUserStatsRequest
+	(*UserUsage)(nil),                           // 19: memos.api.UserUsage
+	(*GetUserUsageRequest)(nil),                 // 20: memos.api.GetUserUsageRequest
+	(*UserNotification)(nil),                    // 21: memos.api.UserNotification
+	(*ListUserNotificationsRequest)(nil),        // 22: memos.api.ListUserNotificationsRequest
+	(*ListUserNotificationsResponse)(nil),       // 23: memos.api.ListUserNotificationsResponse
+	(*UpdateUserNotificationRequest)(nil),       // 24: memos.api.UpdateUserNotificationRequest
+	(*DeleteUserNotificationRequest)(nil),       // 25: memos.api.DeleteUserNotificationRequest
+	(*ImportMemosRequest)(nil),                  // 26: memos.api.ImportMemosRequest
+	(*ImportMemosResponse)(nil),                 // 27: memos.api.ImportMemosResponse
+	(*ImportMemosSpec)(nil),                     // 28: memos.api.ImportMemosSpec
+	(*ImportMemosPlan)(nil),                     // 29: memos.api.ImportMemosPlan
+	(*ImportMemosReport)(nil),                   // 30: memos.api.ImportMemosReport
+	(*ImportMemosIssue)(nil),                    // 31: memos.api.ImportMemosIssue
+	(*UserSetting_GeneralSetting)(nil),          // 32: memos.api.UserSetting.GeneralSetting
+	(*UserSetting_TagsSetting)(nil),             // 33: memos.api.UserSetting.TagsSetting
+	(*UserSetting_TagMetadata)(nil),             // 34: memos.api.UserSetting.TagMetadata
+	(*UserSetting_EditorSetting)(nil),           // 35: memos.api.UserSetting.EditorSetting
+	nil,                                         // 36: memos.api.UserSetting.TagsSetting.TagsEntry
+	nil,                                         // 37: memos.api.UserStats.TagCountsEntry
+	(*UserStats_DailyActivity)(nil),             // 38: memos.api.UserStats.DailyActivity
+	(*UserStats_MemoTypeStats)(nil),             // 39: memos.api.UserStats.MemoTypeStats
+	nil,                                         // 40: memos.api.UserStats.DailyActivity.CreatedCountsEntry
+	nil,                                         // 41: memos.api.UserStats.DailyActivity.UpdatedCountsEntry
+	(*UserUsage_Limits)(nil),                    // 42: memos.api.UserUsage.Limits
+	(*UserNotification_MemoCommentPayload)(nil), // 43: memos.api.UserNotification.MemoCommentPayload
+	(*UserNotification_MemoMentionPayload)(nil), // 44: memos.api.UserNotification.MemoMentionPayload
+	(State)(0),                                  // 45: memos.api.State
+	(*timestamppb.Timestamp)(nil),               // 46: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),               // 47: google.protobuf.FieldMask
+	(*color.Color)(nil),                         // 48: google.type.Color
+	(*emptypb.Empty)(nil),                       // 49: google.protobuf.Empty
 }
 var file_api_user_service_proto_depIdxs = []int32{
 	0,  // 0: memos.api.User.role:type_name -> memos.api.User.Role
-	49, // 1: memos.api.User.state:type_name -> memos.api.State
-	50, // 2: memos.api.User.create_time:type_name -> google.protobuf.Timestamp
-	50, // 3: memos.api.User.update_time:type_name -> google.protobuf.Timestamp
+	45, // 1: memos.api.User.state:type_name -> memos.api.State
+	46, // 2: memos.api.User.create_time:type_name -> google.protobuf.Timestamp
+	46, // 3: memos.api.User.update_time:type_name -> google.protobuf.Timestamp
 	5,  // 4: memos.api.ListUsersResponse.users:type_name -> memos.api.User
-	51, // 5: memos.api.GetUserRequest.read_mask:type_name -> google.protobuf.FieldMask
-	5,  // 6: memos.api.BatchGetUsersResponse.users:type_name -> memos.api.User
-	5,  // 7: memos.api.CreateUserRequest.user:type_name -> memos.api.User
-	5,  // 8: memos.api.UpdateUserRequest.user:type_name -> memos.api.User
-	51, // 9: memos.api.UpdateUserRequest.update_mask:type_name -> google.protobuf.FieldMask
-	36, // 10: memos.api.UserSetting.general_setting:type_name -> memos.api.UserSetting.GeneralSetting
-	37, // 11: memos.api.UserSetting.tags_setting:type_name -> memos.api.UserSetting.TagsSetting
-	39, // 12: memos.api.UserSetting.editor_setting:type_name -> memos.api.UserSetting.EditorSetting
-	14, // 13: memos.api.ListUserSettingsResponse.user_settings:type_name -> memos.api.UserSetting
-	14, // 14: memos.api.UpdateUserSettingRequest.user_setting:type_name -> memos.api.UserSetting
-	51, // 15: memos.api.UpdateUserSettingRequest.update_mask:type_name -> google.protobuf.FieldMask
-	43, // 16: memos.api.UserStats.memo_type_stats:type_name -> memos.api.UserStats.MemoTypeStats
-	41, // 17: memos.api.UserStats.tag_counts:type_name -> memos.api.UserStats.TagCountsEntry
-	50, // 18: memos.api.UserStats.memo_created_timestamps:type_name -> google.protobuf.Timestamp
-	50, // 19: memos.api.UserStats.memo_updated_timestamps:type_name -> google.protobuf.Timestamp
-	42, // 20: memos.api.UserStats.daily_activity:type_name -> memos.api.UserStats.DailyActivity
-	19, // 21: memos.api.ListUserStatsResponse.user_stats:type_name -> memos.api.UserStats
-	46, // 22: memos.api.UserUsage.limits:type_name -> memos.api.UserUsage.Limits
-	5,  // 23: memos.api.UserNotification.sender_user:type_name -> memos.api.User
-	3,  // 24: memos.api.UserNotification.type:type_name -> memos.api.UserNotification.Type
-	47, // 25: memos.api.UserNotification.memo_comment:type_name -> memos.api.UserNotification.MemoCommentPayload
-	48, // 26: memos.api.UserNotification.memo_mention:type_name -> memos.api.UserNotification.MemoMentionPayload
-	2,  // 27: memos.api.UserNotification.status:type_name -> memos.api.UserNotification.Status
-	50, // 28: memos.api.UserNotification.create_time:type_name -> google.protobuf.Timestamp
-	25, // 29: memos.api.ListUserNotificationsResponse.notifications:type_name -> memos.api.UserNotification
-	25, // 30: memos.api.UpdateUserNotificationRequest.notification:type_name -> memos.api.UserNotification
-	51, // 31: memos.api.UpdateUserNotificationRequest.update_mask:type_name -> google.protobuf.FieldMask
-	32, // 32: memos.api.ImportMemosRequest.spec:type_name -> memos.api.ImportMemosSpec
-	4,  // 33: memos.api.ImportMemosRequest.conflict_policy:type_name -> memos.api.ImportMemosRequest.ConflictPolicy
-	33, // 34: memos.api.ImportMemosResponse.plan:type_name -> memos.api.ImportMemosPlan
-	34, // 35: memos.api.ImportMemosResponse.report:type_name -> memos.api.ImportMemosReport
-	50, // 36: memos.api.ImportMemosPlan.export_time:type_name -> google.protobuf.Timestamp
-	35, // 37: memos.api.ImportMemosPlan.warnings:type_name -> memos.api.ImportMemosIssue
-	35, // 38: memos.api.ImportMemosReport.warnings:type_name -> memos.api.ImportMemosIssue
-	35, // 39: memos.api.ImportMemosReport.failures:type_name -> memos.api.ImportMemosIssue
-	40, // 40: memos.api.UserSetting.TagsSetting.tags:type_name -> memos.api.UserSetting.TagsSetting.TagsEntry
-	52, // 41: memos.api.UserSetting.TagMetadata.background_color:type_name -> google.type.Color
-	38, // 42: memos.api.UserSetting.TagsSetting.TagsEntry.value:type_name -> memos.api.UserSetting.TagMetadata
-	44, // 43: memos.api.UserStats.DailyActivity.created_counts:type_name -> memos.api.UserStats.DailyActivity.CreatedCountsEntry
-	45, // 44: memos.api.UserStats.DailyActivity.updated_counts:type_name -> memos.api.UserStats.DailyActivity.UpdatedCountsEntry
-	6,  // 45: memos.api.UserService.ListUsers:input_type -> memos.api.ListUsersRequest
-	8,  // 46: memos.api.UserService.GetUser:input_type -> memos.api.GetUserRequest
-	9,  // 47: memos.api.UserService.BatchGetUsers:input_type -> memos.api.BatchGetUsersRequest
-	11, // 48: memos.api.UserService.CreateUser:input_type -> memos.api.CreateUserRequest
-	12, // 49: memos.api.UserService.UpdateUser:input_type -> memos.api.UpdateUserRequest
-	13, // 50: memos.api.UserService.DeleteUser:input_type -> memos.api.DeleteUserRequest
-	15, // 51: memos.api.UserService.ListUserSettings:input_type -> memos.api.ListUserSettingsRequest
-	17, // 52: memos.api.UserService.GetUserSetting:input_type -> memos.api.GetUserSettingRequest
-	18, // 53: memos.api.UserService.UpdateUserSetting:input_type -> memos.api.UpdateUserSettingRequest
-	20, // 54: memos.api.UserService.ListUserStats:input_type -> memos.api.ListUserStatsRequest
-	22, // 55: memos.api.UserService.GetUserStats:input_type -> memos.api.GetUserStatsRequest
-	24, // 56: memos.api.UserService.GetUserUsage:input_type -> memos.api.GetUserUsageRequest
-	26, // 57: memos.api.UserService.ListUserNotifications:input_type -> memos.api.ListUserNotificationsRequest
-	28, // 58: memos.api.UserService.UpdateUserNotification:input_type -> memos.api.UpdateUserNotificationRequest
-	29, // 59: memos.api.UserService.DeleteUserNotification:input_type -> memos.api.DeleteUserNotificationRequest
-	30, // 60: memos.api.UserService.ImportMemos:input_type -> memos.api.ImportMemosRequest
-	7,  // 61: memos.api.UserService.ListUsers:output_type -> memos.api.ListUsersResponse
-	5,  // 62: memos.api.UserService.GetUser:output_type -> memos.api.User
-	10, // 63: memos.api.UserService.BatchGetUsers:output_type -> memos.api.BatchGetUsersResponse
-	5,  // 64: memos.api.UserService.CreateUser:output_type -> memos.api.User
-	5,  // 65: memos.api.UserService.UpdateUser:output_type -> memos.api.User
-	53, // 66: memos.api.UserService.DeleteUser:output_type -> google.protobuf.Empty
-	16, // 67: memos.api.UserService.ListUserSettings:output_type -> memos.api.ListUserSettingsResponse
-	14, // 68: memos.api.UserService.GetUserSetting:output_type -> memos.api.UserSetting
-	14, // 69: memos.api.UserService.UpdateUserSetting:output_type -> memos.api.UserSetting
-	21, // 70: memos.api.UserService.ListUserStats:output_type -> memos.api.ListUserStatsResponse
-	19, // 71: memos.api.UserService.GetUserStats:output_type -> memos.api.UserStats
-	23, // 72: memos.api.UserService.GetUserUsage:output_type -> memos.api.UserUsage
-	27, // 73: memos.api.UserService.ListUserNotifications:output_type -> memos.api.ListUserNotificationsResponse
-	25, // 74: memos.api.UserService.UpdateUserNotification:output_type -> memos.api.UserNotification
-	53, // 75: memos.api.UserService.DeleteUserNotification:output_type -> google.protobuf.Empty
-	31, // 76: memos.api.UserService.ImportMemos:output_type -> memos.api.ImportMemosResponse
-	61, // [61:77] is the sub-list for method output_type
-	45, // [45:61] is the sub-list for method input_type
-	45, // [45:45] is the sub-list for extension type_name
-	45, // [45:45] is the sub-list for extension extendee
-	0,  // [0:45] is the sub-list for field type_name
+	47, // 5: memos.api.GetUserRequest.read_mask:type_name -> google.protobuf.FieldMask
+	5,  // 6: memos.api.CreateUserRequest.user:type_name -> memos.api.User
+	5,  // 7: memos.api.UpdateUserRequest.user:type_name -> memos.api.User
+	47, // 8: memos.api.UpdateUserRequest.update_mask:type_name -> google.protobuf.FieldMask
+	32, // 9: memos.api.UserSetting.general_setting:type_name -> memos.api.UserSetting.GeneralSetting
+	33, // 10: memos.api.UserSetting.tags_setting:type_name -> memos.api.UserSetting.TagsSetting
+	35, // 11: memos.api.UserSetting.editor_setting:type_name -> memos.api.UserSetting.EditorSetting
+	12, // 12: memos.api.ListUserSettingsResponse.user_settings:type_name -> memos.api.UserSetting
+	12, // 13: memos.api.UpdateUserSettingRequest.user_setting:type_name -> memos.api.UserSetting
+	47, // 14: memos.api.UpdateUserSettingRequest.update_mask:type_name -> google.protobuf.FieldMask
+	39, // 15: memos.api.UserStats.memo_type_stats:type_name -> memos.api.UserStats.MemoTypeStats
+	37, // 16: memos.api.UserStats.tag_counts:type_name -> memos.api.UserStats.TagCountsEntry
+	46, // 17: memos.api.UserStats.memo_created_timestamps:type_name -> google.protobuf.Timestamp
+	46, // 18: memos.api.UserStats.memo_updated_timestamps:type_name -> google.protobuf.Timestamp
+	38, // 19: memos.api.UserStats.daily_activity:type_name -> memos.api.UserStats.DailyActivity
+	42, // 20: memos.api.UserUsage.limits:type_name -> memos.api.UserUsage.Limits
+	5,  // 21: memos.api.UserNotification.sender_user:type_name -> memos.api.User
+	3,  // 22: memos.api.UserNotification.type:type_name -> memos.api.UserNotification.Type
+	43, // 23: memos.api.UserNotification.memo_comment:type_name -> memos.api.UserNotification.MemoCommentPayload
+	44, // 24: memos.api.UserNotification.memo_mention:type_name -> memos.api.UserNotification.MemoMentionPayload
+	2,  // 25: memos.api.UserNotification.status:type_name -> memos.api.UserNotification.Status
+	46, // 26: memos.api.UserNotification.create_time:type_name -> google.protobuf.Timestamp
+	21, // 27: memos.api.ListUserNotificationsResponse.notifications:type_name -> memos.api.UserNotification
+	21, // 28: memos.api.UpdateUserNotificationRequest.notification:type_name -> memos.api.UserNotification
+	47, // 29: memos.api.UpdateUserNotificationRequest.update_mask:type_name -> google.protobuf.FieldMask
+	28, // 30: memos.api.ImportMemosRequest.spec:type_name -> memos.api.ImportMemosSpec
+	4,  // 31: memos.api.ImportMemosRequest.conflict_policy:type_name -> memos.api.ImportMemosRequest.ConflictPolicy
+	29, // 32: memos.api.ImportMemosResponse.plan:type_name -> memos.api.ImportMemosPlan
+	30, // 33: memos.api.ImportMemosResponse.report:type_name -> memos.api.ImportMemosReport
+	46, // 34: memos.api.ImportMemosPlan.export_time:type_name -> google.protobuf.Timestamp
+	31, // 35: memos.api.ImportMemosPlan.warnings:type_name -> memos.api.ImportMemosIssue
+	31, // 36: memos.api.ImportMemosReport.warnings:type_name -> memos.api.ImportMemosIssue
+	31, // 37: memos.api.ImportMemosReport.failures:type_name -> memos.api.ImportMemosIssue
+	36, // 38: memos.api.UserSetting.TagsSetting.tags:type_name -> memos.api.UserSetting.TagsSetting.TagsEntry
+	48, // 39: memos.api.UserSetting.TagMetadata.background_color:type_name -> google.type.Color
+	34, // 40: memos.api.UserSetting.TagsSetting.TagsEntry.value:type_name -> memos.api.UserSetting.TagMetadata
+	40, // 41: memos.api.UserStats.DailyActivity.created_counts:type_name -> memos.api.UserStats.DailyActivity.CreatedCountsEntry
+	41, // 42: memos.api.UserStats.DailyActivity.updated_counts:type_name -> memos.api.UserStats.DailyActivity.UpdatedCountsEntry
+	6,  // 43: memos.api.UserService.ListUsers:input_type -> memos.api.ListUsersRequest
+	8,  // 44: memos.api.UserService.GetUser:input_type -> memos.api.GetUserRequest
+	9,  // 45: memos.api.UserService.CreateUser:input_type -> memos.api.CreateUserRequest
+	10, // 46: memos.api.UserService.UpdateUser:input_type -> memos.api.UpdateUserRequest
+	11, // 47: memos.api.UserService.DeleteUser:input_type -> memos.api.DeleteUserRequest
+	13, // 48: memos.api.UserService.ListUserSettings:input_type -> memos.api.ListUserSettingsRequest
+	15, // 49: memos.api.UserService.GetUserSetting:input_type -> memos.api.GetUserSettingRequest
+	16, // 50: memos.api.UserService.UpdateUserSetting:input_type -> memos.api.UpdateUserSettingRequest
+	18, // 51: memos.api.UserService.GetUserStats:input_type -> memos.api.GetUserStatsRequest
+	20, // 52: memos.api.UserService.GetUserUsage:input_type -> memos.api.GetUserUsageRequest
+	22, // 53: memos.api.UserService.ListUserNotifications:input_type -> memos.api.ListUserNotificationsRequest
+	24, // 54: memos.api.UserService.UpdateUserNotification:input_type -> memos.api.UpdateUserNotificationRequest
+	25, // 55: memos.api.UserService.DeleteUserNotification:input_type -> memos.api.DeleteUserNotificationRequest
+	26, // 56: memos.api.UserService.ImportMemos:input_type -> memos.api.ImportMemosRequest
+	7,  // 57: memos.api.UserService.ListUsers:output_type -> memos.api.ListUsersResponse
+	5,  // 58: memos.api.UserService.GetUser:output_type -> memos.api.User
+	5,  // 59: memos.api.UserService.CreateUser:output_type -> memos.api.User
+	5,  // 60: memos.api.UserService.UpdateUser:output_type -> memos.api.User
+	49, // 61: memos.api.UserService.DeleteUser:output_type -> google.protobuf.Empty
+	14, // 62: memos.api.UserService.ListUserSettings:output_type -> memos.api.ListUserSettingsResponse
+	12, // 63: memos.api.UserService.GetUserSetting:output_type -> memos.api.UserSetting
+	12, // 64: memos.api.UserService.UpdateUserSetting:output_type -> memos.api.UserSetting
+	17, // 65: memos.api.UserService.GetUserStats:output_type -> memos.api.UserStats
+	19, // 66: memos.api.UserService.GetUserUsage:output_type -> memos.api.UserUsage
+	23, // 67: memos.api.UserService.ListUserNotifications:output_type -> memos.api.ListUserNotificationsResponse
+	21, // 68: memos.api.UserService.UpdateUserNotification:output_type -> memos.api.UserNotification
+	49, // 69: memos.api.UserService.DeleteUserNotification:output_type -> google.protobuf.Empty
+	27, // 70: memos.api.UserService.ImportMemos:output_type -> memos.api.ImportMemosResponse
+	57, // [57:71] is the sub-list for method output_type
+	43, // [43:57] is the sub-list for method input_type
+	43, // [43:43] is the sub-list for extension type_name
+	43, // [43:43] is the sub-list for extension extendee
+	0,  // [0:43] is the sub-list for field type_name
 }
 
 func init() { file_api_user_service_proto_init() }
@@ -3676,32 +3464,32 @@ func file_api_user_service_proto_init() {
 		return
 	}
 	file_api_common_proto_init()
-	file_api_user_service_proto_msgTypes[9].OneofWrappers = []any{
+	file_api_user_service_proto_msgTypes[7].OneofWrappers = []any{
 		(*UserSetting_GeneralSetting_)(nil),
 		(*UserSetting_TagsSetting_)(nil),
 		(*UserSetting_EditorSetting_)(nil),
 	}
-	file_api_user_service_proto_msgTypes[14].OneofWrappers = []any{}
-	file_api_user_service_proto_msgTypes[20].OneofWrappers = []any{
+	file_api_user_service_proto_msgTypes[12].OneofWrappers = []any{}
+	file_api_user_service_proto_msgTypes[16].OneofWrappers = []any{
 		(*UserNotification_MemoComment)(nil),
 		(*UserNotification_MemoMention)(nil),
 	}
-	file_api_user_service_proto_msgTypes[25].OneofWrappers = []any{
+	file_api_user_service_proto_msgTypes[21].OneofWrappers = []any{
 		(*ImportMemosRequest_Spec)(nil),
 		(*ImportMemosRequest_UploadId)(nil),
 	}
-	file_api_user_service_proto_msgTypes[26].OneofWrappers = []any{
+	file_api_user_service_proto_msgTypes[22].OneofWrappers = []any{
 		(*ImportMemosResponse_Plan)(nil),
 		(*ImportMemosResponse_Report)(nil),
 	}
-	file_api_user_service_proto_msgTypes[41].OneofWrappers = []any{}
+	file_api_user_service_proto_msgTypes[37].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_user_service_proto_rawDesc), len(file_api_user_service_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   44,
+			NumMessages:   40,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

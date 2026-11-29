@@ -139,34 +139,16 @@ service MemoService {
     option (google.api.method_signature) = "parent";
   }
 
-  // ListMemoShares lists all share links for a memo. Requires the memo creator
-  // or an instance administrator.
+  // ListMemoShares lists retired share records belonging to the authenticated memo owner.
   rpc ListMemoShares(ListMemoSharesRequest) returns (ListMemoSharesResponse) {
     option (google.api.http) = {get: "/api/{parent=memos/*}/shares"};
     option (google.api.method_signature) = "parent";
   }
 
-  // CreateMemoShare creates a share link for a memo. Requires the memo creator
-  // or an instance administrator. Only active memos can be shared.
-  rpc CreateMemoShare(CreateMemoShareRequest) returns (MemoShare) {
-    option (google.api.http) = {
-      post: "/api/{parent=memos/*}/shares"
-      body: "memo_share"
-    };
-    option (google.api.method_signature) = "parent,memo_share";
-  }
-
-  // DeleteMemoShare revokes a share link. Requires the memo creator or an
-  // instance administrator.
+  // DeleteMemoShare removes a retired share record belonging to the authenticated memo owner.
   rpc DeleteMemoShare(DeleteMemoShareRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {delete: "/api/{name=memos/*/shares/*}"};
     option (google.api.method_signature) = "name";
-  }
-
-  // GetSharedMemo resolves a share token to its memo. No authentication is
-  // required. Returns NOT_FOUND if the token is invalid or expired.
-  rpc GetSharedMemo(GetSharedMemoRequest) returns (Memo) {
-    option (google.api.http) = {get: "/api/shares/{share_token}/memo"};
   }
 
   // GetLinkMetadata fetches the title, description, and image of a link.
@@ -699,8 +681,7 @@ message UpsertMemoReactionRequest {
   Reaction reaction = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
-// MemoShare is an access grant that permits read-only access to a memo via an
-// opaque bearer token.
+// MemoShare identifies a legacy share record that the memo owner can remove.
 message MemoShare {
   option (google.api.resource) = {
     type: "memos.api/MemoShare"
@@ -717,8 +698,7 @@ message MemoShare {
   // Output only. The creation time.
   google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // Optional. The time after which the share link stops working. Must be in
-  // the future when set. If unset, the link never expires.
+  // The expiry recorded when the legacy share was created.
   optional google.protobuf.Timestamp expire_time = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
@@ -738,19 +718,6 @@ message ListMemoSharesResponse {
   repeated MemoShare memo_shares = 1;
 }
 
-// Request message for MemoService.CreateMemoShare.
-message CreateMemoShareRequest {
-  // Required. The resource name of the memo to share.
-  // Format: memos/{memo}
-  string parent = 1 [
-    (google.api.field_behavior) = REQUIRED,
-    (google.api.resource_reference) = {type: "memos.api/Memo"}
-  ];
-
-  // Required. The share to create. Only expire_time is used.
-  MemoShare memo_share = 2 [(google.api.field_behavior) = REQUIRED];
-}
-
 // Request message for MemoService.DeleteMemoShare.
 message DeleteMemoShareRequest {
   // Required. The resource name of the share to delete.
@@ -759,12 +726,6 @@ message DeleteMemoShareRequest {
     (google.api.field_behavior) = REQUIRED,
     (google.api.resource_reference) = {type: "memos.api/MemoShare"}
   ];
-}
-
-// Request message for MemoService.GetSharedMemo.
-message GetSharedMemoRequest {
-  // Required. The opaque bearer token from the share URL.
-  string share_token = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 // LinkMetadata is the preview metadata of a web link.

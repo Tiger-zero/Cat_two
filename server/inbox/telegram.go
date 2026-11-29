@@ -15,6 +15,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/usememos/memos/store"
 )
 
 const (
@@ -81,7 +83,7 @@ func TelegramProxyFromEnvironment() string {
 // RunTelegram polls for private messages from senderID until ctx is canceled.
 // An empty proxyURL connects directly. save receives a stable event ID followed
 // by the original message text.
-func RunTelegram(ctx context.Context, token string, senderID int64, proxyURL string, save func(context.Context, string, string) error) {
+func RunTelegram(ctx context.Context, token string, senderID int64, proxyURL string, queue store.TelegramConfirmations, save func(context.Context, string, string) error) {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	defer transport.CloseIdleConnections()
 	transport.Proxy = nil
@@ -100,19 +102,56 @@ func RunTelegram(ctx context.Context, token string, senderID int64, proxyURL str
 			return http.ErrUseLastResponse
 		},
 	}
-	pollTelegram(ctx, client, telegramAPI, token, senderID, save)
+	pollTelegram(ctx, client, telegramAPI, token, senderID, queue, save)
 }
 
-func pollTelegram(ctx context.Context, client *http.Client, baseURL, token string, senderID int64, save func(context.Context, string, string) error) {
+func pollTelegram(ctx context.Context, client *http.Client, baseURL, token string, senderID int64, queue store.TelegramConfirmations, save func(context.Context, string, string) error) {
 	if token == "" || senderID <= 0 || save == nil {
 		return
 	}
 	botEndpoint := strings.TrimRight(baseURL, "/") + "/bot" + url.PathEscape(token)
-	confirm := func(ctx context.Context, message *telegramMessage) {
-		if !sendTelegramConfirmation(ctx, client, botEndpoint+"/sendMessage", message) && ctx.Err() == nil {
-			slog.WarnContext(ctx, "Telegram note confirmation failed")
+	botID, _, _ := strings.Cut(token, ":")
+	sendDue := func() (time.Duration, error) {
+		// Bound work between polls after an extended outage.
+		for range telegramPollLimit {
+			pending, err := queue.NextTelegramConfirmation(ctx, botID, senderID)
+			if err != nil || pending == nil {
+				return telegramPollTimeout * time.Second, err
+			}
+			if remaining := time.Until(time.UnixMilli(pending.DueMillis)); remaining > 0 {
+				return remaining, nil
+			}
+			sent, wait := sendTelegramConfirmation(ctx, client, botEndpoint+"/sendMessage", senderID, pending.MessageID)
+			if ctx.Err() != nil && !sent && wait == 0 {
+				return 0, ctx.Err()
+			}
+			due := -time.Now().UnixMilli()
+			if wait > 0 {
+				due = time.Now().Add(wait).Add(time.Millisecond - time.Nanosecond).UnixMilli()
+			} else if !sent {
+				slog.WarnContext(ctx, "Telegram note confirmation was rejected or could not be verified")
+			}
+			// Keep a confirmed delivery or a platform cooldown across graceful shutdown.
+			finish, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Second)
+			err = queue.SetTelegramConfirmationDue(finish, botID, senderID, pending.UpdateID, due)
+			cancel()
+			if err != nil {
+				return 0, err
+			}
+			if wait > 0 {
+				return wait, nil
+			}
 		}
+		return time.Second, nil
 	}
+	confirm := func(ctx context.Context, update int64, message *telegramMessage) error {
+		if err := queue.QueueTelegramConfirmation(ctx, botID, senderID, update, message.ID); err != nil {
+			return err
+		}
+		_, err := sendDue()
+		return err
+	}
+	var nextPrune time.Time
 	var offset int64
 	var lastUpdate time.Time
 	backoff := telegramMinRetry
@@ -122,7 +161,18 @@ func pollTelegram(ctx context.Context, client *http.Client, baseURL, token strin
 		if offset != 0 && time.Since(lastUpdate) >= telegramUpdateWindow {
 			offset = 0
 		}
-		updates, err := getTelegramUpdates(ctx, client, botEndpoint+"/getUpdates", offset)
+		if now := time.Now(); !now.Before(nextPrune) {
+			if err := queue.PruneTelegramConfirmations(ctx, now.Add(-telegramUpdateWindow).UnixMilli()); err != nil {
+				slog.WarnContext(ctx, "Telegram confirmation cleanup postponed")
+			}
+			nextPrune = now.Add(time.Hour)
+		}
+		wait, err := sendDue()
+		var updates []telegramUpdate
+		if err == nil {
+			timeout := max(1, min(telegramPollTimeout, int(math.Ceil(wait.Seconds()))))
+			updates, err = getTelegramUpdates(ctx, client, botEndpoint+"/getUpdates", offset, timeout)
+		}
 		failure := "Telegram polling failed"
 		if err == nil {
 			if len(updates) > 0 {
@@ -150,9 +200,9 @@ func pollTelegram(ctx context.Context, client *http.Client, baseURL, token strin
 	}
 }
 
-func getTelegramUpdates(ctx context.Context, client *http.Client, endpoint string, offset int64) ([]telegramUpdate, error) {
+func getTelegramUpdates(ctx context.Context, client *http.Client, endpoint string, offset int64, timeout int) ([]telegramUpdate, error) {
 	status, data := postTelegram(ctx, client, endpoint, telegramPollRequest{
-		Offset: offset, Timeout: telegramPollTimeout, Limit: telegramPollLimit, AllowedUpdates: []string{"message"},
+		Offset: offset, Timeout: timeout, Limit: telegramPollLimit, AllowedUpdates: []string{"message"},
 	})
 	if status != http.StatusOK {
 		return nil, errTelegramPoll
@@ -195,29 +245,28 @@ func postTelegram(ctx context.Context, client *http.Client, endpoint string, pay
 	return response.StatusCode, data
 }
 
-func sendTelegramConfirmation(ctx context.Context, client *http.Client, endpoint string, message *telegramMessage) bool {
+// sendTelegramConfirmation returns a positive delay only for an explicit
+// platform rate limit. The caller persists that deadline before advancing.
+func sendTelegramConfirmation(ctx context.Context, client *http.Client, endpoint string, chatID, messageID int64) (bool, time.Duration) {
 	ctx, cancel := context.WithTimeout(ctx, telegramReplyTimeout)
 	defer cancel()
-	request := telegramReplyRequest{ChatID: message.Chat.ID, Text: "Yes!"}
-	if message.ID > 0 {
-		request.ReplyParameters = &telegramReplyParameters{MessageID: message.ID, AllowSendingWithoutReply: true}
+	request := telegramReplyRequest{ChatID: chatID, Text: "Yes!"}
+	if messageID > 0 {
+		request.ReplyParameters = &telegramReplyParameters{MessageID: messageID, AllowSendingWithoutReply: true}
 	}
-
-	sent, retry := postTelegramConfirmation(ctx, client, endpoint, request)
-	deadline, _ := ctx.Deadline()
-	if sent || retry <= 0 || time.Until(deadline) <= retry {
-		return sent
+	sent, wait, retry := postTelegramConfirmation(ctx, client, endpoint, request)
+	if retry {
+		select {
+		case <-ctx.Done():
+			return false, 0
+		case <-time.After(telegramReplyRetry):
+			sent, wait, _ = postTelegramConfirmation(ctx, client, endpoint, request)
+		}
 	}
-	select {
-	case <-ctx.Done():
-		return false
-	case <-time.After(retry):
-		sent, _ := postTelegramConfirmation(ctx, client, endpoint, request)
-		return sent
-	}
+	return sent, wait
 }
 
-func postTelegramConfirmation(ctx context.Context, client *http.Client, endpoint string, request telegramReplyRequest) (bool, time.Duration) {
+func postTelegramConfirmation(ctx context.Context, client *http.Client, endpoint string, request telegramReplyRequest) (bool, time.Duration, bool) {
 	status, data := postTelegram(ctx, client, endpoint, request)
 	var body struct {
 		OK         *bool `json:"ok"`
@@ -229,24 +278,19 @@ func postTelegramConfirmation(ctx context.Context, client *http.Client, endpoint
 	// Retry only an explicit rejection. A transport failure can mean Telegram
 	// sent the reply while the client lost the response.
 	if err := json.Unmarshal(data, &body); err != nil || body.OK == nil {
-		return false, 0
+		return false, 0, false
 	}
 	if *body.OK {
-		return status == http.StatusOK, 0
+		return status == http.StatusOK, 0, false
 	}
 	if body.ErrorCode == http.StatusTooManyRequests || status == http.StatusTooManyRequests {
-		if body.Parameters.RetryAfter >= int64(telegramReplyTimeout/time.Second) {
-			return false, 0
-		}
-		return false, max(telegramReplyRetry, time.Duration(max(0, body.Parameters.RetryAfter))*time.Second)
+		seconds := max(int64(1), min(body.Parameters.RetryAfter, int64(math.MaxInt64)/int64(time.Second)))
+		return false, time.Duration(seconds) * time.Second, false
 	}
-	if status >= http.StatusInternalServerError && status < 600 {
-		return false, telegramReplyRetry
-	}
-	return false, 0
+	return false, 0, status >= http.StatusInternalServerError && status < 600
 }
 
-func saveTelegramUpdates(ctx context.Context, updates []telegramUpdate, offset, senderID int64, save func(context.Context, string, string) error, confirm func(context.Context, *telegramMessage)) (int64, error) {
+func saveTelegramUpdates(ctx context.Context, updates []telegramUpdate, offset, senderID int64, save func(context.Context, string, string) error, confirm func(context.Context, int64, *telegramMessage) error) (int64, error) {
 	for _, update := range updates {
 		if err := ctx.Err(); err != nil {
 			return offset, err
@@ -263,7 +307,9 @@ func saveTelegramUpdates(ctx context.Context, updates []telegramUpdate, offset, 
 			if err := save(ctx, eventID, message.Text); err != nil {
 				return offset, err
 			}
-			confirm(ctx, message)
+			if err := confirm(ctx, update.ID, message); err != nil {
+				return offset, err
+			}
 		}
 		// Sending the next offset confirms the updates that precede it. A failed
 		// save returns above, which leaves that update eligible for redelivery.

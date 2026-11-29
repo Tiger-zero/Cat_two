@@ -36,3 +36,12 @@ func getTestingProfile(t *testing.T) *profile.Profile {
 		Version: version.GetCurrentVersion(),
 	}
 }
+
+// SeedLegacyMemoShare inserts a pre-existing record for revocation and cleanup tests.
+func SeedLegacyMemoShare(ctx context.Context, stores *store.Store, share *store.MemoShare) (*store.MemoShare, error) {
+	err := stores.GetDriver().GetDB().QueryRowContext(ctx,
+		"INSERT INTO memo_share (uid, memo_id, creator_id, expires_ts) VALUES (?, ?, ?, ?) RETURNING id, created_ts",
+		share.UID, share.MemoID, share.CreatorID, share.ExpiresTs,
+	).Scan(&share.ID, &share.CreatedTs)
+	return share, err
+}

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"crypto/sha256"
@@ -15,7 +14,6 @@ import (
 
 	"github.com/lithammer/shortuuid/v4"
 	"github.com/pkg/errors"
-	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/usememos/memos/core/memoexport"
@@ -133,7 +131,7 @@ func (s *APIService) ImportMemoExport(ctx context.Context, user *store.User, arc
 	if policy == apipb.ImportMemosRequest_CONFLICT_POLICY_UNSPECIFIED {
 		policy = apipb.ImportMemosRequest_SKIP
 	}
-	existing, err := s.findMemosByUID(ctx, archive, false)
+	existing, err := s.findMemosByUID(ctx, archive, policy != apipb.ImportMemosRequest_REPLACE)
 	if err != nil {
 		return nil, err
 	}
@@ -151,6 +149,7 @@ func (s *APIService) ImportMemoExport(ctx context.Context, user *store.User, arc
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
+		skipped := importer.report.Skipped
 		if err := importer.importMemo(record); err != nil {
 			importer.report.Failed++
 			importer.report.Failures = append(importer.report.Failures, &apipb.ImportMemosIssue{MemoUid: record.UID, Message: err.Error()})
@@ -158,7 +157,9 @@ func (s *APIService) ImportMemoExport(ctx context.Context, user *store.User, arc
 		}
 		// An imported memo counts against the same write budget as one
 		// created through CreateMemo, so an archive cannot bypass it.
-		s.charge(ratelimit.ScopeWriteUser, userKey(user.ID), 1)
+		if importer.report.Skipped == skipped {
+			s.charge(ratelimit.ScopeWriteUser, userKey(user.ID), 1)
+		}
 	}
 	for _, written := range importer.written {
 		if err := ctx.Err(); err != nil {
@@ -179,21 +180,20 @@ func (i *memoImporter) warn(uid, message string) {
 }
 
 func (i *memoImporter) importMemo(record *memoexport.Memo) error {
+	existing := i.existing[record.UID]
+	if existing != nil && existing.CreatorID == i.user.ID && existing.DeletedTs == nil && i.policy == apipb.ImportMemosRequest_SKIP {
+		i.resolved[record.UID] = existing
+		i.report.Skipped++
+		return nil
+	}
 	content, err := i.archive.Content(record)
 	if err != nil {
 		return err
 	}
 	targetUID := record.UID
-	if existing := i.existing[record.UID]; existing != nil {
-		if existing.CreatorID == i.user.ID && existing.DeletedTs == nil {
-			switch i.policy {
-			case apipb.ImportMemosRequest_SKIP:
-				i.resolved[record.UID] = existing
-				i.report.Skipped++
-				return nil
-			case apipb.ImportMemosRequest_REPLACE:
-				return i.replaceMemo(record, existing, content)
-			}
+	if existing != nil {
+		if existing.CreatorID == i.user.ID && existing.DeletedTs == nil && i.policy == apipb.ImportMemosRequest_REPLACE {
+			return i.replaceMemo(record, existing, content)
 		}
 		targetUID = shortuuid.New()
 	}
@@ -278,19 +278,23 @@ func (i *memoImporter) replaceMemo(record *memoexport.Memo, existing *store.Memo
 		return err
 	}
 	update := &store.UpdateMemo{
-		ID:         existing.ID,
-		Content:    &next.Content,
-		Payload:    next.Payload,
-		Visibility: &next.Visibility,
-		Pinned:     &next.Pinned,
-		CreatedTs:  &next.CreatedTs,
-		UpdatedTs:  &next.UpdatedTs,
+		ID:               existing.ID,
+		ExpectedRevision: &existing.Revision,
+		Content:          &next.Content,
+		Payload:          next.Payload,
+		Visibility:       &next.Visibility,
+		Pinned:           &next.Pinned,
+		CreatedTs:        &next.CreatedTs,
+		UpdatedTs:        &next.UpdatedTs,
 	}
 	err = i.bindAttachments(existing, next.Content, names, attachments, func(prepared *preparedMemoAttachments, required []int32) error {
 		return i.service.applyMemoMutation(i.ctx, existing, prepared, update, required, nil)
 	})
 	if err != nil {
 		return err
+	}
+	for _, file := range attachments.restored {
+		i.service.Store.DeleteAttachmentDerivedCaches(file)
 	}
 	i.resolved[record.UID] = existing
 	i.written = append(i.written, writtenMemo{record: record, memo: existing})
@@ -311,10 +315,11 @@ func (i *memoImporter) bindAttachments(memo *store.Memo, content string, names [
 		if err != nil {
 			return err
 		}
+		prepared.restored = imported.restored
 		return write(prepared, required)
 	}()
 	if err != nil {
-		i.discardAttachments(imported.created)
+		i.discardImportedAttachments(imported)
 	}
 	return err
 }
@@ -366,8 +371,9 @@ func (i *memoImporter) resolveMemo(uid string) (*store.Memo, error) {
 }
 
 type importedMemoAttachments struct {
-	toBind  []*apipb.Attachment
-	created []*apipb.Attachment
+	toBind   []*apipb.Attachment
+	created  []*apipb.Attachment
+	restored []*store.Attachment
 }
 
 // prepareImportedMemoContent imports new attachments and updates the memo's
@@ -375,20 +381,28 @@ type importedMemoAttachments struct {
 func (i *memoImporter) prepareImportedMemoContent(record *memoexport.Memo, memo *store.Memo, current []*store.Attachment) (attachments importedMemoAttachments, prepareErr error) {
 	defer func() {
 		if prepareErr != nil {
-			i.discardAttachments(attachments.created)
+			i.discardImportedAttachments(attachments)
 		}
 	}()
 	remapped := make(map[string]string)
-	bound := make(map[string]struct{}, len(current))
+	groups := make(map[string]string)
+	bound := make(map[string]*store.Attachment, len(current))
 	for _, attachment := range current {
-		bound[attachment.UID] = struct{}{}
+		bound[attachment.UID] = attachment
 	}
 	for index := range record.Attachments {
 		entry := &record.Attachments[index]
-		if _, ok := bound[entry.UID]; ok {
+		if previous := bound[entry.UID]; previous != nil {
+			next, err := i.prepareAttachmentRestore(entry, previous, groups)
+			if err != nil {
+				return attachments, errors.Wrapf(err, "attachment %s", entry.UID)
+			}
+			if next != nil {
+				attachments.restored = append(attachments.restored, next)
+			}
 			continue
 		}
-		name, stored, err := i.importAttachment(entry)
+		name, stored, err := i.importAttachment(entry, groups, memo.UID != record.UID)
 		if err != nil {
 			return attachments, errors.Wrapf(err, "attachment %s", entry.UID)
 		}
@@ -442,73 +456,23 @@ func (s *APIService) remapImportedMemoImages(content string, remapped map[string
 
 // importAttachment stores one attachment entry and returns the resource name
 // to bind, and whether this run stored a new attachment for it.
-func (i *memoImporter) importAttachment(entry *memoexport.Attachment) (string, bool, error) {
-	mimeType, ok := normalizeMimeType(entry.Type)
-	if !ok {
-		return "", false, errors.Errorf("invalid media type %q", entry.Type)
-	}
-	if !validateFilename(entry.Filename) {
-		return "", false, errors.New("filename contains invalid characters")
-	}
+func (i *memoImporter) importAttachment(entry *memoexport.Attachment, groups map[string]string, remapGroups bool) (string, bool, error) {
 	uid, err := i.resolveAttachmentUID(entry)
 	if err != nil {
 		return "", false, err
 	}
 	if uid == "" {
 		// An identical unlinked attachment already belongs to the user.
+		if err := i.verifyArchiveAttachment(entry); err != nil {
+			return "", false, err
+		}
 		return AttachmentNamePrefix + entry.UID, false, nil
 	}
-	name, err := i.storeAttachment(entry, uid, mimeType)
+	name, err := i.storeAttachment(entry, uid, groups, remapGroups)
 	if err != nil {
 		return "", false, err
 	}
 	return name, true, nil
-}
-
-// storeAttachment writes a new attachment for the entry under uid.
-func (i *memoImporter) storeAttachment(entry *memoexport.Attachment, uid, mimeType string) (string, error) {
-	if entry.ExternalLink != "" {
-		attachment, err := i.service.Store.CreateAttachment(i.ctx, &store.Attachment{
-			UID:         uid,
-			CreatorID:   i.user.ID,
-			Filename:    entry.Filename,
-			Type:        mimeType,
-			Size:        entry.Size,
-			StorageType: storepb.AttachmentStorageType_EXTERNAL,
-			Reference:   entry.ExternalLink,
-		})
-		if err != nil {
-			return "", errors.Wrap(err, "failed to create external attachment")
-		}
-		return AttachmentNamePrefix + attachment.UID, nil
-	}
-	data, err := i.archive.ReadAttachment(entry)
-	if err != nil {
-		return "", err
-	}
-	create := &store.Attachment{
-		UID:       uid,
-		CreatorID: i.user.ID,
-		Filename:  entry.Filename,
-		Type:      mimeType,
-		Size:      int64(len(data)),
-	}
-	if len(entry.MediaMetadata) > 0 {
-		metadata := &apipb.MediaMetadata{}
-		if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(entry.MediaMetadata, metadata); err != nil {
-			i.warn("", fmt.Sprintf("attachment %s: media metadata was not understood and was dropped", entry.UID))
-		} else if stored, err := validateClientMediaMetadata(metadata, mimeType); err != nil {
-			i.warn("", fmt.Sprintf("attachment %s: media metadata was rejected and dropped: %v", entry.UID, err))
-		} else if stored != nil {
-			create.Payload = ensureAttachmentPayload(create.Payload)
-			create.Payload.MediaMetadata = stored
-		}
-	}
-	attachment, err := i.service.processAndSaveAttachment(i.ctx, create, bytes.NewReader(data))
-	if err != nil {
-		return "", err
-	}
-	return attachment.Name, nil
 }
 
 // resolveAttachmentUID decides which UID a new attachment gets. It returns
@@ -522,7 +486,7 @@ func (i *memoImporter) resolveAttachmentUID(entry *memoexport.Attachment) (strin
 	if existing == nil {
 		return entry.UID, nil
 	}
-	if entry.Path != "" && existing.CreatorID == i.user.ID && existing.MemoID == nil && existing.Size == entry.Size &&
+	if len(entry.MotionMedia) == 0 && len(entry.MediaMetadata) == 0 && existing.Payload.GetMotionMedia() == nil && existing.Payload.GetMediaMetadata() == nil && existing.Type == entry.Type && existing.Filename == entry.Filename && entry.Path != "" && existing.CreatorID == i.user.ID && existing.MemoID == nil && existing.Size == entry.Size &&
 		existing.StorageType != storepb.AttachmentStorageType_EXTERNAL {
 		if digest, err := i.storedAttachmentDigest(existing); err == nil && digest == entry.SHA256 {
 			return "", nil
@@ -548,17 +512,24 @@ func (i *memoImporter) storedAttachmentDigest(attachment *store.Attachment) (str
 
 // discardAttachments removes attachments this run created for a memo that
 // then failed, so no orphan uploads are left behind.
-func (i *memoImporter) discardAttachments(attachments []*apipb.Attachment) {
-	for _, attachment := range attachments {
+func (i *memoImporter) discardImportedAttachments(imported importedMemoAttachments) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(i.ctx), 30*time.Second)
+	defer cancel()
+	for _, restored := range imported.restored {
+		if _, err := cleanupSavedAttachmentFile(ctx, i.service.Store, restored); err != nil {
+			slog.Warn("failed to discard staged restore", slog.String("uid", restored.UID), slog.Any("error", err))
+		}
+	}
+	for _, attachment := range imported.created {
 		uid, err := ExtractAttachmentUIDFromName(attachment.Name)
 		if err != nil {
 			continue
 		}
-		stored, err := i.service.Store.GetAttachment(i.ctx, &store.FindAttachment{UID: &uid})
+		stored, err := i.service.Store.GetAttachment(ctx, &store.FindAttachment{UID: &uid})
 		if err != nil || stored == nil || stored.CreatorID != i.user.ID || stored.MemoID != nil {
 			continue
 		}
-		if err := i.service.Store.DeleteAttachments(i.ctx, []*store.Attachment{stored}); err != nil {
+		if err := i.service.Store.DeleteAttachmentsWithPolicy(ctx, &store.AttachmentDeletionPolicy{ActorUserID: i.user.ID}, []int32{stored.ID}); err != nil {
 			slog.Warn("failed to discard attachment after import failure", slog.String("uid", uid), slog.Any("error", err))
 		}
 	}

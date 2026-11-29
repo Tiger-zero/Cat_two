@@ -146,15 +146,17 @@ func TestApplyRemovals(t *testing.T) {
 	require.Nil(t, general, "an explicitly removed active setting is reset")
 }
 
-func TestApplyFailureRollsBack(t *testing.T) {
+func TestApplyRejectsInvalidPasswordBeforeWriting(t *testing.T) {
 	ctx := context.Background()
 	s := newTestStore(t)
 	desired := loadDesired(t, instanceFiles("Should roll back", strings.Repeat("a", 73), "1"))
-	_, _, err := Apply(ctx, desired, s, ApplyMetadata{Now: time.Now()})
-	require.ErrorIs(t, err, bcrypt.ErrPasswordTooLong)
+	plan, _, err := Apply(ctx, desired, s, ApplyMetadata{Now: time.Now()})
+	require.NoError(t, err)
+	require.False(t, plan.Valid())
+	require.Contains(t, strings.Join(plan.Message.Errors, " "), "72 UTF-8 bytes")
 	general, err := s.GetUncachedInstanceSetting(ctx, &store.FindInstanceSetting{Name: "GENERAL"})
 	require.NoError(t, err)
-	require.Nil(t, general, "the setting written before the failure rolled back")
+	require.Nil(t, general, "the failed plan left other instance settings untouched")
 	record, err := s.GetConfigurationState(ctx)
 	require.NoError(t, err)
 	require.Zero(t, record.Serial)

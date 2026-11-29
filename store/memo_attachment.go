@@ -40,13 +40,15 @@ type MemoMutation struct {
 	AnnotationTargetRevision *int64
 	// PreservePinned allows ZIP import to restore pinned memos
 	// in the transaction that writes the body and binds attachments.
-	PreservePinned            bool
-	MemoID                    int32
-	MemoCreatorID             int32
-	ExpectedMemoContent       string
-	ExpectedRevision          *int64
-	MemoUpdate                *UpdateMemo
-	Bindings                  []*MemoAttachmentBinding
+	PreservePinned      bool
+	MemoID              int32
+	MemoCreatorID       int32
+	ExpectedMemoContent string
+	ExpectedRevision    *int64
+	MemoUpdate          *UpdateMemo
+	Bindings            []*MemoAttachmentBinding
+	// RestoredAttachments swaps the content of these existing, bound rows during ZIP restore.
+	RestoredAttachments       []*Attachment
 	RemovedAttachmentIDs      []int32
 	RequiredAttachmentIDs     []int32
 	ReplaceReferenceRelations bool
@@ -117,6 +119,9 @@ func (m *MemoMutation) EditsBindings() bool {
 func (s *Store) ApplyMemoMutation(ctx context.Context, mutation *MemoMutation) error {
 	if mutation == nil {
 		return errors.New("memo mutation is required")
+	}
+	if len(mutation.RestoredAttachments) > 0 && (mutation.MemoUpdate == nil || mutation.MemoUpdate.ExpectedRevision == nil || mutation.WritePolicy() == nil) {
+		return errors.New("restoring attachments requires a revision-checked memo update by its owner")
 	}
 	if mutation.PreservePinned && mutation.MemoCreate == nil {
 		return errors.New("restoring a pin requires memo creation")
@@ -195,18 +200,16 @@ func (s *Store) ApplyMemoMutation(ctx context.Context, mutation *MemoMutation) e
 		}
 	}
 	if create := mutation.MemoCreate; create != nil {
-		digest, err := s.stageMemoBody(ctx, create.Content)
-		if err != nil {
-			return err
-		}
-		create.BodyDigest = digest
+		return s.saveMemoBody(ctx, create.Content, false, func(digest string) error {
+			create.BodyDigest = digest
+			return s.driver.ApplyMemoMutation(ctx, mutation)
+		})
 	}
 	if update := mutation.MemoUpdate; update != nil && update.Content != nil {
-		digest, err := s.stageMemoBody(ctx, *update.Content)
-		if err != nil {
-			return err
-		}
-		update.BodyDigest = digest
+		return s.saveMemoBody(ctx, *update.Content, true, func(digest string) error {
+			update.BodyDigest = digest
+			return s.driver.ApplyMemoMutation(ctx, mutation)
+		})
 	}
 	return s.driver.ApplyMemoMutation(ctx, mutation)
 }

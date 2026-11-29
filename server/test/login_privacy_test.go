@@ -17,10 +17,7 @@ func TestPersonalLoginAccountPrivacy(t *testing.T) {
 	ctx := context.Background()
 	inst := bootInstance(ctx, t, instanceOptions{personal: true})
 	const email = "startup-admin@example.test"
-	status, created := inst.connect(t, apiconnect.UserServiceCreateUserProcedure, "", map[string]any{
-		"user": map[string]string{"username": testAdminUsername, "password": testAdminPassword, "email": email},
-	})
-	require.Equal(t, http.StatusOK, status, "%s", created)
+	created := inst.createAdmin(t)
 	username := testAdminUsername
 	user, err := inst.server.Store.GetUser(ctx, &store.FindUser{Username: &username})
 	require.NoError(t, err)
@@ -45,7 +42,7 @@ func TestPersonalLoginAccountPrivacy(t *testing.T) {
 		assertPublicResponse(inst.do(t, http.MethodGet, path, "", nil))
 	}
 	assertPublicResponse(inst.connect(t, apiconnect.InstanceServiceGetInstanceProfileProcedure, "", nil))
-	for _, name := range []string{"instance/settings/BASIC", "instance/settings/GENERAL"} {
+	for _, name := range []string{"instance/settings/GENERAL", "instance/settings/ACCESS"} {
 		assertPublicResponse(inst.connect(t, apiconnect.InstanceServiceGetInstanceSettingProcedure, "", map[string]string{"name": name}))
 	}
 
@@ -54,6 +51,10 @@ func TestPersonalLoginAccountPrivacy(t *testing.T) {
 		require.Equal(t, http.StatusUnauthorized, status, "%s", body)
 		require.NotContains(t, string(body), email)
 		assertNoSecrets(t, body)
+	}
+	for _, name := range []string{"instance/settings/BASIC", "instance/settings/TAGS"} {
+		assertProtectedResponse(inst.connect(t, apiconnect.InstanceServiceGetInstanceSettingProcedure, "", map[string]string{"name": name}))
+		assertProtectedResponse(inst.connect(t, apiconnect.InstanceServiceBatchGetInstanceSettingsProcedure, "", map[string]any{"names": []string{"instance/settings/GENERAL", name}}))
 	}
 	assertProtectedResponse(inst.connect(t, apiconnect.UserServiceGetUserProcedure, "", map[string]string{"name": "users/" + username}))
 	assertProtectedResponse(inst.connect(t, apiconnect.AuthServiceGetCurrentUserProcedure, "", nil))

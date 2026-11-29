@@ -11,7 +11,6 @@ import { MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
 vi.mock("@/hooks/useUserQueries", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/hooks/useUserQueries")>()),
   useTagCounts: () => ({ data: {} }),
-  useUsersByUsernames: () => ({ data: undefined }),
   useUpdateUserEditorSetting: () => ({ mutate: vi.fn() }),
 }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => ({ name: "users/1" }) }));

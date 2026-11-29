@@ -19,7 +19,10 @@ const memo = create(MemoSchema, {
 const origin = "/?filter=tagSearch%3Awork";
 
 vi.mock("@/contexts/AuthContext", () => ({
-  useAuth: () => ({ currentUser: { name: "users/alice" }, userTagsSetting: { tags: { private: { blurContent: true } } } }),
+  useAuth: () => ({
+    currentUser: { name: "users/alice", username: "alice", displayName: "Alice" },
+    userTagsSetting: { tags: { private: { blurContent: true } } },
+  }),
 }));
 vi.mock("@/components/AnnotationReviewDialog", () => ({
   AnnotationReviewDialog: ({ originalName, direct }: { originalName: string; direct: boolean }) => (
@@ -27,9 +30,6 @@ vi.mock("@/components/AnnotationReviewDialog", () => ({
       {originalName} {direct ? "direct" : "tag"}
     </div>
   ),
-}));
-vi.mock("@/contexts/MentionResolutionContext", () => ({
-  useResolvedUser: () => ({ username: "alice", displayName: "Alice", avatarUrl: "" }),
 }));
 vi.mock("@/components/UserAvatar", () => ({ default: () => <span>avatar</span> }));
 vi.mock("@/contexts/NewMemoContext", () => ({ useNewMemo: () => ({ newMemoName: memo.name }) }));

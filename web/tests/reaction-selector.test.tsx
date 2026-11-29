@@ -9,25 +9,14 @@ import MemoReactionListView from "@/components/MemoReactionListView/MemoReaction
 import ReactionSelector from "@/components/MemoReactionListView/ReactionSelector";
 import { memoKeys, useMemoRecord } from "@/hooks/useMemoQueries";
 import { type Memo, MemoSchema, type Reaction, ReactionSchema } from "@/types/proto/api/memo_service_pb";
-import { UserSchema } from "@/types/proto/api/user_service_pb";
 
 const state = vi.hoisted(() => ({
   currentUser: { name: "users/me", username: "me" } as { name: string; username: string } | undefined,
-  resolveUsers: true,
   api: { getMemo: vi.fn(), upsertMemoReaction: vi.fn(), deleteMemoReaction: vi.fn(), showErrorToast: vi.fn() },
 }));
 vi.mock("@/connect", () => ({ memoServiceClient: state.api }));
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => state.currentUser }));
 vi.mock("@/lib/toast", () => ({ showErrorToast: state.api.showErrorToast }));
-vi.mock("@/contexts/MentionResolutionContext", () => ({
-  useResolvedUsersByNames: () =>
-    state.resolveUsers
-      ? new Map([
-          ["users/me", create(UserSchema, { name: "users/me", username: "me" })],
-          ["users/other", create(UserSchema, { name: "users/other", username: "other" })],
-        ])
-      : new Map(),
-}));
 vi.mock("@/lib/emoji-data", () => ({
   EMOJI: [
     ["👍", "thumbs up"],
@@ -74,7 +63,6 @@ describe("ReactionSelector", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     state.currentUser = { name: "users/me", username: "me" };
-    state.resolveUsers = true;
   });
 
   it("focuses search, filters by name or pasted emoji, and shows a no-results state", async () => {
@@ -157,7 +145,6 @@ describe("ReactionSelector", () => {
   });
 
   it("keeps counts and names when profile lookup is unavailable", () => {
-    state.resolveUsers = false;
     setup();
     expect(screen.getByRole("button", { name: /party popper: 1 · me/ })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("button", { name: /thumbs up: 1 · other/ })).toBeInTheDocument();

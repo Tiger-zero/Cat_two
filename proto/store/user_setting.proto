@@ -40,8 +40,8 @@ message UserSetting {
 message GeneralUserSetting {
   // The user's locale.
   string locale = 1;
-  // The user's memo visibility setting.
-  string memo_visibility = 2;
+  reserved 2;
+  reserved "memo_visibility";
   // The user's theme preference.
   // This references a CSS file in the web/public/themes/ directory.
   string theme = 3;

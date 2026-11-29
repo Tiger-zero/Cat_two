@@ -4,7 +4,6 @@ import { type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEff
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { isSearchFilter, useMemoFilterContext } from "@/contexts/MemoFilterContext";
-import { MentionResolutionProvider } from "@/contexts/MentionResolutionContext";
 import { useNewMemo } from "@/contexts/NewMemoContext";
 import { useView } from "@/contexts/ViewContext";
 import { useDelayedFlag } from "@/hooks/useDelayedFlag";
@@ -223,21 +222,6 @@ const PagedMemoList = (props: Props) => {
   const firstMemo = displayMemoList[0];
   const priorityKey = newMemoName && firstMemo?.name === newMemoName ? getMemoKey(firstMemo) : undefined;
 
-  // Stable reference so MentionResolutionProvider's memo (keyed on the array) actually holds.
-  const contents = useMemo(() => displayMemoList.map((memo) => memo.content), [displayMemoList]);
-  const userNames = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          displayMemoList.flatMap((memo) => [
-            ...(props.showCreator ? [memo.creator] : []),
-            ...(memo.reactions ?? []).map((reaction) => reaction.creator),
-          ]),
-        ),
-      ),
-    [props.showCreator, displayMemoList],
-  );
-
   const hasFilters = filters.length > 0;
   const isEmpty = !isDisplayPending && !isError && !isFetchingNextPage && !hasNextPage && displayMemoList.length === 0;
   const clearFilters = () => {
@@ -287,59 +271,57 @@ const PagedMemoList = (props: Props) => {
   );
 
   const children = (
-    <MentionResolutionProvider contents={contents} userNames={userNames}>
-      <div ref={layoutMeasureRef} className="w-full">
-        <div
-          className={cn(
-            "flex flex-col justify-start w-full mx-auto",
-            useGrid || fullWidth ? "max-w-none" : "max-w-2xl",
-            !useGrid && "md:[--memos-list-gap:1rem]",
-          )}
-        >
-          {stickyHeader && (
-            <div
-              data-slot="memo-stream-toolbar"
-              className={cn(
-                // Offset MainLayout's top padding so the desktop toolbar owns the entire gutter from the first scroll.
-                "mx-auto flex w-full flex-col md:sticky md:top-0 md:z-40 md:-mt-3 md:light:mb-1 md:bg-mu-canvas md:pt-8 md:[overflow-anchor:none]",
-                "md:after:pointer-events-none md:after:absolute md:after:inset-x-0 md:after:-bottom-1 md:after:h-1 md:after:bg-linear-to-b md:after:from-mu-canvas md:after:to-transparent",
-                useGrid && "md:[--memos-list-gap:0.75rem]",
-              )}
-              style={stickyHeaderMaxWidth === undefined ? undefined : { maxWidth: stickyHeaderMaxWidth }}
-            >
-              {stickyHeader}
-            </div>
-          )}
-          {useGrid ? (
-            <>
-              <ColumnGridUntrappedProvider>
-                <ColumnGrid
-                  items={displayMemoList}
-                  getKey={getMemoKey}
-                  renderItem={(memo) => props.renderer(memo, { compact: effectiveCompact })}
-                  estimateHeight={estimateMemoCardHeight}
-                  leading={gridLeading}
-                  priorityKey={priorityKey}
-                  maxColumns={maxColumns}
-                  maxColumnWidth={fullWidth ? undefined : MAX_COLUMN_WIDTH}
-                />
-              </ColumnGridUntrappedProvider>
-              {!isDisplayPending && footer}
-            </>
-          ) : (
-            <>
-              {leadingContent}
-              <MemoFilters className="memo-list-gap" />
-              {initialLoader}
-              {initialError}
-              {displayMemoList.map((memo) => props.renderer(memo, { compact: effectiveCompact }))}
-              {emptyPlaceholder}
-              {!isDisplayPending && footer}
-            </>
-          )}
-        </div>
+    <div ref={layoutMeasureRef} className="w-full">
+      <div
+        className={cn(
+          "flex flex-col justify-start w-full mx-auto",
+          useGrid || fullWidth ? "max-w-none" : "max-w-2xl",
+          !useGrid && "md:[--memos-list-gap:1rem]",
+        )}
+      >
+        {stickyHeader && (
+          <div
+            data-slot="memo-stream-toolbar"
+            className={cn(
+              // Offset MainLayout's top padding so the desktop toolbar owns the entire gutter from the first scroll.
+              "mx-auto flex w-full flex-col md:sticky md:top-0 md:z-40 md:-mt-3 md:light:mb-1 md:bg-mu-canvas md:pt-8 md:[overflow-anchor:none]",
+              "md:after:pointer-events-none md:after:absolute md:after:inset-x-0 md:after:-bottom-1 md:after:h-1 md:after:bg-linear-to-b md:after:from-mu-canvas md:after:to-transparent",
+              useGrid && "md:[--memos-list-gap:0.75rem]",
+            )}
+            style={stickyHeaderMaxWidth === undefined ? undefined : { maxWidth: stickyHeaderMaxWidth }}
+          >
+            {stickyHeader}
+          </div>
+        )}
+        {useGrid ? (
+          <>
+            <ColumnGridUntrappedProvider>
+              <ColumnGrid
+                items={displayMemoList}
+                getKey={getMemoKey}
+                renderItem={(memo) => props.renderer(memo, { compact: effectiveCompact })}
+                estimateHeight={estimateMemoCardHeight}
+                leading={gridLeading}
+                priorityKey={priorityKey}
+                maxColumns={maxColumns}
+                maxColumnWidth={fullWidth ? undefined : MAX_COLUMN_WIDTH}
+              />
+            </ColumnGridUntrappedProvider>
+            {!isDisplayPending && footer}
+          </>
+        ) : (
+          <>
+            {leadingContent}
+            <MemoFilters className="memo-list-gap" />
+            {initialLoader}
+            {initialError}
+            {displayMemoList.map((memo) => props.renderer(memo, { compact: effectiveCompact }))}
+            {emptyPlaceholder}
+            {!isDisplayPending && footer}
+          </>
+        )}
       </div>
-    </MentionResolutionProvider>
+    </div>
   );
 
   return children;

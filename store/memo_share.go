@@ -5,7 +5,7 @@ import (
 	"errors"
 )
 
-// MemoShare is an access grant that permits read-only access to a memo via a bearer token.
+// MemoShare identifies a retired share record that its memo owner can remove.
 type MemoShare struct {
 	ID        int32
 	UID       string
@@ -13,7 +13,6 @@ type MemoShare struct {
 	CreatorID int32
 	CreatedTs int64
 	ExpiresTs *int64 // nil means the share never expires
-	Policy    *MemoWritePolicy
 }
 
 // FindMemoShare is used to filter memo shares in list/get queries.
@@ -32,20 +31,6 @@ type DeleteMemoShare struct {
 	// Policy is required for transport-facing revocation and is revalidated in
 	// the same transaction as the delete.
 	Policy *MemoWritePolicy
-}
-
-// CreateMemoShare creates a new share grant.
-func (s *Store) CreateMemoShare(ctx context.Context, create *MemoShare) (*MemoShare, error) {
-	if create == nil {
-		return nil, errors.New("memo share is required")
-	}
-	if err := validateMemoWritePolicy(create.Policy); err != nil {
-		return nil, err
-	}
-	if create.Policy == nil {
-		return s.driver.CreateMemoShare(ctx, create)
-	}
-	return s.driver.CreateMemoShare(ctx, create)
 }
 
 // ListMemoShares returns all share grants matching the filter.

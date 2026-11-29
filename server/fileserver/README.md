@@ -34,7 +34,7 @@ the server injects as `MemoExporter`; without it the route answers `404`.
 - **Local attachments** are served with HTTP range and conditional request support. Files are read from the managed attachment directory.
 - **External links** redirect to their recorded HTTP(S) URLs after the same authorization check.
 - **Thumbnails** are generated at max 600px, cached in `{data_dir}/.thumbnail_cache/`, with a semaphore capping concurrent generation. Images with HDR/wide-gamut metadata are served as originals, since re-encoding would strip it.
-- **Motion photos** have their embedded video extracted and cached in `{data_dir}/.motion_cache/`.
+- **Motion photos** serve byte ranges directly from the embedded video in the original file.
 - **XSS prevention**: script-capable MIME types are rewritten to `application/octet-stream`, non-media files get `Content-Disposition: attachment`, and all responses carry `X-Content-Type-Options: nosniff` plus a restrictive `Content-Security-Policy`.
 - **Caching**: attachments and their thumbnails use `private, no-store`. Avatars also use `private, no-store`.
 

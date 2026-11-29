@@ -45,7 +45,7 @@ To switch to a new instance, create a new MCP connection there and update the cl
 
 ### Managing Cat_two connections
 
-The web settings page manages connections through `/internal/mcpConnections`. Management uses a signed-in web session. The browser lists the token's state, permission, expiration and first recorded client IP. Creating a connection returns the token once. Deleting it invalidates the next request.
+The web settings page manages connections through `/internal/mcpConnections`. Management uses a signed-in web session. The browser lists the token's state, permission, expiration and first recorded client IP. Creating a read-write or permanent token requires the owner's current password and, when enrolled, a fresh authenticator code. Creating a connection returns the token once. Deleting it invalidates the next request.
 
 ## Tool surface
 

@@ -34,7 +34,12 @@ func (s *Store) DeleteMemoWithPolicy(ctx context.Context, delete *DeleteMemoWith
 	if delete == nil || delete.MemoID <= 0 || delete.ActorUserID <= 0 {
 		return nil, errors.New("memo deletion requires memo and actor")
 	}
+	s.memoBodyFiles.RLock()
 	result, err := s.driver.DeleteMemoWithPolicy(ctx, delete)
+	s.memoBodyFiles.RUnlock()
+	if err == nil && s.memoBodiesEnabled() {
+		s.cleanAfterMemoWrite(ctx, "")
+	}
 	if err != nil {
 		return nil, err
 	}

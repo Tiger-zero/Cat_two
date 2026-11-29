@@ -3,6 +3,7 @@ import { defineConfig } from "@playwright/test";
 
 const repository = resolve(__dirname, "../../..");
 const backend = "http://127.0.0.1:18081";
+const dataPathFile = resolve(repository, "web/node_modules/.cache/app-smoke-data-path");
 const baseURL = "http://127.0.0.1:3075";
 
 export default defineConfig({
@@ -18,17 +19,21 @@ export default defineConfig({
     launchOptions: { executablePath: process.env.CAT_TWO_CHROMIUM_EXECUTABLE },
     viewport: { width: 1280, height: 900 },
     actionTimeout: 10_000,
-    trace: "retain-on-failure",
+    trace: "off",
   },
   webServer: [
     {
       cwd: repository,
       command: `set -eu
+umask 077
 data=$(mktemp -d)
-trap 'rm -rf -- "$data"' EXIT
+trap 'rm -rf -- "$data"; rm -f -- "$SMOKE_DATA_PATH_FILE"' EXIT
+mkdir -p -- "$(dirname "$SMOKE_DATA_PATH_FILE")"
+printf '%s' "$data" > "$SMOKE_DATA_PATH_FILE"
 trap 'exit 143' TERM
 go run -buildvcs=true ./cmd/memos --addr 127.0.0.1 --port 18081 --unix-sock= --instance-url= \
   --driver sqlite --data "$data" --dsn "$data/smoke.db" --config-apply=off`,
+      env: { SMOKE_DATA_PATH_FILE: dataPathFile },
       url: `${backend}/healthz`,
       timeout: 180_000,
       reuseExistingServer: false,
@@ -36,7 +41,7 @@ go run -buildvcs=true ./cmd/memos --addr 127.0.0.1 --port 18081 --unix-sock= --i
     },
     {
       cwd: resolve(repository, "web"),
-      command: "pnpm exec vite --host 127.0.0.1 --port 3075 --strictPort",
+      command: "pnpm exec vite --config tests/browser/app-smoke-vite.config.mts --host 127.0.0.1 --port 3075 --strictPort",
       env: { DEV_PROXY_SERVER: backend },
       url: baseURL,
       timeout: 60_000,

@@ -156,7 +156,7 @@ func TestCreateUserRateLimits(t *testing.T) {
 	ctx := withClientIP(context.Background(), "203.0.113.20")
 	signup := func(ts *TestService, ctx context.Context, username string, validateOnly bool) error {
 		_, err := ts.Service.CreateUser(ctx, &apipb.CreateUserRequest{
-			User:         &apipb.User{Username: username, Password: "password123"},
+			User:         &apipb.User{Username: username, Password: "test-password123"},
 			ValidateOnly: validateOnly,
 		})
 		return err
@@ -165,6 +165,7 @@ func TestCreateUserRateLimits(t *testing.T) {
 	t.Run("initial setup bounds validation and creation separately", func(t *testing.T) {
 		ts := NewTestService(t)
 		defer ts.Cleanup()
+		ctx := ts.setupContext(ctx, t)
 		policy := limitedPolicy(ratelimit.ScopeSignupIP, 1)
 		policy[ratelimit.ScopeValidateIP] = ratelimit.Rule{Limit: 1, Window: time.Hour}
 		limiter := ratelimit.NewMemoryLimiter(policy)
@@ -218,8 +219,8 @@ func TestChallengeSeam(t *testing.T) {
 		challenge := &fakeChallenge{accept: "good"}
 		ts.Service.Challenge = challenge
 
-		_, err := ts.Service.CreateUser(ctx, &apipb.CreateUserRequest{
-			User: &apipb.User{Username: "owner", Password: "password123"},
+		_, err := ts.Service.CreateUser(ts.setupContext(ctx, t), &apipb.CreateUserRequest{
+			User: &apipb.User{Username: "owner", Password: "test-password123"},
 		})
 		require.NoError(t, err)
 		require.Empty(t, challenge.seen)
@@ -347,8 +348,8 @@ func TestBatchRequestsCostTheirItemCount(t *testing.T) {
 	userCtx := ts.CreateUserContext(ctx, user.ID)
 
 	before := limiter.Allowed(ratelimit.ScopeAuthenticated, strconv.Itoa(int(user.ID)), 1).Remaining
-	_, err = ts.Service.BatchGetUsers(userCtx, &apipb.BatchGetUsersRequest{Names: []string{"users/a", "users/b", "users/c", "users/d"}})
-	require.NoError(t, err)
+	_, err = ts.Service.BatchGetLinkMetadata(userCtx, &apipb.BatchGetLinkMetadataRequest{Urls: []string{"", "", "", ""}})
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
 	after := limiter.Allowed(ratelimit.ScopeAuthenticated, strconv.Itoa(int(user.ID)), 1).Remaining
 	require.Equal(t, 3, before-after, "the authorizer counts one; the handler adds the other three")
 }

@@ -5,8 +5,8 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 ## 凭据和可见性
 
 - **登录防护** 同一 IP 连续 6 次密码验证失败会被禁止发起新的登录。第 6 次及之后的登录请求返回 `403` 和 `LOGIN_IP_BLOCKED`。登录和续期用标准 `Set-Cookie` 和 `Cookie` 处理刷新令牌。每次登录有独立会话 ID，退出或撤销该会话后，后续请求会拒绝其访问和刷新凭据。黑名单由管理员会话在网页中维护。 [解封说明](deployment.md#登录防护和-ip-解封)
-- **MCP** 连接到 `/mcp`，使用 Streamable HTTP，在每次请求发送 `Authorization: Bearer <MCP 连接令牌>`。在「设置 → MCP」创建，支持 7 天（默认）、14 天、1 个日历年或永久。创建时可选 `read_only` 或 `read_write`，默认和旧连接为读写。到期或删除后下一次请求会被拒绝。给各个客户端分别创建连接，可单独删除。 [连接说明](../../../../server/mcp/README.md#connecting-a-client) · [管理权限](../../../../server/api/mcp_connection_handler.go)
-- **数据** 仅活跃的笔记作者可读写其笔记。网页和 MCP 提供当前账户的私有笔记。详情链接也需要登录和作者权限。网页登录前可读取实例概况及渲染登录页所需的常规设置。首次注册完成后，服务端关闭新账号注册。 [笔记权限](../../../../core/access/memo.go) · [匿名路由](../../../../server/api/acl_config.go)
+- **MCP** 连接到 `/mcp`，使用 Streamable HTTP，在每次请求发送 `Authorization: Bearer <MCP 连接令牌>`。在「设置 → MCP」创建，支持 7 天（默认）、14 天、1 个日历年或永久。创建时可选 `read_only` 或 `read_write`，默认和旧连接为读写。签发永久或读写令牌时，网页会核对当前密码和已启用的两步验证码。到期或删除后下一次请求会被拒绝。给各个客户端分别创建连接，可单独删除。 [连接说明](../../../../server/mcp/README.md#connecting-a-client) · [管理权限](../../../../server/api/mcp_connection_handler.go)
+- **数据** 仅活跃的笔记作者可读写其笔记。网页和 MCP 提供当前账户的私有笔记。详情链接也需要登录和作者权限。网页登录前可读取实例概况及登录页使用的 GENERAL、ACCESS 设置。旧实例标签规则需管理员登录后读取。首次注册完成后，服务端关闭新账号注册。 [笔记权限](../../../../core/access/memo.go) · [实例设置](../../../../server/api/instance_service.go)
 
 网页通过 Connect `AuthService` 登录、刷新及退出。查看部署的 `version` 和 `commit` 时，在浏览器开发者工具的网络请求中读取 `InstanceService.GetInstanceProfile` 的响应。 [认证协议](../../../../proto/api/auth_service.proto) · [Connect 入口](../../../../server/api/connect_services.go) · [会话实现](../../../../server/api/auth_service_session.go)
 
@@ -64,10 +64,10 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 
 - 网页连接 `GET /internal/sse` 接收变更通知。收到 `{"type":"memo.changed"}` 后重新读取列表或详情。通知只包含事件类型。SSE 只发送连接期间的事件，断线重连后重新查询。 [SSE 路由](../../../../server/api/sse_handler.go) · [事件定义](../../../../server/api/sse_hub.go)
 - Telegram Bot 私聊通过长轮询主动接收消息。企业微信自建应用走 `/integrations/wecom` 的 `GET` 验证及 `POST` 回调，校验签名并解密消息。启用前按部署说明配置发件人。接入只保存纯文本，由唯一活跃管理员持有，加入渠道标签，按消息 ID 去重，保存后尝试回复 `Yes!`。 [收件配置](deployment.md#telegram-和企业微信收件) · [写入与去重](../../../../server/api/memo_capture.go)
-- 「通知」和「网络」使用 `/internal/notificationSettings` 和 `/internal/networkSettings` 的 `GET` 与 `PATCH`，要求活跃的管理员网页登录会话。读取返回启用状态、来源、渠道标识及凭据是否已设置。网络设置通过 `proxyAddress` 返回已保存代理的协议、主机和端口。完整代理 URL 通过 `proxyUrl` 写入，代理认证信息和渠道密钥只写，更新时留空保留旧值。 [设置接口](../../../../server/api/capture_settings.go)
+- 「通知」和「网络」使用 `/internal/notificationSettings` 和 `/internal/networkSettings` 的 `GET` 与 `PATCH`，要求活跃的管理员网页登录会话。读取返回启用状态、来源、渠道标识及凭据是否已设置。网络设置通过 `proxyAddress` 返回已保存代理的协议、主机和端口。完整代理 URL 通过 `proxyUrl` 写入，代理认证信息和渠道密钥只写。渠道密钥留空保留旧值。 [设置接口](../../../../server/api/capture_settings.go)
 - 企业微信配置中的 `wecom.callbackUrl` 是可读的手动公网地址。`PATCH` 省略该字段时保留原值，传空字符串时清除。`wecomDefaultCallbackUrl` 来自符合格式的实例公网域名。两者都支持 HTTP 或 HTTPS 和显式端口，填写裸域名时默认使用 HTTPS。保存只校验格式，公网连通性以企业微信后台的 GET 验证为准。 [地址格式](../../../../core/messagecapture/wecom_callback.go) · [接收消息与事件](https://developer.work.weixin.qq.com/document/path/90238)
 - 通知更新提交一条渠道，`telegram` 用 `enabled`、`userId` 和 `botToken`，`wecom` 用 `enabled`、`corpId`、`agentId`、`userId`、`callbackToken` 和 `encodingAesKey`。首次保存前各渠道读取容器环境，手动启停按保存值生效。企业微信回调路径由通知设置返回。 [通知配置](../../../../core/messagecapture/configuration.go)
-- 网络更新提交 `enabled` 和可选的 `proxyUrl`，接受 HTTP、HTTPS、SOCKS5 和 SOCKS5H。代理用于 Telegram 轮询和回复。未保存时遵循容器的环境代理与 `NO_PROXY`，保存为停用时直连。 [代理规则](../../../../core/messagecapture/network.go) · [部署配置](deployment.md#telegram-网络代理)
+- 网络更新提交 `enabled` 和可选的 `proxyUrl`，接受 HTTP、HTTPS、SOCKS5 和 SOCKS5H。省略地址会保留原地址和凭据，传新地址会替换原值。停用时传空字符串会同时清除地址和凭据。代理用于 Telegram 轮询和回复。未保存时遵循容器的环境代理与 `NO_PROXY`，保存为停用时直连。 [代理规则](../../../../core/messagecapture/network.go) · [部署配置](deployment.md#telegram-网络代理)
 
 ## 共创能力演进
 

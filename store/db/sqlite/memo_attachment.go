@@ -94,6 +94,28 @@ func (d *DB) ApplyMemoMutation(ctx context.Context, mutation *store.MemoMutation
 		}
 	}
 
+	// Restore the old attachment UID and the note together. The memo revision
+	// check above also protects against concurrent attachment replacements.
+	for _, file := range mutation.RestoredAttachments {
+		payload, err := protojson.Marshal(file.Payload)
+		if err != nil {
+			return err
+		}
+		result, err := conn.ExecContext(ctx, `UPDATE attachment
+			SET filename = ?, type = ?, size = ?, storage_type = ?, reference = ?, blob = NULL, payload = ?
+			WHERE id = ? AND uid = ? AND creator_id = ? AND memo_id = ?`,
+			file.Filename, file.Type, file.Size, attachmentStorageTypeString(file.StorageType), file.Reference,
+			string(payload), file.ID, file.UID, actorUserID, mutation.MemoID)
+		if err != nil {
+			return err
+		}
+		if rows, err := result.RowsAffected(); err != nil {
+			return err
+		} else if rows != 1 {
+			return errors.Wrap(store.ErrMemoMutationConflict, "restored attachment is no longer bound to the memo")
+		}
+	}
+
 	for _, binding := range mutation.Bindings {
 		var attachmentCreatorID int32
 		var memoID sql.NullInt32

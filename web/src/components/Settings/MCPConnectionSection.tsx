@@ -3,6 +3,7 @@ import { Button, Dialog, Field, Fieldset, Input, List, Radio, RadioGroup } from 
 import { PlusIcon } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import { CurrentCredentialFields } from "@/components/TwoFactorFields";
 import { authenticatedFetch } from "@/connect";
 import { useInstance } from "@/contexts/InstanceContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
@@ -65,9 +66,12 @@ function CreateMCPConnectionDialog({ serverURL, onClose, onCreated }: { serverUR
   const [duration, setDuration] = useState<MCPConnectionDuration>("7d");
   const [permission, setPermission] = useState<MCPConnectionPermission>("read_write");
   // Keep the one-time token in this dialog only. The list and its query cache never store it.
+  const needsProof = duration === "permanent" || permission === "read_write";
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [otpCode, setOtpCode] = useState("");
   const [token, setToken] = useState("");
   const [pending, setPending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<"create-error" | "verify-error">();
   const trimmed = label.trim();
   const tooLong = Array.from(trimmed).length > 80;
 
@@ -75,22 +79,25 @@ function CreateMCPConnectionDialog({ serverURL, onClose, onCreated }: { serverUR
     event.preventDefault();
     if (!trimmed || tooLong || pending) return;
     setPending(true);
-    setFailed(false);
+    setFailure(undefined);
     try {
       const response = await requestConnection(connectionsPath, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ label: trimmed, duration, permission }),
+        body: JSON.stringify({ label: trimmed, duration, permission, ...(needsProof && { currentPassword, otpCode }) }),
       });
       const created = (await response.json()) as { connection?: MCPConnection; token?: string };
       if (!created.token) throw new Error("Missing one-time MCP connection token");
       if (permission === "read_only" && created.connection?.permission !== permission) {
         throw new Error("MCP connection does not support read-only access");
       }
+      setCurrentPassword("");
+      setOtpCode("");
       setToken(created.token);
       onCreated();
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      setOtpCode("");
+      setFailure(needsProof && error instanceof MCPConnectionRequestError && error.status === 400 ? "verify-error" : "create-error");
     } finally {
       setPending(false);
     }
@@ -115,7 +122,7 @@ function CreateMCPConnectionDialog({ serverURL, onClose, onCreated }: { serverUR
           </>
         ) : (
           <form className="flex min-w-0 flex-col gap-4" onSubmit={submit}>
-            <Field.Root invalid={tooLong || failed}>
+            <Field.Root invalid={tooLong}>
               <Field.Label>{t("setting.mcp-connection.name")}</Field.Label>
               <Input
                 required
@@ -123,11 +130,10 @@ function CreateMCPConnectionDialog({ serverURL, onClose, onCreated }: { serverUR
                 value={label}
                 onChange={(event) => {
                   setLabel(event.target.value);
-                  setFailed(false);
+                  setFailure(undefined);
                 }}
               />
               {tooLong && <Field.Error match>{t("setting.mcp-connection.name-too-long")}</Field.Error>}
-              {failed && <Field.Error match>{t("setting.mcp-connection.create-error")}</Field.Error>}
             </Field.Root>
             <Field.Root>
               <Fieldset.Root
@@ -177,6 +183,14 @@ function CreateMCPConnectionDialog({ serverURL, onClose, onCreated }: { serverUR
                 ))}
               </Fieldset.Root>
             </Field.Root>
+            {needsProof && (
+              <CurrentCredentialFields password={currentPassword} code={otpCode} onPassword={setCurrentPassword} onCode={setOtpCode} />
+            )}
+            {failure && (
+              <p role="alert" className="mu-caption text-mu-danger">
+                {t(failure === "verify-error" ? "setting.mcp-connection.verify-error" : "setting.mcp-connection.create-error")}
+              </p>
+            )}
             <Dialog.Footer>
               <Button type="button" variant="ghost" disabled={pending} onClick={onClose}>
                 {t("common.cancel")}

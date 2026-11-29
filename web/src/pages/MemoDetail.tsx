@@ -9,7 +9,6 @@ import { createMemoNavigationState, resolveMemoDetailOrigin } from "@/components
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
-import { MentionResolutionProvider } from "@/contexts/MentionResolutionContext";
 import useMemoDetailError from "@/hooks/useMemoDetailError";
 import { useInfiniteMemoComments, useMemo } from "@/hooks/useMemoQueries";
 import { LEGACY_MEMO_COMMENTS_ANCHOR_ID, MEMO_COMMENTS_ANCHOR_ID } from "@/lib/memo-comments";
@@ -183,72 +182,66 @@ const MemoDetail = () => {
   }
   const contentHidden = isMemoBlurred(memo, userTagsSetting) && !showBlurredContent;
   const parentBlurred = !!parentMemo && isMemoBlurred(parentMemo, userTagsSetting);
-  const mentionResolutionContents = [memo.content, ...comments.map((comment) => comment.content)];
-  const userResolutionNames = Array.from(
-    new Set([memo, ...comments].flatMap((item) => [item.creator, ...(item.reactions ?? []).map((reaction) => reaction.creator)])),
-  );
   return (
     <section className="@container flex min-h-full w-full flex-col items-center pb-8 pt-3 md:pt-6">
-      <MentionResolutionProvider contents={mentionResolutionContents} userNames={userResolutionNames}>
-        <MemoSidebarRegistration
-          memo={memo}
-          parentMemo={parentMemo}
-          parentStatus={parentStatus}
-          onParentRetry={handleParentRetry}
-          from={parentPage}
-          commentCount={commentCount}
-          contentHidden={contentHidden}
-          onEdit={handleEdit}
-          onCommentsOpen={handleCommentsOpen}
-          onCommentCreate={handleCommentCreate}
-          onShareImageOpen={handleShareImageOpen}
-        />
-        <div className="w-full max-w-2xl px-4 sm:px-6">
-          <div className="w-full">
-            {parentStatus && (
-              <div className="mb-2 md:hidden">
-                <MemoParentPlaceholder status={parentStatus} onRetry={handleParentRetry} />
-              </div>
-            )}
-            {parentMemo && (
-              <div className="w-auto inline-block mb-2 md:hidden">
-                <Link
-                  className="px-3 py-1 border border-mu-line rounded-mu-lg max-w-xs w-auto mu-body flex flex-row justify-start items-center flex-nowrap text-mu-text-secondary hover:shadow hover:opacity-80"
-                  to={`/${parentMemo.name}`}
-                  state={createMemoNavigationState(parentPage)}
-                  viewTransition
-                >
-                  <ArrowUpLeftFromCircleIcon className="mu-icon shrink-0 opacity-60 mr-2" />
-                  <span className="truncate">{parentBlurred ? t("memo.parent-memo") : parentMemo.content}</span>
-                </Link>
-              </div>
-            )}
-            <MemoView
-              ref={memoViewRef}
-              key={memo.name}
-              memo={memo}
-              compact={false}
-              parentPage={parentPage}
-              shareImageDialogOpen={shareImageDialogOpen}
-              showBlurredContent={showBlurredContent}
-              onShowBlurredContentChange={handleShowBlurredContentChange}
-              showCreator
-              showPinned
-              onShareImageDialogOpenChange={setShareImageDialogOpen}
-            />
-            <MemoCommentSection
-              ref={commentSectionRef}
-              memo={memo}
-              comments={comments}
-              commentCount={commentCount}
-              parentPage={parentPage}
-              hasMoreComments={hasNextComments}
-              isFetchingMoreComments={isFetchingNextComments}
-              onLoadMoreComments={fetchNextComments}
-            />
-          </div>
+      <MemoSidebarRegistration
+        memo={memo}
+        parentMemo={parentMemo}
+        parentStatus={parentStatus}
+        onParentRetry={handleParentRetry}
+        from={parentPage}
+        commentCount={commentCount}
+        contentHidden={contentHidden}
+        onEdit={handleEdit}
+        onCommentsOpen={handleCommentsOpen}
+        onCommentCreate={handleCommentCreate}
+        onShareImageOpen={handleShareImageOpen}
+      />
+      <div className="w-full max-w-2xl px-4 sm:px-6">
+        <div className="w-full">
+          {parentStatus && (
+            <div className="mb-2 md:hidden">
+              <MemoParentPlaceholder status={parentStatus} onRetry={handleParentRetry} />
+            </div>
+          )}
+          {parentMemo && (
+            <div className="w-auto inline-block mb-2 md:hidden">
+              <Link
+                className="px-3 py-1 border border-mu-line rounded-mu-lg max-w-xs w-auto mu-body flex flex-row justify-start items-center flex-nowrap text-mu-text-secondary hover:shadow hover:opacity-80"
+                to={`/${parentMemo.name}`}
+                state={createMemoNavigationState(parentPage)}
+                viewTransition
+              >
+                <ArrowUpLeftFromCircleIcon className="mu-icon shrink-0 opacity-60 mr-2" />
+                <span className="truncate">{parentBlurred ? t("memo.parent-memo") : parentMemo.content}</span>
+              </Link>
+            </div>
+          )}
+          <MemoView
+            ref={memoViewRef}
+            key={memo.name}
+            memo={memo}
+            compact={false}
+            parentPage={parentPage}
+            shareImageDialogOpen={shareImageDialogOpen}
+            showBlurredContent={showBlurredContent}
+            onShowBlurredContentChange={handleShowBlurredContentChange}
+            showCreator
+            showPinned
+            onShareImageDialogOpenChange={setShareImageDialogOpen}
+          />
+          <MemoCommentSection
+            ref={commentSectionRef}
+            memo={memo}
+            comments={comments}
+            commentCount={commentCount}
+            parentPage={parentPage}
+            hasMoreComments={hasNextComments}
+            isFetchingMoreComments={isFetchingNextComments}
+            onLoadMoreComments={fetchNextComments}
+          />
         </div>
-      </MentionResolutionProvider>
+      </div>
     </section>
   );
 };
