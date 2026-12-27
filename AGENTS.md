@@ -26,6 +26,7 @@ Cat_two is a self-hosted personal note-taking app based on Memos.
   Use the [MCP usage skill](.agents/skills/cat-two-mcp/SKILL.md) when connecting to a deployed instance and organizing notes.
 - On Cat_two Cloud, activate the workspace tools and run `cat-two-doctor` once at the start of development.
   Check session-specific skill resources and MCP availability separately from the installed command-line tools.
+  Use `cat-two-ui --check` for cached Thinkflow resources and `cat-two-mcp-check` for an isolated browser round trip.
 
 ## Documentation
 
@@ -152,6 +153,10 @@ localization, accessibility, and desktop verification. Read it before editing fr
 
 ## CI Reference
 
+- [Security checks](.github/workflows/security-checks.yml) also runs on Mondays at 01:17 UTC. Manual and scheduled runs
+  report direct dependency updates, audit development dependencies and check the embedded SQLite version.
+  Reproduce the version report with `python3 -B scripts/dependency_report.py` after installing web dependencies.
+  Run its offline tests with `python3 -B scripts/dependency_report_test.py`.
 - The [Cat_two Container workflow](.github/workflows/cat-two-container.yml) publishes numbered Docker Hub tags and
   `latest`. See the [development skill](.agents/skills/cat-two-development/SKILL.md) for publication and verification.
 - Development builds use the HEAD committer date in UTC as `YY.MM.D-dev.<sha7>`. Docker Hub uses a separate image tag.

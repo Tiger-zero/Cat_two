@@ -6,6 +6,12 @@
 
 分支推送、面向 main 的拉取请求和合并队列均运行 [Security checks](../../../../.github/workflows/security-checks.yml)。两项检查并行，覆盖所有文件路径。原仓库在 main 上明确请求发布时，直接由正式容器流程执行两项检查。本地无法连接公告服务时，在开发分支核对同一提交的 `Security (web)` 和 `Security (go)` 结果。是否强制阻止合并取决于 GitHub 分支保护设置。
 
+## 每周依赖检查
+
+每周一北京时间 09:17，GitHub Actions 在默认分支运行 [Security checks](https://github.com/Tiger-zero/Cat_two/actions/workflows/security-checks.yml)。也可在这个工作流中选择 Run workflow 和目标分支立即检查。两种方式都运行常规的两项安全扫描，另行审计包括开发工具在内的前端依赖，核对 SQLite 官方版本，并在运行摘要生成依赖更新表。
+
+在仓库根目录执行 `python3 -B scripts/dependency_report.py` 可复查 Go 直接依赖、前端运行依赖和开发依赖的当前版本与可用版本。先按锁文件安装前端依赖。每类按名称显示前 25 项并注明总数。报告只读，发现新版本不会自动升级或发布。版本查询失败时对应分组标记为未完成，任务失败。高危或严重的前端公告及 Go 可达漏洞会使安全检查失败。SQLite 版本提示独立列在摘要中。 [报告脚本](../../../../scripts/dependency_report.py) · [离线测试](../../../../scripts/dependency_report_test.py)
+
 ## 构建和发布镜像
 
 在 GitHub Actions 打开 **Cat_two Container**，选择 `main` 和 `dockerhub` 并运行工作流。Docker Hub 使用仓库 Secrets `DOCKERHUB_USERNAME` 和 `DOCKERHUB_TOKEN`。推送到 `main` 的最新提交消息中包含 `[publish dockerhub]` 时也会触发发布。手动选择 `ghcr` 会将镜像推送到 `ghcr.io/tiger-zero/cat_two`。 [容器工作流](../../../../.github/workflows/cat-two-container.yml)

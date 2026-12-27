@@ -8,6 +8,9 @@ on:
   merge_group:
     types: [checks_requested]
   workflow_dispatch:
+  schedule:
+    # Monday 09:17 Asia/Shanghai, even in weeks without commits.
+    - cron: "17 1 * * 1"
 
 permissions:
   contents: read
@@ -39,3 +42,29 @@ jobs:
         if: matrix.scope == 'web'
       - name: Run the security check
         run: bash scripts/check_security.sh "${{ matrix.scope }}"
+      - name: Test dependency reporting
+        if: matrix.scope == 'web'
+        run: python3 -B scripts/dependency_report_test.py
+
+  dependencies:
+    name: Dependency updates and development audit
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - id: go
+        uses: ./.github/actions/setup-go
+      - id: web
+        uses: ./.github/actions/setup-web
+      - name: List available updates without changing manifests
+        run: python3 -B scripts/dependency_report.py >> "$GITHUB_STEP_SUMMARY"
+      - name: Audit all web dependencies including development tools
+        if: ${{ !cancelled() && steps.web.outcome == 'success' }}
+        working-directory: web
+        run: pnpm audit --audit-level=high
+      - name: Check the embedded SQLite version
+        if: ${{ !cancelled() && steps.go.outcome == 'success' }}
+        run: go run -mod=readonly ./scripts/checksqlite
