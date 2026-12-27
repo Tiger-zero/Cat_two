@@ -24,6 +24,8 @@ Cat_two is a self-hosted personal note-taking app based on Memos.
   Use the [product development skill](.agents/skills/cat-two-product-development/SKILL.md) for feature and API work,
   and the [UI development skill](.agents/skills/cat-two-ui-development/SKILL.md) for desktop design and frontend work.
   Use the [MCP usage skill](.agents/skills/cat-two-mcp/SKILL.md) when connecting to a deployed instance and organizing notes.
+- On Cat_two Cloud, activate the workspace tools and run `cat-two-doctor` once at the start of development.
+  Check session-specific skill resources and MCP availability separately from the installed command-line tools.
 
 ## Documentation
 
@@ -140,6 +142,9 @@ localization, accessibility, and desktop verification. Read it before editing fr
 ## Verification Policy
 
 - Start with affected packages or named tests. Use SQLite for database checks and include race checks for concurrency and lifecycle changes.
+- Before pushing code, dependency or CI changes, run `bash scripts/check_security.sh` from the root.
+  An unreachable advisory service leaves that scan unverified. In that case, verify both [security checks](.github/workflows/security-checks.yml)
+  on the same development commit in CI before merging into `main`. Resolve any findings at the source.
 - Before finishing, run the checks that match the changed surface from "Change Routing". Changes to shared behavior merit the broader Go suite and a full build.
 - Before publishing, verify the release commit through the full CI gate and the SQLite container smoke checks.
 - For docs-only changes, `git diff --check` is sufficient unless the docs include runnable examples that should be tested.

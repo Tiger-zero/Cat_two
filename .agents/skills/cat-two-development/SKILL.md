@@ -45,6 +45,8 @@ Cat_two 是单账户、自托管的个人笔记应用。新实例首次设置时
 | Proto 和生成物 | 运行仓库规定的 `buf generate`、`buf lint` 和格式检查，核对 Go 和 TypeScript 绑定及 MCP 使用的内部 OpenAPI 输出。 [验证命令](../../../AGENTS.md#commands) |
 | 文档 | 运行 `git diff --check`，迁移时核对本地链接、章节锚点和文档覆盖。 |
 
+云环境激活工具后，每次开发开始时运行一次 `cat-two-doctor`。按任务核对会话中可调用的 MCP 工具及技能资源。代码、依赖和 CI 改动推送前运行 `bash scripts/check_security.sh`。遇到网络阻断时，先确认开发分支同一提交的两项在线扫描通过，再同步到 `main`。 [安全预检](references/container-release.md#开发与合并前的安全检查)
+
 发布前，同一提交须通过完整的 CI 检查、生产构建及 SQLite 容器的新装和重建验证。跨端行为按各功能的验收说明复测，例如导入导出时核对正文、附件、标签与引用。 [测试命令](../../../AGENTS.md#verification-policy) · [产品功能开发](../cat-two-product-development/SKILL.md)
 
 ## 部署、镜像和交付
@@ -125,3 +127,4 @@ Cat_two 是单账户、自托管的个人笔记应用。新实例首次设置时
 - **2026-12-27 20:36**　侧栏日历支持近十周和单月两种视图。浅绿表示当天有笔记，灰白表示没有。点击同一天可取消筛选。Chromium 在隔离实例核对了三种主题、窄屏、键盘翻月、跨日、筛选、保存、移入回收站与恢复后的颜色。1382 项前端测试、静态检查和生产构建通过。 [日历交互](../cat-two-product-development/references/product-guide.md#网页里的功能) · [配色表](../cat-two-ui-development/references/desktop-visual-design.md#cat_two-主题)
 - **2026-12-27 21:17**　日历按上海时区的创建日统计和筛选，切换排序或刷新后保留日期范围。叠加筛选无结果时可查看当天全部笔记。悬停与键盘提示移到月份下方，桌面侧栏最窄 272px，日期点击区域至少 24px。静态检查、1393 项前端测试、生产构建、Chromium 应用冒烟和 63 项日历浏览器检查通过。 [日历交互](../cat-two-product-development/references/product-guide.md#网页里的功能) · [主题](../cat-two-ui-development/references/desktop-visual-design.md#cat_two-主题)
 - **2026-12-27 21:25**　修复阻止镜像发布的前后端安全公告。构建镜像与模块使用 Go 1.27.5，更新 x/net 及其必需依赖。前端更新 Vite、React Router 和 DOMPurify。生产依赖审计无已知公告，使用 Go 官方漏洞库快照复测后可达告警从 6 项降为 0 项。模块校验、前端静态检查、207 项相关测试、生产构建和 Chromium 冒烟通过。 [构建与发布](references/container-release.md)
+- **2026-12-27 21:47**　云环境自检覆盖项目技能文件、Go、Node、pnpm、浏览器与安全工具。增加开发安全预检，在分支推送、拉取请求和合并队列分别检查 Web 生产依赖与 Go 可达漏洞。actionlint、9 项本地命令场景和 Web 审计通过。当前云环境无法连接 Go 漏洞库，检查按预期返回失败，需以同一提交的在线扫描核验。 [安全预检](references/container-release.md#开发与合并前的安全检查)

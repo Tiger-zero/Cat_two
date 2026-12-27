@@ -1,5 +1,11 @@
 # Cat_two 镜像构建与发布
 
+## 开发与合并前的安全检查
+
+在仓库根目录运行 `bash scripts/check_security.sh`。默认执行两项检查，一项失败时仍会执行另一项。传入 `web` 或 `go` 可单独复测。前端审计生产依赖的高危和严重公告，后端使用与发布相同版本的 govulncheck 检查服务入口 `./cmd/memos` 可达的漏洞。扫描发现问题或因网络、工具错误未完成时，命令返回非零。 [检查脚本](../../../../scripts/check_security.sh)
+
+分支推送、面向 main 的拉取请求和合并队列均运行 [Security checks](../../../../.github/workflows/security-checks.yml)。两项检查并行，覆盖所有文件路径。原仓库在 main 上明确请求发布时，直接由正式容器流程执行两项检查。本地无法连接公告服务时，在开发分支核对同一提交的 `Security (web)` 和 `Security (go)` 结果。是否强制阻止合并取决于 GitHub 分支保护设置。
+
 ## 构建和发布镜像
 
 在 GitHub Actions 打开 **Cat_two Container**，选择 `main` 和 `dockerhub` 并运行工作流。Docker Hub 使用仓库 Secrets `DOCKERHUB_USERNAME` 和 `DOCKERHUB_TOKEN`。推送到 `main` 的最新提交消息中包含 `[publish dockerhub]` 时也会触发发布。手动选择 `ghcr` 会将镜像推送到 `ghcr.io/tiger-zero/cat_two`。 [容器工作流](../../../../.github/workflows/cat-two-container.yml)

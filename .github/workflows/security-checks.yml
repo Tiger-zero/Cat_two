@@ -1,0 +1,41 @@
+name: Security checks
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+    branches: [main]
+  merge_group:
+    types: [checks_requested]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: Security (${{ matrix.scope }})
+    # The container workflow already gates an explicit main release on both scans.
+    if: >-
+      github.event_name != 'push' || github.repository != 'Tiger-zero/Cat_two' ||
+      github.ref != 'refs/heads/main' || !contains(github.event.head_commit.message, '[publish dockerhub]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [go, web]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-go
+        if: matrix.scope == 'go'
+      - uses: ./.github/actions/setup-web
+        if: matrix.scope == 'web'
+      - name: Run the security check
+        run: bash scripts/check_security.sh "${{ matrix.scope }}"
