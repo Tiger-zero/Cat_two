@@ -65,7 +65,7 @@ func TestMemoStore(t *testing.T) {
 	ts.Close()
 }
 
-func TestVisitActiveMemoTags(t *testing.T) {
+func TestActiveMemoMetadata(t *testing.T) {
 	ctx := t.Context()
 	ts := NewTestingStore(ctx, t)
 	t.Cleanup(func() { require.NoError(t, ts.Close()) })
@@ -83,10 +83,12 @@ func TestVisitActiveMemoTags(t *testing.T) {
 		return memo
 	}
 	root := createMemo("tag-query-root", owner.ID, "项目/Cat", "项目/Cat", "项目/cat")
-	createMemo("tag-query-untagged", owner.ID)
+	untagged := createMemo("tag-query-untagged", owner.ID)
 	createMemo("tag-query-foreign", other.ID, "foreign")
 	archivedState := store.Archived
 	trashed := createMemo("tag-query-trashed", owner.ID, "trashed")
+	annotation := &store.Memo{UID: "annotation", CreatorID: owner.ID, Visibility: store.Private}
+	require.NoError(t, ts.ApplyMemoMutation(ctx, &store.MemoMutation{MemoCreate: annotation, AnnotationTargetID: &trashed.ID}))
 	_, err = ts.ApplyMemoTrash(ctx, &store.MemoTrashMutation{
 		MemoID: trashed.ID, ActorUserID: owner.ID, Action: store.MemoTrashMove, NowTs: time.Now().Unix(),
 	})
@@ -100,11 +102,32 @@ func TestVisitActiveMemoTags(t *testing.T) {
 	var results [][]string
 	require.NoError(t, ts.VisitActiveMemoTags(ctx, owner.ID, func(tags []string) { results = append(results, tags) }))
 	require.Equal(t, [][]string{{"项目/Cat", "项目/Cat", "项目/cat"}}, results)
+	// Keep the edge even when its target is unavailable. The selector must
+	// distinguish this annotation from an independent, untagged note.
+	memos, err := ts.ListReviewMemos(ctx, owner.ID)
+	require.NoError(t, err)
+	require.Equal(t, map[int32]store.ReviewMemo{
+		root.ID:       {UID: root.UID, CreatedTs: root.CreatedTs, Tags: root.Payload.Tags},
+		untagged.ID:   {UID: untagged.UID, CreatedTs: untagged.CreatedTs},
+		annotation.ID: {UID: annotation.UID, CreatedTs: annotation.CreatedTs, SourceID: &trashed.ID},
+	}, memos)
+
+	// An inconsistent second edge must never replace the unavailable source.
+	_, err = ts.GetDriver().GetDB().ExecContext(ctx,
+		"INSERT INTO memo_relation (memo_id, related_memo_id, type) VALUES (?, ?, 'ANNOTATION')", annotation.ID, root.ID)
+	require.NoError(t, err)
+	memos, err = ts.ListReviewMemos(ctx, owner.ID)
+	require.Error(t, err)
+	require.Empty(t, memos)
+
 	_, err = ts.UpdateUser(ctx, &store.UpdateUser{ID: owner.ID, RowStatus: &archivedState})
 	require.NoError(t, err)
 	require.NoError(t, ts.VisitActiveMemoTags(ctx, owner.ID, func([]string) {
 		t.Error("inactive user tags must not be returned")
 	}))
+	memos, err = ts.ListReviewMemos(ctx, owner.ID)
+	require.NoError(t, err)
+	require.Empty(t, memos)
 }
 
 func TestMemoListByTags(t *testing.T) {

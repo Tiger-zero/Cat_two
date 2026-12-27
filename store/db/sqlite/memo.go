@@ -299,12 +299,23 @@ func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo
 	return list, nil
 }
 
-func (d *DB) QueryActiveMemoTags(ctx context.Context, creatorID int32) (*sql.Rows, error) {
+func activeTopLevelMemos(creatorID int32) (string, []any) {
 	var args []any
 	owner := sqliteMemoAccessPredicate(&store.MemoAccessScope{UserID: &creatorID}, "memo", &args)
-	return d.db.QueryContext(ctx, `SELECT json_extract(memo.payload, '$.tags') FROM memo
-		WHERE memo.deleted_ts IS NULL AND `+owner+`
-		AND NOT EXISTS (SELECT 1 FROM memo_relation AS r WHERE r.memo_id = memo.id AND r.type = 'COMMENT')`, args...)
+	return owner + " AND " + topLevelMemoPredicate, args
+}
+
+func (d *DB) QueryActiveMemoTags(ctx context.Context, creatorID int32) (*sql.Rows, error) {
+	where, args := activeTopLevelMemos(creatorID)
+	return d.db.QueryContext(ctx, `SELECT memo.payload -> '$.tags' FROM memo WHERE `+where, args...)
+}
+
+// QueryReviewMemos preserves the annotation edge even if its source is unreadable.
+func (d *DB) QueryReviewMemos(ctx context.Context, creatorID int32) (*sql.Rows, error) {
+	where, args := activeTopLevelMemos(creatorID)
+	return d.db.QueryContext(ctx, `SELECT memo.id, memo.uid, memo.created_ts, memo.payload -> '$.tags', a.related_memo_id
+		FROM memo LEFT JOIN memo_relation AS a ON a.memo_id = memo.id AND a.type = 'ANNOTATION'
+		WHERE `+where, args...)
 }
 
 // CountUserMemos counts all memos owned by the user, including comments and trashed notes.

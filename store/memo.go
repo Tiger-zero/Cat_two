@@ -293,18 +293,65 @@ func (s *Store) VisitActiveMemoTags(ctx context.Context, creatorID int32, visit 
 		if err := rows.Scan(&encoded); err != nil {
 			return err
 		}
-		if len(encoded) == 0 {
-			continue
-		}
-		var tags []string
-		if err := json.Unmarshal(encoded, &tags); err != nil {
-			return errors.Wrap(err, "decode memo tags")
+		tags, err := decodeMemoTags(encoded)
+		if err != nil {
+			return err
 		}
 		if len(tags) > 0 {
 			visit(tags)
 		}
 	}
 	return rows.Err()
+}
+
+func decodeMemoTags(encoded []byte) ([]string, error) {
+	if len(encoded) == 0 {
+		return nil, nil
+	}
+	var tags []string
+	if err := json.Unmarshal(encoded, &tags); err != nil {
+		return nil, errors.Wrap(err, "decode memo tags")
+	}
+	return tags, nil
+}
+
+// ReviewMemo holds only the metadata needed to select a daily review.
+type ReviewMemo struct {
+	UID       string
+	CreatedTs int64
+	Tags      []string
+	SourceID  *int32 // nil unless this is an annotation
+}
+
+// ListReviewMemos indexes the active owner's readable top-level notes by internal ID.
+// A missing source in the index must disqualify its annotation.
+func (s *Store) ListReviewMemos(ctx context.Context, creatorID int32) (map[int32]ReviewMemo, error) {
+	rows, err := s.driver.QueryReviewMemos(ctx, creatorID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	memos := make(map[int32]ReviewMemo)
+	for rows.Next() {
+		var id int32
+		var memo ReviewMemo
+		var encoded []byte
+		if err := rows.Scan(&id, &memo.UID, &memo.CreatedTs, &encoded, &memo.SourceID); err != nil {
+			return nil, err
+		}
+		if _, duplicate := memos[id]; duplicate {
+			return nil, errors.New("ambiguous annotation source")
+		}
+		memo.Tags, err = decodeMemoTags(encoded)
+		if err != nil {
+			return nil, err
+		}
+		memos[id] = memo
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return memos, nil
 }
 
 // CountUserMemos counts the memos a user created, comments included, in every

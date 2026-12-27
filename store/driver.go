@@ -37,6 +37,7 @@ type Driver interface {
 	ListMemos(ctx context.Context, find *FindMemo) ([]*Memo, error)
 	// QueryActiveMemoTags returns one JSON tags column per active top-level memo of the active owner.
 	QueryActiveMemoTags(ctx context.Context, creatorID int32) (*sql.Rows, error)
+	QueryReviewMemos(ctx context.Context, creatorID int32) (*sql.Rows, error)
 	UpdateMemo(ctx context.Context, update *UpdateMemo) error
 	RefreshMemoDerivedPayload(ctx context.Context, refresh *RefreshMemoDerivedPayload) error
 	DeleteMemo(ctx context.Context, delete *DeleteMemo) error
