@@ -7,7 +7,7 @@ repo. If a fact here conflicts with source files or CI config, trust the source 
 
 Cat_two is a self-hosted personal note-taking app based on Memos.
 
-- Backend: Go 1.27.4, net/http, browser Connect RPC, Protocol Buffers and a dedicated MCP transport.
+- Backend: Go 1.27.5, net/http, browser Connect RPC, Protocol Buffers and a dedicated MCP transport.
 - Frontend: React 19, TypeScript 7, Vite 8, Tailwind CSS v4, `@usememos/ui` on Base UI, React Query v5.
 - Storage: a single-account SQLite schema. Incompatible earlier databases are rejected at startup.
 - Generated protocol outputs: Go messages and service bindings in `proto/gen/`, TypeScript in `web/src/types/proto/`. The embedded OpenAPI document supplies MCP tool schemas.
@@ -50,7 +50,7 @@ go test -v ./store/...             # SQLite store and schema tests
 go test -v -race ./server/...      # Server tests with race detector
 go test -v -race ./internal/...    # Internal package tests with race detector
 go test -v -run TestFoo ./core/... # Run matching Go tests in one tree
-go mod tidy -go=1.27.4             # Match CI tidy check
+go mod tidy -go=1.27.5             # Match CI tidy check
 go fix ./...                      # Apply Go modernization fixes
 go fix -diff ./...                 # Match CI modernization check
 golangci-lint run                  # Go lint, config: .golangci.yaml (includes depguard layering rules)
