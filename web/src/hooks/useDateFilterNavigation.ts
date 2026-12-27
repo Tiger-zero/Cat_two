@@ -9,9 +9,12 @@ export const useDateFilterNavigation = (destination?: string) => {
 
   const navigateToDateFilter = useCallback(
     (date: string) => {
-      const nextFilters = replaceFiltersByFactor(filters, "displayTime", [{ factor: "displayTime", value: date }]);
+      const selectedDate = filters.find((filter) => filter.factor === "displayTime")?.value;
+      const clearDate = !destination && selectedDate === date;
+      const nextFilters = replaceFiltersByFactor(filters, "displayTime", clearDate ? [] : [{ factor: "displayTime", value: date }]);
       const nextSearchParams = new URLSearchParams(destination ? undefined : location.search);
-      nextSearchParams.set("filter", stringifyFilters(nextFilters));
+      if (nextFilters.length) nextSearchParams.set("filter", stringifyFilters(nextFilters));
+      else nextSearchParams.delete("filter");
       if (!destination) setFilters(nextFilters);
       navigate({ pathname: destination ?? location.pathname, search: nextSearchParams.toString() });
     },

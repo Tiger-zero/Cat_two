@@ -1,15 +1,8 @@
-import type { MemoTimeBasis } from "@/contexts/ViewContext";
-
 export interface StatisticsViewProps {
   className?: string;
 }
 
-export interface MonthNavigatorProps {
-  visibleMonth: string;
-  onMonthChange: (month: string) => void;
-}
-
 export interface StatisticsData {
+  /** Note counts by creation date in Asia/Shanghai, independent of the list order. */
   activityStats: Record<string, number>;
-  timeBasis: MemoTimeBasis;
 }

@@ -21,7 +21,7 @@ const Harness = ({ destination }: { destination?: string }) => {
 describe("useDateFilterNavigation", () => {
   it("preserves unrelated query parameters while replacing the date filter", async () => {
     render(
-      <MemoryRouter initialEntries={["/?creator=steven&sort=displayTime&filter=tagSearch%3Awork"]}>
+      <MemoryRouter initialEntries={["/?creator=steven&sort=displayTime&filter=tagSearch%3Awork%2CdisplayTime%3A2026-08-01"]}>
         <MemoFilterProvider>
           <Harness />
         </MemoFilterProvider>
@@ -34,22 +34,43 @@ describe("useDateFilterNavigation", () => {
       const params = new URLSearchParams(screen.getByTestId("search").textContent ?? "");
       expect(params.get("sort")).toBe("displayTime");
       expect(params.get("creator")).toBe("steven");
-      expect(params.get("filter")).toContain("tagSearch:work");
-      expect(params.get("filter")).toContain("displayTime:2026-08-02");
+      expect(params.get("filter")).toBe("tagSearch:work,displayTime:2026-08-02");
     });
+
+    fireEvent.click(screen.getByRole("button", { name: "Select date" }));
+    const params = new URLSearchParams(screen.getByTestId("search").textContent ?? "");
+    expect(params.get("filter")).toBe("tagSearch:work");
+    expect(params.get("creator")).toBe("steven");
+    expect(params.get("sort")).toBe("displayTime");
   });
 
-  it("opens Home with the selected date from the trash", () => {
+  it("removes the filter parameter when the only selected day is toggled off", () => {
+    render(
+      <MemoryRouter initialEntries={["/?sort=displayTime"]}>
+        <MemoFilterProvider>
+          <Harness />
+        </MemoFilterProvider>
+      </MemoryRouter>,
+    );
+
+    const selectDate = screen.getByRole("button", { name: "Select date" });
+    fireEvent.click(selectDate);
+    expect(screen.getByTestId("search")).toHaveTextContent("filter=displayTime%3A2026-08-02");
+    fireEvent.click(selectDate);
+    expect(screen.getByTestId("search").textContent).toBe("?sort=displayTime");
+  });
+
+  it.each(["/trash", "/trash?filter=displayTime%3A2026-08-02"])("always opens Home with the selected date from %s", (path) => {
     const destination = "/";
     render(
-      <MemoryRouter initialEntries={["/trash"]}>
+      <MemoryRouter initialEntries={[path]}>
         <MemoFilterProvider>
           <Harness destination={destination} />
         </MemoFilterProvider>
       </MemoryRouter>,
     );
     fireEvent.click(screen.getByRole("button", { name: "Select date" }));
-    expect(screen.getByTestId("pathname")).toHaveTextContent(destination);
+    expect(screen.getByTestId("pathname").textContent).toBe(destination);
     expect(screen.getByTestId("search")).toHaveTextContent("?filter=displayTime%3A2026-08-02");
   });
 });

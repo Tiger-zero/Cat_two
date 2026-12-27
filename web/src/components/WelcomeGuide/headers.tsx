@@ -1,7 +1,7 @@
 import { Badge, Checkbox } from "@usememos/ui";
 import { CalendarDaysIcon, ChevronDownIcon, HashIcon, LockIcon, MoreVerticalIcon, PaperclipIcon, PlusIcon, SearchIcon } from "lucide-react";
 import type { ReactNode } from "react";
-import { MonthCalendar } from "@/components/ActivityCalendar/MonthCalendar";
+import { CalendarGrid, useCalendarDays } from "@/components/ActivityCalendar";
 import { SIDEBAR_ROW_CLASSES, SidebarRowIconSlot, sidebarRowStateClasses } from "@/components/AppSidebar/SidebarRow";
 import SidebarSection from "@/components/AppSidebar/SidebarSection";
 import { sidebarSurfaceVariants } from "@/components/AppSidebar/sidebar-layout";
@@ -115,11 +115,12 @@ export const KeepHeader = () => {
   const { month, today } = currentMonth();
   const days = [today, today - 1, today - 2, today - 9, today - 15].filter((day) => day >= 1);
   const data = Object.fromEntries(days.map((day, index) => [`${month}-${String(day).padStart(2, "0")}`, index === 0 ? 2 : 1]));
+  const cells = useCalendarDays({ month, data, today: `${month}-${String(today).padStart(2, "0")}` });
   const pillClasses = cn(sidebarSurfaceVariants({ role: "navPill" }), sidebarRowStateClasses("current"), "gap-1.5 px-2 mu-body");
   return (
     <Still className="grid gap-4 pt-1 sm:grid-cols-[minmax(0,1fr)_160px]">
-      <div className="mu-caption">
-        <MonthCalendar month={month} data={data} />
+      <div className="@container">
+        <CalendarGrid month={month} days={cells} />
       </div>
       {/* The sidebar fragment needs its own column; on a phone the calendar stands alone. */}
       <div className="mu-compact hidden flex-col gap-3 sm:flex">

@@ -1,17 +1,21 @@
-import type { MemoTimeBasis } from "@/contexts/ViewContext";
+import { calendarDate } from "@/lib/time-zone";
 import type { useTranslate } from "@/utils/i18n";
 
 export type TranslateFunction = ReturnType<typeof useTranslate>;
 
-export const getTooltipText = (count: number, date: string, t: TranslateFunction, timeBasis: MemoTimeBasis = "create_time"): string => {
-  if (count === 0) {
-    return date;
-  }
+const WEEKDAYS = [
+  "common.days.sun",
+  "common.days.mon",
+  "common.days.tue",
+  "common.days.wed",
+  "common.days.thu",
+  "common.days.fri",
+  "common.days.sat",
+] as const;
 
-  const key = timeBasis === "update_time" ? "memo.count-memos-updated-in-date" : "memo.count-memos-in-date";
-  return t(key, {
+export const getTooltipText = (count: number, date: string, t: TranslateFunction): string => {
+  return t("memo.count-memos-in-date", {
     count,
-    memos: count === 1 ? t("common.memo") : t("common.memos"),
-    date,
-  }).toLowerCase();
+    date: `${date} ${t(WEEKDAYS[calendarDate(date).day()])}`,
+  });
 };

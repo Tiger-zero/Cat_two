@@ -18,7 +18,7 @@ import ColumnGrid, { ColumnGridUntrappedProvider, columnCountForWidth, GRID_GAP 
 import MemoFilters from "../MemoFilters";
 import { MEMO_CARD_BASE_CLASSES } from "../MemoView/constants";
 import Placeholder from "../Placeholder";
-import EmptyLine from "./EmptyLine";
+import { FilteredEmptyLine } from "./EmptyLine";
 import MemoListError from "./MemoListError";
 import { estimateMemoCardHeight } from "./memoCardHeight";
 
@@ -129,7 +129,7 @@ function useAutoFetchWhenNotScrollable({
 const PagedMemoList = (props: Props) => {
   const t = useTranslate();
   const { isUserSettingsInitialized } = useAuth();
-  const { filters, removeFilter, setFilters } = useMemoFilterContext();
+  const { filters, removeFilter } = useMemoFilterContext();
   const { setQuickFindOpen } = useAppSidebar();
   const { maxColumns, compactMode, fullWidth } = useView();
   // maxColumns is a ceiling: 1 = single reading column, 0 = as many as fit. The single
@@ -224,12 +224,9 @@ const PagedMemoList = (props: Props) => {
 
   const hasFilters = filters.length > 0;
   const isEmpty = !isDisplayPending && !isError && !isFetchingNextPage && !hasNextPage && displayMemoList.length === 0;
-  const clearFilters = () => {
-    setFilters([]);
-  };
   // No results is neutral and offers the way out; first use belongs to the route.
   const emptyPlaceholder = !isEmpty ? null : hasFilters ? (
-    <EmptyLine message={t("memo.no-matching-memos")} action={t("memo.clear-filters")} onAction={clearFilters} />
+    <FilteredEmptyLine />
   ) : (
     (props.emptyState ?? <Placeholder scene="memo" message={t("message.no-data")} className="w-full" />)
   );

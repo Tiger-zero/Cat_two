@@ -22,12 +22,18 @@ const CollectionStats = ({ summary, loading, desktop }: Props) => {
         className={cn(
           "grid grid-cols-3 divide-x divide-mu-line/70",
           desktop
-            ? "border-b border-mu-line/65 pt-1 pb-4 in-[[data-home-collection]]:border-b-transparent"
+            ? "@max-[284px]/sidebar:grid-cols-[1fr_1fr_1.25fr] border-b border-mu-line/65 pt-1 pb-4 in-[[data-home-collection]]:border-b-transparent in-[[data-home-collection]]:pb-0"
             : "rounded-mu-lg border border-mu-line/70 bg-mu-surface py-2.5 dark:bg-mu-canvas",
         )}
       >
         {metrics.map(({ label, value }) => (
-          <div key={label} className={cn("flex min-w-0 flex-col gap-0.5 px-2.5", desktop && "gap-1 first:ps-2")}>
+          <div
+            key={label}
+            className={cn(
+              "flex min-w-0 flex-col gap-0.5 px-2.5",
+              desktop && "gap-1 @max-[284px]/sidebar:px-1.5 @min-[284px]/sidebar:first:ps-2",
+            )}
+          >
             <dt className="mu-caption text-mu-text-secondary">{label}</dt>
             <dd
               className={cn(

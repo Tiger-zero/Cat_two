@@ -6,8 +6,8 @@ import { useCallback, useEffect, useState } from "react";
  */
 export const SIDEBAR_WIDTH_VAR = "--app-sidebar-width";
 
-/** Leaves room for the month calendar's seven cells when the rail uses its narrow inset. */
-export const SIDEBAR_MIN_WIDTH = 224;
+/** Keep ten 24px calendar targets plus the rail insets and scrollbar on desktop. */
+export const SIDEBAR_MIN_WIDTH = 272;
 /** Wider than this only starves the feed: its columns need 260px each and the rail holds short labels. */
 export const SIDEBAR_MAX_WIDTH = 400;
 export const SIDEBAR_DEFAULT_WIDTH = 320;

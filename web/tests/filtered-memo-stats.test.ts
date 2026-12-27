@@ -3,7 +3,6 @@ import { expect, it, vi } from "vitest";
 import { useFilteredMemoStats } from "@/hooks/useFilteredMemoStats";
 import { useUserStats } from "@/hooks/useUserQueries";
 
-vi.mock("@/contexts/ViewContext", () => ({ useView: () => ({ timeBasis: "create_time" }) }));
 vi.mock("@/hooks/useUserQueries", () => ({ useUserStats: vi.fn(() => ({ isLoading: false })) }));
 
 it("defers sidebar statistics until enabled, with no grouped fallback for a missing account", () => {

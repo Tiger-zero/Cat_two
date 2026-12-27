@@ -56,7 +56,7 @@ const luminance = (color: string): number => {
   }
   const oklch = color.match(/^oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)\s*\)$/);
   if (oklch) return luminanceFromOklch(Number(oklch[1]), Number(oklch[2]), Number(oklch[3]));
-  throw new Error(`Opaque hex or oklch expected for a text pair, got ${color}`);
+  throw new Error(`Opaque hex or oklch expected, got ${color}`);
 };
 
 const contrastRatio = (text: string, background: string): number => {
@@ -68,7 +68,7 @@ const contrast = (text: string, background: string): number => contrastRatio(tok
 
 describe("Paper theme", () => {
   it("sets every theme token", () => {
-    expect([...declarations.keys()].sort()).toEqual([...themeTokens].sort());
+    expect([...declarations.keys()].filter((name) => name.startsWith("--mu-")).sort()).toEqual([...themeTokens].sort());
   });
 
   it("keeps saved selection distinct from hover and well", () => {
@@ -115,13 +115,17 @@ describe("Paper theme", () => {
   });
 });
 
-describe.each(["light", "dark"])("%s theme", (theme) => {
-  const colors = themeColors(defaults, theme);
-  const cssColor = (name: string): string => {
+const colorForTheme = (theme: string) => {
+  const colors = themeColors(defaults + paper, theme);
+  return (name: string): string => {
     const value = colors.get(`--${name}`);
     if (!value) throw new Error(`${theme} does not set --${name}`);
     return value;
   };
+};
+
+describe.each(["light", "dark"])("%s theme", (theme) => {
+  const cssColor = colorForTheme(theme);
 
   it.each([
     ["mu-text", "mu-canvas"],
@@ -136,10 +140,6 @@ describe.each(["light", "dark"])("%s theme", (theme) => {
     ["memos-tag-text", "memos-tag-bg"],
     ["memos-tag-text", "memos-tag-hover"],
     ["memos-on-sidebar-selected", "memos-sidebar-selected"],
-    ["mu-text-secondary", "memos-activity-empty"],
-    ["mu-text", "memos-activity-low"],
-    ["mu-text", "memos-activity-medium"],
-    [theme === "dark" ? "mu-on-primary" : "mu-text", "memos-activity-high"],
   ])("keeps %s on %s readable", (text, background) => {
     expect(contrastRatio(cssColor(text), cssColor(background))).toBeGreaterThanOrEqual(4.5);
   });
@@ -163,5 +163,22 @@ describe.each(["light", "dark"])("%s theme", (theme) => {
   it("keeps the requested selected-row and composer colors", () => {
     expect(cssColor("memos-sidebar-selected")).toBe("#397354");
     expect(cssColor("memos-composer-focus")).toBe("#30cf79");
+  });
+});
+
+describe.each(["light", "dark", "paper"])("%s activity calendar", (theme) => {
+  const cssColor = colorForTheme(theme);
+
+  it("uses the same mint and gray for recorded and empty dates across themes", () => {
+    expect(cssColor("memos-activity-recorded")).toBe("#acdfc6");
+    expect(cssColor("memos-activity-empty")).toBe("#ebedec");
+  });
+
+  it.each(["recorded", "empty"])("distinguishes the extra-contrast edge from %s cells", (fill) => {
+    expect(contrastRatio(cssColor("memos-activity-recorded-edge"), cssColor(`memos-activity-${fill}`))).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(["canvas", "surface"])("keeps the selection outline visible against the %s", (background) => {
+    expect(contrastRatio(cssColor("memos-activity-selected"), cssColor(`mu-${background}`))).toBeGreaterThanOrEqual(3);
   });
 });

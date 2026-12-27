@@ -149,19 +149,6 @@
 }
 
 @layer components {
-  @media (forced-colors: none) {
-    [data-theme="light"] [data-home-collection] {
-      --memos-activity-empty: #efefef;
-      --memos-activity-low: #c2e8d1;
-      --memos-activity-medium: var(--memos-activity-low);
-      --memos-activity-high: var(--memos-activity-low);
-    }
-
-    [data-theme="dark"] [data-home-collection] {
-      --memos-activity-empty: #3d3d3d;
-    }
-  }
-
   /* Mermaid diagrams drawn by Pele take the theme's colors; a new scheme recolors them live. */
   .pele {
     --pele-bg: var(--mu-surface);

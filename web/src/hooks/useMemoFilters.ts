@@ -1,7 +1,6 @@
 import { useMemo } from "react";
 import { type MemoFilter, useMemoFilterContext } from "@/contexts/MemoFilterContext";
-import { type MemoTimeBasis, useView } from "@/contexts/ViewContext";
-import { buildTimestampRangeFilter, getLocalDayTimestampRange, getTimeBasisField } from "@/lib/calendar-utils";
+import { getLocalDayTimestampRange } from "@/lib/calendar-utils";
 import { combineCELFilters } from "@/lib/cel-filter";
 import { buildMemoCreatorFilter } from "@/lib/resource-names";
 
@@ -16,16 +15,9 @@ interface BuildMemoFilterOptions {
   creatorName?: string;
   filters: MemoFilter[];
   includePinned: boolean;
-  /** Which timestamp a `displayTime` day filter selects on; defaults to creation time. */
-  timeBasis?: MemoTimeBasis;
 }
 
-export const buildMemoFilter = ({
-  creatorName,
-  filters,
-  includePinned,
-  timeBasis = "create_time",
-}: BuildMemoFilterOptions): string | undefined => {
+export const buildMemoFilter = ({ creatorName, filters, includePinned }: BuildMemoFilterOptions): string | undefined => {
   const conditions: string[] = [];
 
   if (creatorName) {
@@ -65,7 +57,7 @@ export const buildMemoFilter = ({
     } else if (filter.factor === "displayTime") {
       const range = getLocalDayTimestampRange(filter.value);
       if (range) {
-        conditions.push(buildTimestampRangeFilter(getTimeBasisField(timeBasis), range));
+        conditions.push(`created_ts >= timestamp(${range.startTimestamp}) && created_ts < timestamp(${range.endTimestamp})`);
       }
     }
   }
@@ -77,17 +69,6 @@ export const useMemoFilters = (options: UseMemoFiltersOptions = {}): string | un
   const { creatorName, includePinned = false } = options;
 
   const { filters } = useMemoFilterContext();
-  // The sidebar calendar buckets days by this basis, so a picked day must select on it too.
-  const { timeBasis } = useView();
 
-  return useMemo(
-    () =>
-      buildMemoFilter({
-        creatorName,
-        filters,
-        includePinned,
-        timeBasis,
-      }),
-    [creatorName, filters, includePinned, timeBasis],
-  );
+  return useMemo(() => buildMemoFilter({ creatorName, filters, includePinned }), [creatorName, filters, includePinned]);
 };

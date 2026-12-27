@@ -9,6 +9,16 @@
  */
 @layer mu {
   @media (forced-colors: none) {
+    /* The calendar answers whether a day has notes, independent of their number. */
+    [data-theme="light"],
+    [data-theme="dark"],
+    [data-theme="paper"] {
+      --memos-activity-empty: #ebedec;
+      --memos-activity-recorded: #acdfc6;
+      --memos-activity-recorded-edge: #288460;
+      --memos-activity-selected: #327257;
+    }
+
     [data-theme="light"],
     [data-theme="dark"] {
       --memos-sidebar-selected: #397354;
@@ -42,11 +52,6 @@
       --memos-tag-bg: #e0efe4;
       --memos-tag-hover: #d2e8d9;
       --memos-tag-text: #2b5c45;
-      --memos-activity-empty: #e0e8de;
-      --memos-activity-low: #b9f8cf;
-      --memos-activity-medium: #9ad5b2;
-      --memos-activity-high: #77b897;
-      --memos-activity-today: var(--mu-primary);
       --memos-panel-shadow: 0 1px 2px rgb(24 45 32 / 3%), 0 6px 20px rgb(24 45 32 / 4%);
     }
 
@@ -57,6 +62,7 @@
     }
 
     [data-theme="dark"] {
+      --memos-activity-selected: #a7dbbe;
       --mu-canvas: #121212;
       --mu-surface: var(--mu-canvas);
       --mu-well: #28332c;
@@ -82,11 +88,6 @@
       --memos-tag-bg: #294339;
       --memos-tag-hover: #325245;
       --memos-tag-text: #a8ddc1;
-      --memos-activity-empty: #27332b;
-      --memos-activity-low: #2f503e;
-      --memos-activity-medium: #3c6451;
-      --memos-activity-high: #8fc6a5;
-      --memos-activity-today: var(--mu-primary);
       --memos-panel-shadow: 0 8px 24px rgb(0 0 0 / 13%);
     }
 

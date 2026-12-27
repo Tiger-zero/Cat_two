@@ -78,21 +78,6 @@ describe("memo filters", () => {
     );
   });
 
-  it("selects on update time when that is the basis", () => {
-    const start = new Date("2026-08-01T16:00:00Z");
-    const end = new Date("2026-08-02T16:00:00Z");
-
-    expect(
-      buildMemoFilter({
-        filters: [{ factor: "displayTime", value: "2026-08-02" }],
-        includePinned: false,
-        timeBasis: "update_time",
-      }),
-    ).toBe(
-      `(updated_ts >= timestamp(${Math.floor(start.getTime() / 1000)}) && updated_ts < timestamp(${Math.floor(end.getTime() / 1000)}))`,
-    );
-  });
-
   it("ignores invalid display-time filter values", () => {
     expect(
       buildMemoFilter({

@@ -48,27 +48,22 @@ const CollectionSidebarContent = ({ desktop, unframedHome, destination }: Collec
   });
 
   return (
-    <div className={cn(SIDEBAR_SECTION_STACK_CLASSES, desktop && "gap-7", unframedHome && "gap-9")}>
+    <div className={cn(SIDEBAR_SECTION_STACK_CLASSES, desktop && "gap-7", unframedHome && "gap-4")}>
       {currentUser && <CollectionStats summary={summary} loading={loading} desktop={desktop} />}
       <SidebarSection
         ariaLabel={t("common.calendar")}
         className={
           desktop
             ? cn(
-                "[&_.memos-panel]:py-3 [&_.memos-panel]:shadow-none @min-[284px]/sidebar:[&_.memos-panel]:px-3",
+                "[&_.memos-panel]:shadow-none",
                 unframedHome
-                  ? "[&_.memos-panel]:border-transparent [&_.memos-panel]:bg-mu-canvas"
-                  : "[&_.memos-panel]:bg-mu-surface/75 dark:[&_.memos-panel]:bg-mu-surface",
+                  ? "-mb-3 [&_.memos-panel]:border-transparent [&_.memos-panel]:bg-mu-canvas [&_.memos-panel]:py-0"
+                  : "[&_.memos-panel]:py-3 [&_.memos-panel]:bg-mu-surface/75 dark:[&_.memos-panel]:bg-mu-surface",
               )
             : undefined
         }
       >
-        <StatisticsView
-          statisticsData={statistics}
-          destination={destination}
-          showDateLabels={!unframedHome}
-          onDateSelect={() => setMobileOpen(false)}
-        />
+        <StatisticsView statisticsData={statistics} destination={destination} onDateSelect={() => setMobileOpen(false)} />
       </SidebarSection>
       <div
         className={cn("contents", desktop && !unframedHome && "[--sidebar-list-gap:0.375rem]")}

@@ -1,28 +1,12 @@
-import type { MemoTimeBasis } from "@/contexts/ViewContext";
-
-/** Memo counts keyed by ISO date (`YYYY-MM-DD`). */
+/** Memo counts keyed by ISO date (YYYY-MM-DD). */
 export type CalendarData = Record<string, number>;
 
 export interface CalendarDayCell {
-  /** ISO date, `YYYY-MM-DD`. */
   date: string;
-  /** Day of month, the numeral drawn in the cell. */
-  label: number;
   count: number;
-  /** False for the leading/trailing days that pad the grid out to whole weeks. */
+  /** False for the leading/trailing days that pad a single month. */
   isCurrentMonth: boolean;
+  isFuture: boolean;
   isToday: boolean;
   isSelected: boolean;
-}
-
-export interface MonthCalendarProps {
-  /** Month to render, `YYYY-MM`. */
-  month: string;
-  data: CalendarData;
-  /** ISO date of the day currently used as a filter, if any. */
-  selectedDate?: string;
-  /** Show weekday initials, day numbers, and today's dot. Defaults to true. */
-  showDateLabels?: boolean;
-  onClick?: (date: string) => void;
-  timeBasis?: MemoTimeBasis;
 }

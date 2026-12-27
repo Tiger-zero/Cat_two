@@ -13,7 +13,7 @@ export interface UseMemoSortingResult {
   orderBy: string;
 }
 
-/** The timestamp a memo is ordered and bucketed by under `timeBasis`. */
+/** The timestamp used for ordering the memo list. */
 export const getMemoSortTime = (memo: Memo, timeBasis: MemoTimeBasis): Date | undefined => {
   const timestamp = timeBasis === "update_time" ? memo.updateTime : memo.createTime;
   return timestamp ? timestampDate(timestamp) : undefined;

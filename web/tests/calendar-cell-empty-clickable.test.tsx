@@ -1,146 +1,71 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { CalendarCell } from "@/components/ActivityCalendar/CalendarCell";
-import { MonthCalendar } from "@/components/ActivityCalendar/MonthCalendar";
-import type { CalendarDayCell } from "@/components/ActivityCalendar/types";
+import { CalendarGrid } from "@/components/ActivityCalendar";
+import { buildCalendarDays } from "@/components/ActivityCalendar/calendarDays";
 
-vi.mock("@/contexts/InstanceContext", () => ({ useInstance: () => ({ generalSetting: { weekStartDayOffset: 0 } }) }));
+const today = "2025-05-16";
+const data = { "2025-05-11": 1, "2025-05-12": 2, "2025-05-13": 3, "2025-05-14": 4, "2025-05-15": 40 };
+const getDays = (month?: string, selectedDate?: string) => buildCalendarDays({ month, selectedDate, data, today, weekStartDayOffset: 1 });
+const getDay = (date: string) => screen.getByRole("button", { name: new RegExp(date) });
 
-const makeDay = (overrides: Partial<CalendarDayCell> = {}): CalendarDayCell => ({
-  date: "2025-05-01",
-  label: 1,
-  count: 0,
-  isCurrentMonth: true,
-  isToday: false,
-  isSelected: false,
-  ...overrides,
-});
-
-/** The button spans its column; the square chip inside it carries every visual. */
-const chipOf = (button: HTMLElement) => button.firstElementChild as HTMLElement;
-
-describe("CalendarCell empty-day clickability", () => {
-  it("fires onClick for an in-month day with count=0", () => {
+describe.each([undefined, "2025-05"])("calendar grid (month %s)", (month) => {
+  it("shows only plain color tiles and exposes dates and counts to assistive technology", () => {
     const onClick = vi.fn();
-    render(<CalendarCell day={makeDay()} tooltipText="May 1, 2025" onClick={onClick} />);
-
-    const button = screen.getByRole("button", { name: /May 1, 2025/ });
-    fireEvent.click(button);
-
-    expect(onClick).toHaveBeenCalledWith("2025-05-01");
+    render(<CalendarGrid days={getDays(month)} month={month} onClick={onClick} />);
+    const group = screen.getByRole("group");
+    expect(group.textContent).toBe("");
+    const days = screen.getAllByRole("button");
+    expect(days).toHaveLength(month ? 31 : 70);
+    expect(days.filter((day) => day.tabIndex === 0)).toEqual([getDay(today)]);
+    expect(getDay(today)).toHaveAttribute("aria-current", "date");
+    expect(getDay(today)).toHaveAccessibleName(/0 notes/);
+    for (const day of days) {
+      expect(day.childElementCount).toBe(1);
+      expect(day.firstElementChild).toHaveClass("aspect-square");
+      expect(day.firstElementChild).toBeEmptyDOMElement();
+      expect(day).not.toHaveClass("aspect-square");
+    }
+    fireEvent.click(getDay(today));
+    fireEvent.click(getDay("2025-05-12"));
+    expect(onClick.mock.calls).toEqual([[today], ["2025-05-12"]]);
+    expect(getDay("2025-05-17")).toBeDisabled();
+    fireEvent.click(getDay("2025-05-17"));
+    expect(onClick).toHaveBeenCalledTimes(2);
   });
 
-  it("renders an empty in-month day as interactive (tabIndex 0, not aria-disabled)", () => {
-    render(<CalendarCell day={makeDay()} tooltipText="May 1, 2025" onClick={() => {}} />);
-
-    const button = screen.getByRole("button", { name: /May 1, 2025/ });
-    expect(button).toHaveAttribute("tabindex", "0");
-    expect(button).toHaveAttribute("aria-disabled", "false");
-    expect(button).not.toHaveClass("mu-tooltip-trigger");
-    expect(chipOf(button)).toHaveClass("bg-[var(--memos-activity-empty,var(--mu-well))]");
+  it("uses one fill for every positive count and keeps that fill under selection", () => {
+    const { rerender } = render(<CalendarGrid days={getDays(month, "2025-05-14")} month={month} onClick={vi.fn()} />);
+    expect(getDay("2025-05-10").firstElementChild?.className).toContain("--memos-activity-empty");
+    for (const day of [11, 12, 13, 14, 15]) {
+      const chip = getDay(`2025-05-${day}`).firstElementChild;
+      expect(chip?.className).toContain("--memos-activity-recorded");
+    }
+    const selected = screen.getByRole("button", { pressed: true });
+    expect(selected).toHaveAccessibleName(/2025-05-14/);
+    expect(selected.firstElementChild?.className).toContain("--memos-activity-selected");
+    rerender(<CalendarGrid days={getDays(month, today)} month={month} onClick={vi.fn()} />);
+    expect(getDay(today)).toHaveAttribute("aria-pressed", "true");
+    expect(getDay(today).firstElementChild?.className).toContain("--memos-activity-empty");
   });
 
-  it("still renders a populated in-month day as interactive", () => {
-    const onClick = vi.fn();
-    render(<CalendarCell day={makeDay({ count: 3 })} tooltipText="May 1, 2025" onClick={onClick} />);
-
-    const button = screen.getByRole("button", { name: /May 1, 2025/ });
-    expect(button).toHaveClass("mu-tooltip-trigger");
-    fireEvent.click(button);
-    expect(onClick).toHaveBeenCalledWith("2025-05-01");
-  });
-
-  it.each([
-    [1, "low"],
-    [2, "low"],
-    [3, "medium"],
-    [5, "medium"],
-    [6, "high"],
-  ] as const)("colors %s notes in the %s activity band", (count, band) => {
-    render(<CalendarCell day={makeDay({ count })} tooltipText="May 1, 2025" onClick={() => {}} />);
-    expect(chipOf(screen.getByRole("button"))).toHaveClass(`bg-[var(--memos-activity-${band},var(--mu-selected))]`);
-  });
-
-  it("marks today with a green border and a dot without changing the numeral weight", () => {
-    render(<CalendarCell day={makeDay({ isToday: true })} tooltipText="May 1, 2025" onClick={() => {}} />);
-
-    const button = screen.getByRole("button", { name: /May 1, 2025/ });
-    expect(button).not.toHaveClass("font-semibold", "font-bold");
-    expect(chipOf(button)).toHaveClass("border-[color:var(--memos-activity-today,var(--mu-primary))]");
-    expect(button.querySelector('[aria-hidden="true"]')).toHaveClass("rounded-full");
-  });
-
-  it.each([0, 3])("keeps an unnumbered day with %i notes clickable and accessible without a tooltip", (count) => {
-    const onClick = vi.fn();
-    render(<CalendarCell day={makeDay({ count, isToday: true })} tooltipText="2025-05-01" showDateLabels={false} onClick={onClick} />);
-
-    const button = screen.getByRole("button", { name: "2025-05-01" });
-    expect(button).toHaveAttribute("aria-current", "date");
-    expect(button).toHaveAttribute("tabindex", "0");
-    expect(button).not.toHaveClass("mu-tooltip-trigger");
-    expect(button).not.toHaveAttribute("title");
-    expect(chipOf(button)).toHaveClass("border-[color:var(--memos-activity-today,var(--mu-primary))]");
-    expect(chipOf(button).firstElementChild).toHaveClass("mu-visually-hidden");
-    expect(button.querySelector('[aria-hidden="true"]')).toBeNull();
-    fireEvent.click(button);
-    expect(onClick).toHaveBeenCalledWith("2025-05-01");
-  });
-
-  it("marks the selected filter with a soft fill and accent border", () => {
-    render(<CalendarCell day={makeDay({ isSelected: true })} tooltipText="May 1, 2025" onClick={() => {}} />);
-
-    const button = screen.getByRole("button", { name: /selected/ });
-    expect(chipOf(button)).toHaveClass("bg-mu-selected", "text-mu-text", "border-mu-accent");
-    expect(chipOf(button)).not.toHaveClass("font-medium");
-    expect(chipOf(button)).not.toHaveClass("ring-2", "ring-inset");
-    expect(chipOf(button)).not.toHaveClass("font-semibold", "font-bold");
-  });
-
-  it("keeps the accent fill on a selected empty day under hover", () => {
-    render(<CalendarCell day={makeDay({ isSelected: true })} tooltipText="May 1, 2025" onClick={() => {}} />);
-
-    const chip = chipOf(screen.getByRole("button", { name: /selected/ }));
-    expect(chip).not.toHaveClass("bg-[var(--memos-activity-empty,var(--mu-well))]");
-    expect(chip).toHaveClass("bg-mu-selected");
-  });
-
-  it("caps the chip so a wider container buys hit area, not calendar height", () => {
-    render(<CalendarCell day={makeDay()} tooltipText="May 1, 2025" onClick={() => {}} />);
-
-    const button = screen.getByRole("button", { name: /May 1, 2025/ });
-    // The square lives on the capped chip. Putting it back on the button would make row
-    // height track the column width again, which is what made a widened rail so tall.
-    expect(button).not.toHaveClass("aspect-square");
-    expect(chipOf(button)).toHaveClass("aspect-square", "max-w-7");
-  });
-
-  it("does not render out-of-month days as interactive (no role=button)", () => {
-    render(<CalendarCell day={makeDay({ isCurrentMonth: false })} tooltipText="May 1, 2025" onClick={() => {}} />);
-
-    expect(screen.queryByRole("button")).toBeNull();
+  it("moves in the visual direction and keeps a single tab stop", () => {
+    render(<CalendarGrid days={getDays(month)} month={month} onClick={vi.fn()} />);
+    act(() => getDay(today).focus());
+    fireEvent.keyDown(getDay(today), { key: "ArrowLeft" });
+    const previous = getDay(month ? "2025-05-15" : "2025-05-09");
+    expect(previous).toHaveFocus();
+    expect(previous.tabIndex).toBe(0);
+    expect(getDay(today).tabIndex).toBe(-1);
+    fireEvent.keyDown(previous, { key: "End" });
+    expect(getDay(today)).toHaveFocus();
   });
 });
 
-describe("MonthCalendar date labels", () => {
-  it("omits the weekday row and outside dates in numberless mode, with the same day grid and selection", () => {
-    const selectedDate = "2026-11-24";
-    const props = { month: "2026-11", data: {}, selectedDate, onClick: vi.fn() };
-    const { rerender } = render(<MonthCalendar {...props} showDateLabels={false} />);
-
-    const month = screen.getByRole("group");
-    const grid = month.firstElementChild!;
-    expect(month.children).toHaveLength(1);
-    expect(grid.children).toHaveLength(35);
-    expect(grid.lastElementChild?.textContent).toBe("");
-    const dayButtons = screen.getAllByRole("button");
-    expect(dayButtons).toHaveLength(30);
-    expect(dayButtons.every((button) => chipOf(button).querySelector(".mu-visually-hidden"))).toBe(true);
-    expect(chipOf(screen.getByRole("button", { name: `${selectedDate} (selected)` }))).toHaveClass("bg-mu-selected");
-
-    rerender(<MonthCalendar {...props} />);
-    expect(month.children).toHaveLength(2);
-    expect(month.firstElementChild?.children).toHaveLength(7);
-    expect(screen.getAllByRole("button")).toHaveLength(30);
-    expect(chipOf(screen.getByRole("button", { name: `${selectedDate} (selected)` }))).toHaveTextContent("24");
-  });
+it("does not expose padding and welcome artwork as buttons", () => {
+  const month = "2025-05";
+  const { rerender } = render(<CalendarGrid days={getDays(month)} month={month} onClick={vi.fn()} />);
+  expect(screen.getByRole("group").children).toHaveLength(35);
+  expect(screen.queryByRole("button", { name: /2025-04-30/ })).toBeNull();
+  rerender(<CalendarGrid days={getDays(month)} month={month} />);
+  expect(screen.queryByRole("button")).toBeNull();
 });

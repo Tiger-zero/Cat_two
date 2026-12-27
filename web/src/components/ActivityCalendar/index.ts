@@ -1,2 +1,3 @@
-export { MonthCalendar } from "./MonthCalendar";
-export type { CalendarData, CalendarDayCell, MonthCalendarProps } from "./types";
+export { CalendarGrid } from "./CalendarGrid";
+export { useCalendarDays } from "./calendarDays";
+export type { CalendarData, CalendarDayCell } from "./types";

@@ -108,7 +108,7 @@ export function ViewProvider({ children, enabled = true }: { children: ReactNode
   );
 }
 
-/** Timeline preferences also apply to its sidebar statistics and date filters. */
+/** Timeline layout and ordering are scoped to the home feed. */
 export function TimelineViewProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   return <ViewProvider enabled={pathname === ROUTES.HOME}>{children}</ViewProvider>;

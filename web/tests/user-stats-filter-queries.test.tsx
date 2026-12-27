@@ -2,9 +2,13 @@ import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useWelcomeGuide } from "@/components/WelcomeGuide/useWelcomeGuide";
+import { MemoFilterProvider } from "@/contexts/MemoFilterContext";
 import { useFilteredMemoStats } from "@/hooks/useFilteredMemoStats";
+import { useMemoFilters } from "@/hooks/useMemoFilters";
+import { useMemoSorting } from "@/hooks/useMemoSorting";
 import { useTagCounts, useUserStats } from "@/hooks/useUserQueries";
 
 const clients = vi.hoisted(() => ({
@@ -15,7 +19,7 @@ const authState = {
   currentUser: { name: "users/test", createTime: timestampFromDate(new Date()) },
   isUserSettingsInitialized: true,
 };
-const viewState = { timeBasis: "create_time" };
+const viewState = { timeBasis: "create_time", orderByTimeAsc: false };
 
 vi.mock("@/connect", () => ({
   userServiceClient: clients,
@@ -35,6 +39,7 @@ describe("User statistics filter queries", () => {
     authState.currentUser.createTime = timestampFromDate(new Date());
     authState.isUserSettingsInitialized = true;
     viewState.timeBasis = "create_time";
+    viewState.orderByTimeAsc = false;
     clients.getUserStats.mockReset().mockResolvedValue({ name: "users/test/stats" });
     clients.listUserStats.mockReset().mockResolvedValue({ userStats: [] });
   });
@@ -50,7 +55,7 @@ describe("User statistics filter queries", () => {
       tagCounts: { work: 2, "work/project": 1 },
       dailyActivity: { createdCounts: { "2026-05-01": 1, "2026-05-02": 2 }, updatedCounts: { "2026-05-03": 3 } },
     });
-    const { result, rerender } = renderHook(
+    const { result } = renderHook(
       () => ({
         sidebar: useFilteredMemoStats({ enabled: true, userName: "users/test" }),
         editor: useTagCounts(),
@@ -63,13 +68,48 @@ describe("User statistics filter queries", () => {
     expect(result.current.sidebar.statistics.activityStats).toEqual({ "2026-05-01": 1, "2026-05-02": 2 });
     expect(result.current.sidebar.summary).toEqual({ memoCount: 3, tagCount: 2, recordedDays: 2 });
     expect(result.current.guide.open).toBe(false);
-
-    viewState.timeBasis = "update_time";
-    rerender();
-    expect(result.current.sidebar.statistics.activityStats).toEqual({ "2026-05-03": 3 });
-    expect(result.current.sidebar.summary?.recordedDays).toBe(2);
     expect(clients.getUserStats).toHaveBeenCalledExactlyOnceWith({ name: "users/test", activityByDay: true });
     expect(clients.listUserStats).not.toHaveBeenCalled();
+  });
+
+  it("keeps activity, recorded days and the selected Shanghai creation day stable when sorting by last update", async () => {
+    const createdCounts = { "2026-05-01": 1, "2026-05-02": 2 };
+    clients.getUserStats.mockResolvedValue({
+      totalMemoCount: 3,
+      dailyActivity: { createdCounts, updatedCounts: { "2026-05-03": 3 } },
+    });
+    const QueryWrapper = createWrapper();
+    const { result, rerender } = renderHook(
+      () => ({
+        sidebar: useFilteredMemoStats({ enabled: true, userName: "users/test" }),
+        filter: useMemoFilters(),
+        orderBy: useMemoSorting().orderBy,
+      }),
+      {
+        wrapper: ({ children }) => (
+          <QueryWrapper>
+            <MemoryRouter initialEntries={["/?filter=displayTime%3A2026-05-02"]}>
+              <MemoFilterProvider>{children}</MemoFilterProvider>
+            </MemoryRouter>
+          </QueryWrapper>
+        ),
+      },
+    );
+    await waitFor(() => expect(result.current.sidebar.statistics.activityStats).toEqual(createdCounts));
+    const start = Date.parse("2026-05-01T16:00:00Z") / 1000;
+    const end = Date.parse("2026-05-02T16:00:00Z") / 1000;
+    const filter = `(created_ts >= timestamp(${start}) && created_ts < timestamp(${end}))`;
+    expect(result.current.filter).toBe(filter);
+    expect(result.current.orderBy).toBe("create_time desc");
+
+    viewState.timeBasis = "update_time";
+    viewState.orderByTimeAsc = true;
+    rerender();
+    expect(result.current.orderBy).toBe("update_time asc");
+    expect(result.current.filter).toBe(filter);
+    expect(result.current.sidebar.statistics.activityStats).toEqual(createdCounts);
+    expect(result.current.sidebar.summary?.recordedDays).toBe(2);
+    expect(clients.getUserStats).toHaveBeenCalledExactlyOnceWith({ name: "users/test", activityByDay: true });
   });
 
   it("opens the eligible guide for an empty account", async () => {

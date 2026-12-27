@@ -6,7 +6,7 @@ import { cva } from "class-variance-authority";
  * artwork column. The sidebar carries the package's `mu-compact`, so its md rows and
  * controls are 28px tall. Desktop collection lists use roomier 38px rows.
  */
-export const SIDEBAR_RAIL_CLASSES = "px-3 @max-[245px]/sidebar:px-1.5 @min-[245px]/sidebar:px-4 @min-[284px]/sidebar:px-5";
+export const SIDEBAR_RAIL_CLASSES = "px-3 @max-[276px]/sidebar:px-1.5 @min-[276px]/sidebar:px-4 @min-[284px]/sidebar:px-5";
 // Content rows reserve 20px so 16px icons and 20px marks share a stable label rail.
 export const SIDEBAR_LEADING_SLOT_CLASSES = "flex size-5 shrink-0 items-center justify-center";
 // Compact nav uses the visible 16px glyph itself as the cell, keeping 6px x/y padding.

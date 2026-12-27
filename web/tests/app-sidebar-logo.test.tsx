@@ -34,7 +34,7 @@ vi.mock("@/components/UserMenu", () => ({
 }));
 
 vi.mock("@/components/StatisticsView", () => ({
-  default: ({ showDateLabels = true }: { showDateLabels?: boolean }) => <div data-date-labels={showDateLabels}>Calendar</div>,
+  default: () => <div>Calendar</div>,
 }));
 
 vi.mock("@/components/AppSidebar/TagsSection", () => ({
@@ -71,7 +71,7 @@ vi.mock("@/hooks/useFilteredMemoStats", () => ({
   useFilteredMemoStats: (options: unknown) => {
     filteredStatsHook(options);
     return {
-      statistics: { activityStats: {}, timeBasis: "create_time" },
+      statistics: { activityStats: {} },
       tags: {},
       summary: { memoCount: 3, tagCount: 2, recordedDays: 1 },
       loading: false,
@@ -140,7 +140,7 @@ describe("App sidebar", () => {
     expect(screen.getByRole("link", { name: "common.calendar" }).querySelector(".lucide-calendar-days")).not.toBeNull();
   });
 
-  it("uses unnumbered days on the dark home sidebar and its trash, including after a theme switch", () => {
+  it("keeps calendar state mounted across home, trash and theme changes", () => {
     loadTheme("paper");
     render(
       <MemoryRouter initialEntries={["/"]}>
@@ -148,13 +148,13 @@ describe("App sidebar", () => {
       </MemoryRouter>,
     );
     const calendar = screen.getByText("Calendar");
-    expect(calendar).toHaveAttribute("data-date-labels", "true");
+    expect(calendar).toBeVisible();
     act(() => loadTheme("default-dark"));
-    expect(calendar).toHaveAttribute("data-date-labels", "false");
+    expect(screen.getByText("Calendar")).toBe(calendar);
     fireEvent.click(screen.getByRole("link", { name: "trash.title" }));
-    expect(screen.getByText("Calendar")).toHaveAttribute("data-date-labels", "false");
+    expect(screen.getByText("Calendar")).toBe(calendar);
     act(() => loadTheme("default"));
-    expect(calendar).toHaveAttribute("data-date-labels", "false");
+    expect(screen.getByText("Calendar")).toBe(calendar);
   });
 
   it("shows the account and theme controls and opens search from navigation", () => {
@@ -285,7 +285,7 @@ describe("App sidebar", () => {
     expect(sidebar).toContainElement(trash);
     expect(tags.compareDocumentPosition(trash) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(trash.parentElement).not.toHaveClass("border-t");
-    expect(statistics.parentElement).toHaveClass("gap-9");
+    expect(statistics.parentElement).toHaveClass("gap-4");
     expect(tags.closest("[data-sidebar-collection-list]")).not.toBeNull();
     expect(calendar.closest("[data-sidebar-collection-list]")).toBeNull();
     const counts = within(statistics).getAllByRole("definition");

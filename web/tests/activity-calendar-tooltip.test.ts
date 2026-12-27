@@ -9,18 +9,15 @@ const t = ((key: string, vars?: Record<string, unknown>) => {
 }) as Parameters<typeof getTooltipText>[2];
 
 describe("getTooltipText", () => {
-  it("returns just the date when count is 0", () => {
-    expect(getTooltipText(0, "2026-05-02", t)).toBe("2026-05-02");
+  it("includes the weekday and count even when the date is empty", () => {
+    const text = getTooltipText(0, "2026-05-02", t);
+    expect(text).toContain("2026-05-02 common.days.sat");
+    expect(text).toContain("count=0");
   });
 
-  it("uses the created-tooltip key for create_time basis (default)", () => {
+  it("labels the number of notes created that day", () => {
     const out = getTooltipText(3, "2026-05-02", t);
-    expect(out.toLowerCase()).toContain("memo.count-memos-in-date");
-    expect(out.toLowerCase()).not.toContain("updated");
-  });
-
-  it("uses the updated-tooltip key for update_time basis", () => {
-    const out = getTooltipText(3, "2026-05-02", t, "update_time");
-    expect(out.toLowerCase()).toContain("memo.count-memos-updated-in-date");
+    expect(out).toContain("memo.count-memos-in-date");
+    expect(out).toContain("count=3");
   });
 });
