@@ -17,6 +17,11 @@ Cat_two 的唯一数据库是 SQLite。仓库开发流程、验证和镜像交�
 - 更新使用读取时的 `revision` 作为 `expectedRevision`。`updateMask` 明确选中的字段，更新 `content` 时提交完整 Markdown。版本冲突时保留草稿和待上传附件，重新取回服务端内容后核对。局部修改继续尊重其他字段已有状态。 [更新协议](../../../proto/api/memo_service.proto) · [MCP 示例](references/external-api.md#mcp-查找与共同创作)
 - 网页草稿首次成功保存时，由服务端记录笔记的 `createTime`。已有笔记在网页编辑器内的创建时间为只读，更新时间可调整。日期筛选、按日统计与 MCP 日期使用 `Asia/Shanghai`。日历和按日筛选只看笔记创建日期，切换到按更新时间排序仅改变列表顺序。首页再次点同一日期可取消日期筛选。标签路径用 `/` 分层，选父标签时纳入子路径。笔记列表使用稳定分页参数，支持关键词、CEL、日期范围、媒体、来源和标签分组。旧链接中多个标签仍须全部命中。 [网页组合筛选](references/external-api.md#网页组合筛选) [日期工具](../../../web/src/lib/calendar-utils.ts) · [统计和标签接口](references/external-api.md#统计和标签) · [CEL](../../../filter/README.md)
 
+## 找相关
+
+- [查询](../../../store/db/sqlite/memo_related.go) 在同一只读事务中核对作者、未回收的顶层笔记、现存批注来源链、模糊标签与「永不回顾」。当前笔记也需通过核验。普通回顾的日期及入选范围不限制这次查询。彻底删除来源时，沿用现有规则清除关联，仍存在的独立批注按自身权限和标签判断。
+- [排序](../../../core/review/related.go) 每条只保留最强原因，依次为双向显式引用、直接批注或来源、共同完整叶标签。同级按共同叶标签数量降序、创建时间降序、资源名升序取前 5 条。隐藏同标签时优先排除重叠的引用和批注。只读取入选摘要，不写任何关系。[网页接口](references/external-api.md#找相关)
+
 ## 正文历史
 
 SQLite [迁移](../../../store/migration/sqlite/26.12.28.sql) 在正文确实改变时，在原事务内保存旧 Markdown、作者、笔记 ID、修订及覆盖时刻。网页、MCP、覆盖导入和批量标签重写共用同一规则，快照失败则原提交回滚。只改附件、关联、置顶或时间不新增历史。按写入时刻保留 30 天，不依赖旧正文文件。查阅和恢复的边界见[版本接口](references/external-api.md#正文历史)与[备份和升级](references/deployment.md#备份和升级)。

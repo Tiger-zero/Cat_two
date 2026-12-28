@@ -40,6 +40,7 @@ const (
 	MemoService_BatchGetLinkMetadata_FullMethodName = "/memos.api.MemoService/BatchGetLinkMetadata"
 	MemoService_ListMemoVersions_FullMethodName     = "/memos.api.MemoService/ListMemoVersions"
 	MemoService_GetMemoVersion_FullMethodName       = "/memos.api.MemoService/GetMemoVersion"
+	MemoService_ListRelatedMemos_FullMethodName     = "/memos.api.MemoService/ListRelatedMemos"
 )
 
 // MemoServiceClient is the client API for MemoService service.
@@ -110,6 +111,8 @@ type MemoServiceClient interface {
 	ListMemoVersions(ctx context.Context, in *ListMemoVersionsRequest, opts ...grpc.CallOption) (*ListMemoVersionsResponse, error)
 	// GetMemoVersion reads one snapshot. Restore through a conditional UpdateMemo.
 	GetMemoVersion(ctx context.Context, in *GetMemoVersionRequest, opts ...grpc.CallOption) (*MemoVersion, error)
+	// ListRelatedMemos explains up to five readable connections without creating relations.
+	ListRelatedMemos(ctx context.Context, in *ListRelatedMemosRequest, opts ...grpc.CallOption) (*ListRelatedMemosResponse, error)
 }
 
 type memoServiceClient struct {
@@ -320,6 +323,16 @@ func (c *memoServiceClient) GetMemoVersion(ctx context.Context, in *GetMemoVersi
 	return out, nil
 }
 
+func (c *memoServiceClient) ListRelatedMemos(ctx context.Context, in *ListRelatedMemosRequest, opts ...grpc.CallOption) (*ListRelatedMemosResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListRelatedMemosResponse)
+	err := c.cc.Invoke(ctx, MemoService_ListRelatedMemos_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MemoServiceServer is the server API for MemoService service.
 // All implementations must embed UnimplementedMemoServiceServer
 // for forward compatibility.
@@ -388,6 +401,8 @@ type MemoServiceServer interface {
 	ListMemoVersions(context.Context, *ListMemoVersionsRequest) (*ListMemoVersionsResponse, error)
 	// GetMemoVersion reads one snapshot. Restore through a conditional UpdateMemo.
 	GetMemoVersion(context.Context, *GetMemoVersionRequest) (*MemoVersion, error)
+	// ListRelatedMemos explains up to five readable connections without creating relations.
+	ListRelatedMemos(context.Context, *ListRelatedMemosRequest) (*ListRelatedMemosResponse, error)
 	mustEmbedUnimplementedMemoServiceServer()
 }
 
@@ -457,6 +472,9 @@ func (UnimplementedMemoServiceServer) ListMemoVersions(context.Context, *ListMem
 }
 func (UnimplementedMemoServiceServer) GetMemoVersion(context.Context, *GetMemoVersionRequest) (*MemoVersion, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetMemoVersion not implemented")
+}
+func (UnimplementedMemoServiceServer) ListRelatedMemos(context.Context, *ListRelatedMemosRequest) (*ListRelatedMemosResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListRelatedMemos not implemented")
 }
 func (UnimplementedMemoServiceServer) mustEmbedUnimplementedMemoServiceServer() {}
 func (UnimplementedMemoServiceServer) testEmbeddedByValue()                     {}
@@ -839,6 +857,24 @@ func _MemoService_GetMemoVersion_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MemoService_ListRelatedMemos_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRelatedMemosRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoServiceServer).ListRelatedMemos(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoService_ListRelatedMemos_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoServiceServer).ListRelatedMemos(ctx, req.(*ListRelatedMemosRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MemoService_ServiceDesc is the grpc.ServiceDesc for MemoService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -925,6 +961,10 @@ var MemoService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetMemoVersion",
 			Handler:    _MemoService_GetMemoVersion_Handler,
+		},
+		{
+			MethodName: "ListRelatedMemos",
+			Handler:    _MemoService_ListRelatedMemos_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

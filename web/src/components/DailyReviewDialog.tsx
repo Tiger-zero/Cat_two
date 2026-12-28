@@ -10,6 +10,7 @@ import {
 } from "@/components/AppSidebar/SidebarRow";
 import AnnotationEditorDialog from "@/components/MemoActionMenu/AnnotationEditorDialog";
 import { AttachmentRows } from "@/components/MemoMetadata/Attachment";
+import RelatedMemosDialog from "@/components/RelatedMemosDialog";
 import ReviewRuleDialog from "@/components/ReviewRuleDialog";
 import { ReviewVisibilityContext } from "@/contexts/AppSidebarContext";
 import { useDailyReview } from "@/hooks/useDailyReview";
@@ -118,6 +119,7 @@ function ReviewCard({
     <>
       <div className="flex flex-wrap items-center gap-2 mu-caption tabular-nums text-mu-text-secondary">
         {created && <time dateTime={created.toISOString()}>{inAppTimeZone(created).format("YYYY-MM-DD HH:mm")}</time>}
+        {memo && entry && <RelatedMemosDialog key={entry.memo} memo={memo} fromReview />}
         {entry && !pending && <span>{t(entry.state === ReviewState.READ ? "daily-review.read" : "daily-review.skipped")}</span>}
         {!entry && <span>{t("review-annotation.totals", { read, skipped: batch.processedCount - read })}</span>}
         {count > 0 && <span role="status">{t("review-annotation.count", { total: count })}</span>}

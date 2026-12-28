@@ -8,14 +8,40 @@ import { type ReviewDay, ReviewState, type SetReviewStateRequest } from "@/types
 import { useToday } from "./useToday";
 
 export const dailyReviewKey = ["daily-review"] as const;
-const reviewOptions = { retry: false, gcTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false };
+export const reviewOptions = { retry: false, gcTime: 0, refetchOnWindowFocus: false, refetchOnReconnect: false };
 const active = () => document.visibilityState === "visible" && navigator.onLine;
+
+export function useReviewVisibility(queryKey: readonly string[], opened?: string) {
+  const client = useQueryClient();
+  const [visible, setVisible] = useState(active);
+  // Reset, rather than invalidate, so a previously readable card never
+  // remains on screen while the server rechecks permissions.
+  useEffect(() => {
+    const refresh = () => {
+      const ready = active();
+      setVisible(ready);
+      if (ready && (!opened || getToday() === opened)) void client.resetQueries({ queryKey });
+    };
+    document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
+    window.addEventListener("offline", refresh);
+    return () => {
+      document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
+      window.removeEventListener("offline", refresh);
+    };
+  }, [client, opened, queryKey]);
+
+  return visible;
+}
 
 export function useDailyReview(account: string) {
   const client = useQueryClient();
   const [opened] = useState(getToday);
   const key = [...dailyReviewKey, account, opened];
-  const [visible, setVisible] = useState(active);
+  const visible = useReviewVisibility(dailyReviewKey, opened);
   const [picked, pick] = useState<string>();
   // Only a resource name survives a reload. Keep the two writes separate:
   // retrying progress must never create another annotation.
@@ -29,26 +55,6 @@ export function useDailyReview(account: string) {
   });
   const latest = useRef(0n);
   const newDay = useToday() !== opened;
-
-  // Reset, rather than invalidate, so a previously readable card never
-  // remains on screen while the server rechecks permissions.
-  useEffect(() => {
-    const refresh = () => {
-      const ready = active();
-      setVisible(ready);
-      if (ready && getToday() === opened) void client.resetQueries({ queryKey: dailyReviewKey });
-    };
-    document.addEventListener("visibilitychange", refresh);
-    window.addEventListener("focus", refresh);
-    window.addEventListener("online", refresh);
-    window.addEventListener("offline", refresh);
-    return () => {
-      document.removeEventListener("visibilitychange", refresh);
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("online", refresh);
-      window.removeEventListener("offline", refresh);
-    };
-  }, [client, opened]);
 
   const day = useQuery({
     ...reviewOptions,

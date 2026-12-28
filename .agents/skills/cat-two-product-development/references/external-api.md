@@ -28,6 +28,10 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 - 创建范围含首尾两天，按上海起日零点到末日的次日零点前计算。与单日 `displayTime` 互相替换，排序不影响范围。损坏的范围不返回笔记。
 - 保存链接时先用 `encodeURIComponent` 编码各值，拼成逗号分隔的 `factor:value` 后交给 `URLSearchParams`。例如标签 `a,b` 最终为 `/?filter=includeAny%3Aa%252Cb`。含作者条件的完整表达式上限是 8,192 个 Unicode 码点。
 
+## 找相关
+
+仅网页会话可调用 [MemoService.ListRelatedMemos](../../../../server/api/memo_related.go)。传入 `parent`（如 `memos/draft`）和可选的 `hideSharedTags`，每项包含资源名、创建时间、纯文字摘要、最强匹配原因及共同叶标签。返回最多 5 项，过滤后可为空。来源不存在或不可读时统一返回 `NotFound`，隐私规则无法核实时返回 `FailedPrecondition`。客户端重新核验时先清空结果。查询不创建引用、回顾清单或阅读记录，MCP 工具保持不变。
+
 ## 正文历史
 
 只有持有效网页登录会话的作者能查看未回收笔记的历史。两个只读方法都接收 `parent`（如 `memos/draft`）。MCP 写入也保留旧版本，MCP 工具目录不增加历史读取方法。[协议](../../../../proto/api/memo_service.proto) · [服务](../../../../server/api/memo_history.go)
@@ -44,7 +48,7 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 
 `GetReviewItem` 返回的笔记含来源修订和叶标签。`CreateReviewAnnotation` 携带 `day`、`expected_revision` 和完整的 `create`，其中 `memo_id` 固定，`idempotent` 为真，`memo.annotation_of` 指向原卡。响应丢失时重发原请求，确认 `memo_name` 后再写已读。进度失败只重试 `SetReviewState`。跨日禁止新建旧批注或补写进度。
 
-`review.changed` 通知仅含事件类型，客户端重新核验。阅读与更新进度不会延长 45 分钟的无编辑期限。MCP 无回顾工具。 [实现](../../../../server/api/review_service.go)
+收到 `review.changed` 后，客户端清空回顾和相关笔记的旧预览，再向服务端核验。修改标签设置时，通知额外携带 `tagsChanged: true`，提示各窗口同步本人的模糊规则。阅读与更新进度不会延长 45 分钟的无编辑期限。MCP 无回顾工具。 [实现](../../../../server/api/review_service.go)
 
 ## MCP 查找与共同创作
 
@@ -96,7 +100,7 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 
 ## 变更通知和收件
 
-- 网页连接 `GET /internal/sse` 接收变更通知。收到 `{"type":"memo.changed"}` 后重新读取列表或详情。通知只包含事件类型。SSE 只发送连接期间的事件，断线重连后重新查询。 [SSE 路由](../../../../server/api/sse_handler.go) · [事件定义](../../../../server/api/sse_hub.go)
+- 网页连接 `GET /internal/sse` 接收变更通知。收到 `{"type":"memo.changed"}` 后重新读取列表或详情。通知不含笔记、标签名或账号信息。SSE 只发送连接期间的事件，断线重连后重新查询笔记和设置。 [SSE 路由](../../../../server/api/sse_handler.go) · [事件定义](../../../../server/api/sse_hub.go)
 - Telegram Bot 私聊通过长轮询主动接收消息。企业微信自建应用走 `/integrations/wecom` 的 `GET` 验证及 `POST` 回调，校验签名并解密消息。启用前按部署说明配置发件人。接入只保存纯文本，由唯一活跃管理员持有，加入渠道标签，按消息 ID 去重，保存后尝试回复 `Yes!`。 [收件配置](deployment.md#telegram-和企业微信收件) · [写入与去重](../../../../server/api/memo_capture.go)
 - 「通知」和「网络」使用 `/internal/notificationSettings` 和 `/internal/networkSettings` 的 `GET` 与 `PATCH`，要求活跃的管理员网页登录会话。读取返回启用状态、来源、渠道标识及凭据是否已设置。网络设置通过 `proxyAddress` 返回已保存代理的协议、主机和端口。完整代理 URL 通过 `proxyUrl` 写入，代理认证信息和渠道密钥只写。渠道密钥留空保留旧值。 [设置接口](../../../../server/api/capture_settings.go)
 - 企业微信配置中的 `wecom.callbackUrl` 是可读的手动公网地址。`PATCH` 省略该字段时保留原值，传空字符串时清除。`wecomDefaultCallbackUrl` 来自符合格式的实例公网域名。两者都支持 HTTP 或 HTTPS 和显式端口，填写裸域名时默认使用 HTTPS。保存只校验格式，公网连通性以企业微信后台的 GET 验证为准。 [地址格式](../../../../core/messagecapture/wecom_callback.go) · [接收消息与事件](https://developer.work.weixin.qq.com/document/path/90238)

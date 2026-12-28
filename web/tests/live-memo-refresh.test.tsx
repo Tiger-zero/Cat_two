@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   getRequestToken: vi.fn(),
+  refetchSettings: vi.fn(),
   refreshAccessToken: vi.fn(),
 }));
 
@@ -14,7 +15,7 @@ vi.mock("@/connect", () => ({
 }));
 
 vi.mock("@/contexts/AuthContext", () => ({
-  useAuth: () => ({ currentUser: { name: "users/test" } }),
+  useAuth: () => ({ currentUser: { name: "users/test" }, refetchSettings: mocks.refetchSettings }),
 }));
 
 vi.mock("@/hooks/useAttachmentQueries", () => ({
@@ -186,6 +187,7 @@ describe("useLiveMemoRefresh", () => {
   beforeEach(() => {
     visibilityState = "visible";
     TestBroadcastChannel.channels.clear();
+    mocks.refetchSettings.mockResolvedValue(undefined);
     mocks.getRequestToken.mockResolvedValue("access-token");
     mocks.refreshAccessToken.mockResolvedValue(undefined);
   });
@@ -236,6 +238,14 @@ describe("useLiveMemoRefresh", () => {
     expect(firstReset).toHaveBeenCalledWith({ queryKey: ["daily-review"] });
     expect(firstInvalidate).not.toHaveBeenCalled();
     expect(secondInvalidate).not.toHaveBeenCalled();
+    expect(mocks.refetchSettings).not.toHaveBeenCalled();
+
+    act(() => {
+      streamControllers[0].enqueue(new TextEncoder().encode('data: {"type":"review.changed","tagsChanged":true}\n\n'));
+    });
+    await waitFor(() => expect(mocks.refetchSettings).toHaveBeenCalledTimes(2));
+    expect(firstReset).toHaveBeenCalledTimes(2);
+    expect(secondReset).toHaveBeenCalledTimes(2);
 
     act(() => {
       streamControllers[0].enqueue(new TextEncoder().encode('data: {"type":"memo.changed"}\n\n'));
@@ -252,13 +262,13 @@ describe("useLiveMemoRefresh", () => {
     expect(firstInvalidate).not.toHaveBeenCalledWith({ queryKey: ["spaces"], refetchType: "active" });
     expect(secondInvalidate).not.toHaveBeenCalledWith({ queryKey: ["spaces"], refetchType: "active" });
 
-    expect(firstReset).toHaveBeenCalledTimes(2);
-    expect(secondReset).toHaveBeenCalledTimes(2);
+    expect(firstReset).toHaveBeenCalledTimes(3);
+    expect(secondReset).toHaveBeenCalledTimes(3);
     // A revoked session closes the stream without sending a final event.
     act(() => streamControllers[0].close());
     await flushAsyncWork();
-    expect(secondReset).toHaveBeenCalledTimes(3);
-    expect(firstReset).toHaveBeenCalledTimes(3);
+    expect(secondReset).toHaveBeenCalledTimes(4);
+    expect(firstReset).toHaveBeenCalledTimes(4);
     first.unmount();
     second.unmount();
   });

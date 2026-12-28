@@ -155,7 +155,7 @@ func TestDailyReviewProjectsOnlyEligibleLocalContent(t *testing.T) {
 		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"tags"}},
 	})
 	require.NoError(t, err)
-	require.Equal(t, reviewChangedSSEFrame, string(mustReceive(t, client.events, time.Second)))
+	require.Equal(t, "data: {\"type\":\"review.changed\",\"tagsChanged\":true}\n\n", string(mustReceive(t, client.events, time.Second)))
 	item, err = s.GetReviewItem(ctx, request)
 	require.NoError(t, err)
 	require.Nil(t, item.Memo)

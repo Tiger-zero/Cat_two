@@ -19,20 +19,20 @@ func (d *DB) ListReviewMemos(ctx context.Context, owner int32) (map[int32]store.
 	return reviewMemos(ctx, d.db, owner, "")
 }
 
-// Once a batch exists, fetch only its remaining cards and their sources. UNION
-// terminates even for cycles. Keep edges to absent sources to fail closed.
-func reviewMemos(ctx context.Context, tx dbExecutor, owner int32, day string) (map[int32]store.ReviewMemo, error) {
+// If roots is supplied, load only those IDs and their annotation sources.
+// UNION terminates cycles. Keep edges to absent sources to fail closed.
+func reviewMemos(ctx context.Context, tx dbExecutor, owner int32, roots string, rootArgs ...any) (map[int32]store.ReviewMemo, error) {
 	where, args := activeTopLevelMemos(owner)
 	query := `SELECT memo.id,memo.uid,memo.created_ts,memo.payload -> '$.tags',a.related_memo_id
 	FROM memo LEFT JOIN memo_relation AS a ON a.memo_id=memo.id AND a.type='ANNOTATION'
 	WHERE ` + where
-	if day != "" {
+	if roots != "" {
 		query += ` AND memo.id IN (
 			WITH RECURSIVE sources(id) AS (
-				SELECT memo_id FROM review_item WHERE user_id=? AND day=? AND state<>3
+				` + roots + `
 				UNION SELECT r.related_memo_id FROM memo_relation r JOIN sources s ON r.memo_id=s.id WHERE r.type='ANNOTATION'
 			) SELECT id FROM sources)`
-		args = append(args, owner, day)
+		args = append(args, rootArgs...)
 	}
 	rows, err := tx.QueryContext(ctx, query, args...)
 	if err != nil {
@@ -173,6 +173,20 @@ func reviewRows(ctx context.Context, tx dbExecutor, owner int32, day string) ([]
 	return result, rows.Err()
 }
 
+func reviewEligibility(ctx context.Context, tx dbExecutor, owner int32, memos map[int32]store.ReviewMemo, cutoff time.Time, scope *store.ReviewRule, never []string) (func(int32) bool, error) {
+	var raw []byte
+	err := tx.QueryRowContext(ctx, `SELECT value FROM user_setting WHERE user_id=? AND key='TAGS'`, owner).Scan(&raw)
+	tags := &storepb.TagsUserSetting{}
+	if err == nil {
+		if err := protojson.Unmarshal(raw, tags); err != nil {
+			return nil, store.ErrReviewPrivacy
+		}
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+	return store.ReviewEligibility(tags, memos, cutoff, scope, never)
+}
+
 // refreshReview is also called within mutations. A transient privacy change
 // therefore survives undo, even if no client read the intermediate state.
 func refreshReview(ctx context.Context, tx dbExecutor, req *store.ReviewMutation, batch *store.ReviewDay, settings *store.ReviewSettings, scope *store.ReviewRule) error {
@@ -181,24 +195,13 @@ func refreshReview(ctx context.Context, tx dbExecutor, req *store.ReviewMutation
 	if err != nil || len(rows) == 0 {
 		return err
 	}
-	memos, err := reviewMemos(ctx, tx, owner, day)
+	memos, err := reviewMemos(ctx, tx, owner, "SELECT memo_id FROM review_item WHERE user_id=? AND day=? AND state<>3", owner, day)
 	if err != nil {
-		return err
-	}
-	var raw string
-	err = tx.QueryRowContext(ctx, `SELECT value FROM user_setting WHERE user_id=? AND key='TAGS'`, owner).Scan(&raw)
-	tags := &storepb.TagsUserSetting{}
-	if err == nil {
-		if err := protojson.Unmarshal([]byte(raw), tags); err != nil {
-			// An unreadable blur policy hides cards but must not block a note write.
-			settings = nil
-		}
-	} else if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
 	var eligible func(int32) bool
 	if settings != nil {
-		eligible, err = store.ReviewEligibility(tags, memos, req.Today, scope, settings.Never)
+		eligible, err = reviewEligibility(ctx, tx, owner, memos, req.Today, scope, settings.Never)
 		if err != nil && !errors.Is(err, store.ErrReviewPrivacy) {
 			return err
 		}

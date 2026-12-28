@@ -89,6 +89,9 @@ const (
 	// MemoServiceGetMemoVersionProcedure is the fully-qualified name of the MemoService's
 	// GetMemoVersion RPC.
 	MemoServiceGetMemoVersionProcedure = "/memos.api.MemoService/GetMemoVersion"
+	// MemoServiceListRelatedMemosProcedure is the fully-qualified name of the MemoService's
+	// ListRelatedMemos RPC.
+	MemoServiceListRelatedMemosProcedure = "/memos.api.MemoService/ListRelatedMemos"
 )
 
 // MemoServiceClient is a client for the memos.api.MemoService service.
@@ -154,6 +157,8 @@ type MemoServiceClient interface {
 	ListMemoVersions(context.Context, *connect.Request[api.ListMemoVersionsRequest]) (*connect.Response[api.ListMemoVersionsResponse], error)
 	// GetMemoVersion reads one snapshot. Restore through a conditional UpdateMemo.
 	GetMemoVersion(context.Context, *connect.Request[api.GetMemoVersionRequest]) (*connect.Response[api.MemoVersion], error)
+	// ListRelatedMemos explains up to five readable connections without creating relations.
+	ListRelatedMemos(context.Context, *connect.Request[api.ListRelatedMemosRequest]) (*connect.Response[api.ListRelatedMemosResponse], error)
 }
 
 // NewMemoServiceClient constructs a client for the memos.api.MemoService service. By default, it
@@ -287,6 +292,12 @@ func NewMemoServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(memoServiceMethods.ByName("GetMemoVersion")),
 			connect.WithClientOptions(opts...),
 		),
+		listRelatedMemos: connect.NewClient[api.ListRelatedMemosRequest, api.ListRelatedMemosResponse](
+			httpClient,
+			baseURL+MemoServiceListRelatedMemosProcedure,
+			connect.WithSchema(memoServiceMethods.ByName("ListRelatedMemos")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -312,6 +323,7 @@ type memoServiceClient struct {
 	batchGetLinkMetadata *connect.Client[api.BatchGetLinkMetadataRequest, api.BatchGetLinkMetadataResponse]
 	listMemoVersions     *connect.Client[api.ListMemoVersionsRequest, api.ListMemoVersionsResponse]
 	getMemoVersion       *connect.Client[api.GetMemoVersionRequest, api.MemoVersion]
+	listRelatedMemos     *connect.Client[api.ListRelatedMemosRequest, api.ListRelatedMemosResponse]
 }
 
 // ListMemos calls memos.api.MemoService.ListMemos.
@@ -414,6 +426,11 @@ func (c *memoServiceClient) GetMemoVersion(ctx context.Context, req *connect.Req
 	return c.getMemoVersion.CallUnary(ctx, req)
 }
 
+// ListRelatedMemos calls memos.api.MemoService.ListRelatedMemos.
+func (c *memoServiceClient) ListRelatedMemos(ctx context.Context, req *connect.Request[api.ListRelatedMemosRequest]) (*connect.Response[api.ListRelatedMemosResponse], error) {
+	return c.listRelatedMemos.CallUnary(ctx, req)
+}
+
 // MemoServiceHandler is an implementation of the memos.api.MemoService service.
 type MemoServiceHandler interface {
 	// ListMemos lists the memos the caller can read, excluding comments.
@@ -477,6 +494,8 @@ type MemoServiceHandler interface {
 	ListMemoVersions(context.Context, *connect.Request[api.ListMemoVersionsRequest]) (*connect.Response[api.ListMemoVersionsResponse], error)
 	// GetMemoVersion reads one snapshot. Restore through a conditional UpdateMemo.
 	GetMemoVersion(context.Context, *connect.Request[api.GetMemoVersionRequest]) (*connect.Response[api.MemoVersion], error)
+	// ListRelatedMemos explains up to five readable connections without creating relations.
+	ListRelatedMemos(context.Context, *connect.Request[api.ListRelatedMemosRequest]) (*connect.Response[api.ListRelatedMemosResponse], error)
 }
 
 // NewMemoServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -606,6 +625,12 @@ func NewMemoServiceHandler(svc MemoServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(memoServiceMethods.ByName("GetMemoVersion")),
 		connect.WithHandlerOptions(opts...),
 	)
+	memoServiceListRelatedMemosHandler := connect.NewUnaryHandler(
+		MemoServiceListRelatedMemosProcedure,
+		svc.ListRelatedMemos,
+		connect.WithSchema(memoServiceMethods.ByName("ListRelatedMemos")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/memos.api.MemoService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case MemoServiceListMemosProcedure:
@@ -648,6 +673,8 @@ func NewMemoServiceHandler(svc MemoServiceHandler, opts ...connect.HandlerOption
 			memoServiceListMemoVersionsHandler.ServeHTTP(w, r)
 		case MemoServiceGetMemoVersionProcedure:
 			memoServiceGetMemoVersionHandler.ServeHTTP(w, r)
+		case MemoServiceListRelatedMemosProcedure:
+			memoServiceListRelatedMemosHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -735,4 +762,8 @@ func (UnimplementedMemoServiceHandler) ListMemoVersions(context.Context, *connec
 
 func (UnimplementedMemoServiceHandler) GetMemoVersion(context.Context, *connect.Request[api.GetMemoVersionRequest]) (*connect.Response[api.MemoVersion], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.GetMemoVersion is not implemented"))
+}
+
+func (UnimplementedMemoServiceHandler) ListRelatedMemos(context.Context, *connect.Request[api.ListRelatedMemosRequest]) (*connect.Response[api.ListRelatedMemosResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.ListRelatedMemos is not implemented"))
 }

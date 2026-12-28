@@ -507,6 +507,18 @@
     "deferred": "Saved for {{date}}. Privacy changes apply now.",
     "description": "Choose the number of notes, date range and tag exclusions."
   },
+  "related-memos": {
+    "annotation": "Annotation or source",
+    "back": "Back to original",
+    "empty": "No related memos yet.",
+    "filtered": "No other references or annotations.",
+    "hide": "Hide shared tags",
+    "new-tab": "Open in a new tab",
+    "reference": "Reference",
+    "shared": "Shared tag",
+    "title": "Find related",
+    "unavailable": "Couldn’t load related memos."
+  },
   "memo-history": {
     "title": "Version history",
     "scope": "Only the text will be restored. Current attachments and links to other notes will stay in place.",
@@ -818,6 +830,8 @@
       },
       "device-description": "Reading and editing choices kept in this browser. They are not saved to your account.",
       "device-title": "This device",
+      "related-memos": "Show Find related",
+      "related-memos-description": "Look for connections from a memo or daily review. Turn off to stop related memo requests.",
       "memo-history": "Show version history",
       "memo-history-description": "Show the history action in memo menus. The server keeps previous text for 30 days even when hidden.",
       "double-click-edit": "Double-click to edit",

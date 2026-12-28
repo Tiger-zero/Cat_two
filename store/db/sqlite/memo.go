@@ -86,6 +86,10 @@ const topLevelMemoPredicate = `NOT EXISTS (
 )`
 
 func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo, error) {
+	return listMemos(ctx, d.db, find)
+}
+
+func listMemos(ctx context.Context, q dbExecutor, find *store.FindMemo) ([]*store.Memo, error) {
 	where, args := []string{"1 = 1"}, []any{}
 
 	if err := filter.AppendProgramCondition(find.PreparedFilter, &where, &args); err != nil {
@@ -240,7 +244,7 @@ func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo
 		}
 	}
 
-	rows, err := d.db.QueryContext(ctx, query, args...)
+	rows, err := q.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

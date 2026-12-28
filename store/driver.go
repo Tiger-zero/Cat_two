@@ -42,6 +42,7 @@ type Driver interface {
 	// QueryActiveMemoTags returns one JSON tags column per active top-level memo of the active owner.
 	QueryActiveMemoTags(ctx context.Context, creatorID int32) (*sql.Rows, error)
 	ListReviewMemos(ctx context.Context, creatorID int32) (map[int32]ReviewMemo, error)
+	RelatedMemoPreviews(ctx context.Context, owner int32, uid string, candidates RelatedSelection) ([]*Memo, error)
 	ReviewHistory(ctx context.Context, owner int32, today time.Time) (map[string]time.Time, error)
 	GetReviewSettings(ctx context.Context, tx *sql.Tx, owner int32, day string) (*ReviewSettings, bool, error)
 	SaveReviewSettingsTx(ctx context.Context, tx *sql.Tx, owner int32, now time.Time, settings *ReviewSettings) error

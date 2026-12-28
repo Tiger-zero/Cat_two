@@ -177,7 +177,7 @@ func (s *APIService) UpdateUserSetting(ctx context.Context, request *apipb.Updat
 	}
 
 	if storeKey == storepb.UserSetting_TAGS {
-		s.SSEHub.publishReviewChanged()
+		s.SSEHub.publish([]byte(tagsChangedSSEFrame))
 	}
 
 	return s.GetUserSetting(ctx, &apipb.GetUserSettingRequest{Name: request.UserSetting.Name})

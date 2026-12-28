@@ -471,6 +471,18 @@
     "deferred": "已保存，将于 {{date}} 生效。隐私限制立即生效。",
     "description": "设置每天的回顾数量、时间范围和排除标签。"
   },
+  "related-memos": {
+    "annotation": "批注或来源",
+    "back": "返回原卡",
+    "empty": "暂时没有相关笔记",
+    "filtered": "没有其他引用或批注",
+    "hide": "隐藏同标签",
+    "new-tab": "在新标签页打开",
+    "reference": "显式引用",
+    "shared": "共同标签",
+    "title": "找相关",
+    "unavailable": "暂时无法读取相关笔记"
+  },
   "memo-history": {
     "title": "历史版本",
     "scope": "只恢复文字，当前附件和关联保持不变。",
@@ -645,6 +657,8 @@
       },
       "device-description": "仅保存在此浏览器中的阅读与编辑选项，不会保存到你的账号。",
       "device-title": "此设备",
+      "related-memos": "显示「找相关」",
+      "related-memos-description": "在笔记详情和今日回顾中查找相关笔记。关闭后不再发起查询。",
       "memo-history": "显示历史版本",
       "memo-history-description": "在笔记菜单中显示历史版本入口。关闭后，服务器仍会保留最近 30 天的旧正文。",
       "double-click-edit": "双击编辑",

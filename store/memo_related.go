@@ -1,0 +1,15 @@
+package store
+
+import "context"
+
+// RelatedSelection identifies candidate leaf paths and ranks a privacy-filtered metadata snapshot.
+type RelatedSelection struct {
+	// A nil LeafTags avoids scanning payloads for tag-only matches.
+	LeafTags func([]string) []string
+	Pick     func(source int32, memos map[int32]ReviewMemo, references []*MemoRelation) []string
+}
+
+// RelatedMemoPreviews reads the selected previews under the same snapshot as the tags and access rules.
+func (s *Store) RelatedMemoPreviews(ctx context.Context, owner int32, uid string, candidates RelatedSelection) ([]*Memo, error) {
+	return s.driver.RelatedMemoPreviews(ctx, owner, uid, candidates)
+}

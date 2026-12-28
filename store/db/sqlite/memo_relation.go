@@ -39,6 +39,10 @@ func (d *DB) UpsertMemoRelation(ctx context.Context, create *store.MemoRelation)
 }
 
 func (d *DB) ListMemoRelations(ctx context.Context, find *store.FindMemoRelation) ([]*store.MemoRelation, error) {
+	return listMemoRelations(ctx, d.db, find)
+}
+
+func listMemoRelations(ctx context.Context, q dbExecutor, find *store.FindMemoRelation) ([]*store.MemoRelation, error) {
 	where, args := []string{"TRUE"}, []any{}
 	if find.MemoID != nil {
 		where, args = append(where, "memo_id = ?"), append(args, *find.MemoID)
@@ -118,7 +122,7 @@ func (d *DB) ListMemoRelations(ctx context.Context, find *store.FindMemoRelation
 		}
 	}
 
-	rows, err := d.db.QueryContext(ctx, query, args...)
+	rows, err := q.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, err
 	}

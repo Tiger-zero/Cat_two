@@ -12,6 +12,7 @@ import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 const state = vi.hoisted(() => ({
   currentUser: undefined as { name: string } | undefined,
   getMemo: vi.fn(),
+  listRelatedMemos: vi.fn(),
   listMemoComments: vi.fn(),
   setMemoDetail: vi.fn(),
   toastError: vi.fn(),
@@ -53,6 +54,18 @@ describe("memo detail access recovery", () => {
     vi.clearAllMocks();
     state.currentUser = { name: "users/alice" };
     state.listMemoComments.mockResolvedValue({ comments: [], nextPageToken: "" });
+  });
+
+  it("replaces the source card when following a related memo", async () => {
+    state.getMemo.mockImplementation(async ({ name }) => create(MemoSchema, { name, content: name }));
+    state.listRelatedMemos.mockResolvedValue({ memos: [{ name: "memos/target", snippet: "Related", sharedTags: [], reason: 1 }] });
+    renderDetail(createClient());
+    await screen.findByText("memos/restored");
+    fireEvent.click(screen.getByRole("button", { name: "related-memos.title" }));
+    fireEvent.click(await screen.findByRole("link", { name: /Related/ }));
+    expect(await screen.findByText("memos/target")).toBeVisible();
+    expect(screen.queryByText("memos/restored")).toBeNull();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
   });
 
   it.each(["fresh", "stale"])("revalidates a %s cached denial before showing a restored memo", async (freshness) => {

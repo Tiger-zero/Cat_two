@@ -77,10 +77,12 @@ describe("PreferencesSection", () => {
     fireEvent.click(screen.getByRole("switch", { name: "setting.preference.double-click-edit" }));
 
     fireEvent.click(screen.getByRole("switch", { name: "setting.preference.memo-history" }));
+    fireEvent.click(screen.getByRole("switch", { name: "setting.preference.related-memos" }));
     expect(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "null")).toEqual({
       linkPreview: false,
       doubleClickEdit: false,
       memoHistory: false,
+      relatedMemos: false,
     });
     expect(mocks.mutate).not.toHaveBeenCalled();
 

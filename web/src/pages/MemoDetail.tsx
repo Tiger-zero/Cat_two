@@ -6,6 +6,7 @@ import MemoParentPlaceholder, { type MemoParentStatus } from "@/components/MemoP
 import MemoView, { type MemoViewHandle } from "@/components/MemoView";
 import { computeCommentAmount } from "@/components/MemoView/MemoViewContext";
 import { createMemoNavigationState, resolveMemoDetailOrigin } from "@/components/MemoView/navigation";
+import RelatedMemosDialog from "@/components/RelatedMemosDialog";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
@@ -230,6 +231,7 @@ const MemoDetail = () => {
             showPinned
             onShareImageDialogOpenChange={setShareImageDialogOpen}
           />
+          {!memo.parent && !contentHidden && <RelatedMemosDialog key={`related-${memo.name}`} memo={memo} />}
           <MemoCommentSection
             ref={commentSectionRef}
             memo={memo}

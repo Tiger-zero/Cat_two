@@ -247,6 +247,10 @@ func (s *ConnectServiceHandler) GetMemoVersion(ctx context.Context, req *connect
 	return connectResponse(s.APIService.GetMemoVersion(ctx, req.Msg))
 }
 
+func (s *ConnectServiceHandler) ListRelatedMemos(ctx context.Context, req *connect.Request[apipb.ListRelatedMemosRequest]) (*connect.Response[apipb.ListRelatedMemosResponse], error) {
+	return connectResponse(s.APIService.ListRelatedMemos(ctx, req.Msg))
+}
+
 func (s *ConnectServiceHandler) UpdateMemo(ctx context.Context, req *connect.Request[apipb.UpdateMemoRequest]) (*connect.Response[apipb.Memo], error) {
 	resp, err := s.APIService.UpdateMemo(ctx, req.Msg)
 	if err != nil {

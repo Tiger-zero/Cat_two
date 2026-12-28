@@ -59,6 +59,7 @@ export function useSSEConnectionStatus(): SSEConnectionStatus {
 
 interface SSEChangeEvent {
   type: typeof MEMO_CHANGED_SSE_EVENT_TYPE | "review.changed";
+  tagsChanged?: boolean;
 }
 
 type SSESyncMessage =
@@ -78,14 +79,35 @@ type SSESyncMessage =
  */
 export function useLiveMemoRefresh() {
   const queryClient = useQueryClient();
-  const { currentUser } = useAuth();
+  const { currentUser, refetchSettings } = useAuth();
   const retryDelayRef = useRef(INITIAL_RETRY_DELAY_MS);
   const hasConnectedOnceRef = useRef(false);
 
   const currentUserName = currentUser?.name;
-  const handleEvent = useCallback((event: SSEChangeEvent) => handleSSEEvent(event, queryClient), [queryClient]);
+  // AuthContext owns blur rules outside the query cache. Sync them after a
+  // tag edit or a missed event, without reloading settings on reading progress.
+  const syncSettings = useCallback(() => {
+    void refetchSettings().catch(() => {
+      // Retry on reconnect. Review queries check visibility on the server.
+    });
+  }, [refetchSettings]);
+
+  const handleEvent = useCallback(
+    (event: SSEChangeEvent) => {
+      if (event.type === MEMO_CHANGED_SSE_EVENT_TYPE) invalidateLiveMemoQueries(queryClient);
+      if (event.type === "review.changed") {
+        void queryClient.resetQueries({ queryKey: dailyReviewKey });
+        if (event.tagsChanged) syncSettings();
+      }
+    },
+    [queryClient, syncSettings],
+  );
 
   useEffect(() => {
+    const resync = () => {
+      invalidateLiveMemoQueries(queryClient);
+      syncSettings();
+    };
     let mounted = true;
     let isLeader = false;
     let leadershipAbortController: AbortController | null = null;
@@ -154,7 +176,7 @@ export function useLiveMemoRefresh() {
           if (hasConnectedOnceRef.current) {
             // Resync active collaborative views after reconnect because the server may have
             // dropped events while the client was disconnected or backpressured.
-            invalidateLiveMemoQueries(queryClient);
+            resync();
           }
           hasConnectedOnceRef.current = true;
 
@@ -281,7 +303,7 @@ export function useLiveMemoRefresh() {
           }
           if (message.status === "connected") {
             if (hasConnectedOnceRef.current) {
-              invalidateLiveMemoQueries(queryClient);
+              resync();
             }
             hasConnectedOnceRef.current = true;
           }
@@ -322,7 +344,7 @@ export function useLiveMemoRefresh() {
       window.removeEventListener("pagehide", handlePageHide);
       window.removeEventListener("pageshow", handlePageShow);
     };
-  }, [handleEvent, currentUserName]);
+  }, [handleEvent, currentUserName, queryClient, syncSettings]);
 }
 
 // ---------------------------------------------------------------------------
@@ -460,11 +482,6 @@ async function consumeSSEStream(body: ReadableStream<Uint8Array>, signal: AbortS
     signal.removeEventListener("abort", cancelReader);
     reader.releaseLock();
   }
-}
-
-function handleSSEEvent(event: SSEChangeEvent, queryClient: ReturnType<typeof useQueryClient>) {
-  if (event.type === MEMO_CHANGED_SSE_EVENT_TYPE) invalidateLiveMemoQueries(queryClient);
-  if (event.type === "review.changed") void queryClient.resetQueries({ queryKey: dailyReviewKey });
 }
 
 function invalidateLiveMemoQueries(queryClient: ReturnType<typeof useQueryClient>) {

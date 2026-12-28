@@ -97,7 +97,8 @@ func (s *Store) ReviewInputs(ctx context.Context, owner int32, today time.Time) 
 var ErrReviewPrivacy = errors.New("review privacy rules require verification")
 
 // ReviewEligibility checks the same source chains and privacy rules during
-// selection and inside SQLite transactions that can hide a card.
+// selection and inside SQLite transactions that can hide a card. A zero
+// cutoff applies privacy alone, including to cards written today.
 func ReviewEligibility(tags *storepb.TagsUserSetting, memos map[int32]ReviewMemo, today time.Time, rule *ReviewRule, never []string) (func(int32) bool, error) {
 	blur, err := blurPatterns(tags)
 	if err != nil {
@@ -122,7 +123,7 @@ func ReviewEligibility(tags *storepb.TagsUserSetting, memos map[int32]ReviewMemo
 		}
 		checked[id] = false
 		m, found := memos[id]
-		if !found || m.UID == "" || m.CreatedTs >= cutoff || reviewHidden(m.Tags, tags, blur) || matchesAny(m.Tags, never) {
+		if !found || m.UID == "" || (!today.IsZero() && m.CreatedTs >= cutoff) || reviewHidden(m.Tags, tags, blur) || matchesAny(m.Tags, never) {
 			return false
 		}
 		if rule != nil && ((rule.Months > 0 && m.CreatedTs < start) || !rule.allows(m.Tags)) {

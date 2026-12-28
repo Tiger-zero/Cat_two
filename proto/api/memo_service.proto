@@ -169,6 +169,9 @@ service MemoService {
 
   // GetMemoVersion reads one snapshot. Restore through a conditional UpdateMemo.
   rpc GetMemoVersion(GetMemoVersionRequest) returns (MemoVersion) {}
+
+  // ListRelatedMemos explains up to five readable connections without creating relations.
+  rpc ListRelatedMemos(ListRelatedMemosRequest) returns (ListRelatedMemosResponse) {}
 }
 
 // Visibility controls who can read a memo.
@@ -793,4 +796,29 @@ message ListMemoVersionsResponse {
 message GetMemoVersionRequest {
   string parent = 1;
   int64 revision = 2;
+}
+
+message ListRelatedMemosRequest {
+  // Format: memos/{memo}.
+  string parent = 1;
+  // Also omit explicitly linked memos that share any leaf tag.
+  bool hide_shared_tags = 2;
+}
+
+message RelatedMemo {
+  enum Reason {
+    REASON_UNSPECIFIED = 0;
+    REFERENCE = 1;
+    ANNOTATION = 2;
+    SHARED_TAG = 3;
+  }
+  string name = 1;
+  Reason reason = 2;
+  repeated string shared_tags = 3;
+  google.protobuf.Timestamp create_time = 4;
+  string snippet = 5;
+}
+
+message ListRelatedMemosResponse {
+  repeated RelatedMemo memos = 1;
 }

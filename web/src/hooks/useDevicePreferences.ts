@@ -11,11 +11,12 @@ export interface DevicePreferences {
   /** Double-clicking an editable memo opens it in the editor. */
   doubleClickEdit: boolean;
   memoHistory: boolean;
+  relatedMemos: boolean;
 }
 
 export const DEVICE_PREFERENCES_KEY = "memos-device-preferences";
 
-const DEFAULT_DEVICE_PREFERENCES: DevicePreferences = { linkPreview: true, doubleClickEdit: true, memoHistory: true };
+const DEFAULT_DEVICE_PREFERENCES: DevicePreferences = { linkPreview: true, doubleClickEdit: true, memoHistory: true, relatedMemos: true };
 
 const readBoolean = (value: unknown, fallback: boolean) => (typeof value === "boolean" ? value : fallback);
 
@@ -25,6 +26,7 @@ const parse = (raw: string | null): DevicePreferences => {
     const data = JSON.parse(raw) as Partial<DevicePreferences>;
     return {
       linkPreview: readBoolean(data.linkPreview, DEFAULT_DEVICE_PREFERENCES.linkPreview),
+      relatedMemos: readBoolean(data.relatedMemos, DEFAULT_DEVICE_PREFERENCES.relatedMemos),
       memoHistory: readBoolean(data.memoHistory, DEFAULT_DEVICE_PREFERENCES.memoHistory),
       doubleClickEdit: readBoolean(data.doubleClickEdit, DEFAULT_DEVICE_PREFERENCES.doubleClickEdit),
     };

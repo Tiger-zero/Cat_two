@@ -17,6 +17,13 @@ import SettingGroup from "./SettingGroup";
 import { SettingList, SettingListItem } from "./SettingList";
 import SettingSection from "./SettingSection";
 
+const deviceOptions = [
+  ["linkPreview", "memo.link-preview", "setting.preference.link-preview-description"],
+  ["doubleClickEdit", "setting.preference.double-click-edit", "setting.preference.double-click-edit-description"],
+  ["memoHistory", "setting.preference.memo-history", "setting.preference.memo-history-description"],
+  ["relatedMemos", "setting.preference.related-memos", "setting.preference.related-memos-description"],
+] as const;
+
 const PreferencesSection = () => {
   const t = useTranslate();
   const { currentUser, userGeneralSetting: generalSetting, refetchSettings } = useAuth();
@@ -120,32 +127,15 @@ const PreferencesSection = () => {
 
       <SettingGroup title={t("setting.preference.device-title")} description={t("setting.preference.device-description")} showSeparator>
         <SettingList>
-          <SettingListItem label={t("memo.link-preview")} description={t("setting.preference.link-preview-description")}>
-            <Switch
-              aria-label={t("memo.link-preview")}
-              checked={devicePreferences.linkPreview}
-              onCheckedChange={(linkPreview) => updateDevicePreferences({ linkPreview })}
-            />
-          </SettingListItem>
-
-          <SettingListItem
-            label={t("setting.preference.double-click-edit")}
-            description={t("setting.preference.double-click-edit-description")}
-          >
-            <Switch
-              aria-label={t("setting.preference.double-click-edit")}
-              checked={devicePreferences.doubleClickEdit}
-              onCheckedChange={(doubleClickEdit) => updateDevicePreferences({ doubleClickEdit })}
-            />
-          </SettingListItem>
-
-          <SettingListItem label={t("setting.preference.memo-history")} description={t("setting.preference.memo-history-description")}>
-            <Switch
-              aria-label={t("setting.preference.memo-history")}
-              checked={devicePreferences.memoHistory}
-              onCheckedChange={(memoHistory) => updateDevicePreferences({ memoHistory })}
-            />
-          </SettingListItem>
+          {deviceOptions.map(([key, label, description]) => (
+            <SettingListItem key={key} label={t(label)} description={t(description)}>
+              <Switch
+                aria-label={t(label)}
+                checked={devicePreferences[key]}
+                onCheckedChange={(checked) => updateDevicePreferences({ [key]: checked })}
+              />
+            </SettingListItem>
+          ))}
         </SettingList>
       </SettingGroup>
     </SettingSection>
