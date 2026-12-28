@@ -13,10 +13,17 @@ import { showErrorToast, toast } from "@/lib/toast";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
+import type { ReviewAnnotation } from "../../ReviewAnnotationContext";
 import { matchesMemoDraftRevision } from "../draftRevision";
 import { errorService, memoService, validationService } from "../services";
 import type { MemoCreateAttempt } from "../services/cacheService";
-import { DrawingNotSavedError, DrawingSavedError, type MemoSaveOperations, mergeUploadedAttachments } from "../services/memoService";
+import {
+  createMemoPayload,
+  DrawingNotSavedError,
+  DrawingSavedError,
+  type MemoSaveOperations,
+  mergeUploadedAttachments,
+} from "../services/memoService";
 import { useEditorContext } from "../state";
 import { renameUploadedKeys } from "../utils/attachmentOrder";
 
@@ -24,11 +31,12 @@ interface UseMemoSaveOptions {
   memoName?: string;
   parentMemoName?: string;
   annotationOf?: string;
+  reviewAnnotation?: ReviewAnnotation;
   discardDraft: () => void | Promise<void>;
   flushDraft?: () => boolean;
   getBaseRevision?: () => string | undefined;
   getCreateAttempt?: () => MemoCreateAttempt | undefined;
-  recordCreateAttempt?: (attempt: MemoCreateAttempt) => boolean;
+  recordCreateAttempt?: (attempt?: MemoCreateAttempt) => boolean;
   onEditConflict?: () => void;
   rebaseDraft?: (memo: Memo) => void;
   onConfirm?: (memoName: string) => void;
@@ -48,6 +56,7 @@ export function useMemoSave({
   memoName,
   parentMemoName,
   annotationOf,
+  reviewAnnotation,
   discardDraft,
   flushDraft,
   getBaseRevision,
@@ -60,7 +69,7 @@ export function useMemoSave({
 }: UseMemoSaveOptions): () => Promise<void> {
   const t = useTranslate();
   const queryClient = useQueryClient();
-  const { mutateAsync: createMemo } = useCreateMemo();
+  const { mutateAsync: createMemo } = useCreateMemo(!!reviewAnnotation);
   const { mutateAsync: updateMemo } = useUpdateMemo(memoName);
   const { markNewMemo } = useNewMemo();
   const { actions, dispatch, getState } = useEditorContext();
@@ -68,13 +77,23 @@ export function useMemoSave({
   return useCallback(async () => {
     const state = getState();
     if (state.ui.isLoading.saving) return;
-    const { valid, reason, detail } = validationService.canSave(state);
+    const pendingCreate = !memoName ? getCreateAttempt?.() : undefined;
+    const replay = reviewAnnotation && pendingCreate?.review ? pendingCreate : undefined;
+    if (replay && replay.memo.annotationOf !== annotationOf) {
+      showErrorToast(t("review-annotation.conflict"));
+      return;
+    }
+    if (reviewAnnotation && !replay && (!reviewAnnotation.day || !reviewAnnotation.expectedRevision)) {
+      showErrorToast(t(reviewAnnotation.day ? "review-annotation.check-source" : "review-annotation.copy"));
+      return;
+    }
+    const { valid, reason, detail } = validationService.canSave(state, !!replay);
     if (!valid) {
       showErrorToast(reason ? t(reason, detail ? { url: detail } : undefined) : t("editor.validation.cannot-save"));
       return;
     }
 
-    recordMemoEditingActivity();
+    if (!replay) recordMemoEditingActivity();
     dispatch(actions.setLoading("saving", true));
 
     // Files that finished uploading, keyed by preview URL. If the save fails
@@ -99,7 +118,6 @@ export function useMemoSave({
       dispatch(actions.setAttachmentOrder(renameUploadedKeys(current.attachmentOrder, uploaded)));
     };
 
-    const pendingCreate = !memoName ? getCreateAttempt?.() : undefined;
     const createID = !memoName ? (pendingCreate?.id ?? uuidv4()) : undefined;
     const operations: MemoSaveOperations = {
       // The server's current copy, fetched afresh into the detail cache.
@@ -117,6 +135,16 @@ export function useMemoSave({
       },
       createMemo: async (memo, parent) => {
         // Write ahead of the RPC: a timeout or a tab reload cannot tell whether the server committed.
+        if (reviewAnnotation) {
+          if (!reviewAnnotation.expectedRevision || !createID || !annotationOf) throw new DraftSubmissionStorageError();
+          const attempt = {
+            id: createID,
+            memo,
+            review: { day: reviewAnnotation.day, expectedRevision: reviewAnnotation.expectedRevision },
+          };
+          if (!recordCreateAttempt?.(attempt)) throw new DraftSubmissionStorageError();
+          return createMemo(attempt);
+        }
         const previous = pendingCreate?.memo;
         if (previous && equals(MemoSchema, { ...previous, createTime: undefined, updateTime: undefined }, memo)) {
           try {
@@ -138,20 +166,23 @@ export function useMemoSave({
     };
 
     try {
-      const result = await memoService.save(
-        state,
-        {
-          memoName,
-          parentMemoName,
-          annotationOf,
-          onFileUploaded: (file, attachment) => {
-            uploaded.set(file.previewUrl, attachment);
-            if (file.replaces) dispatch(actions.setDrawingMemoUpdate(true));
-            keepUploadedFiles();
-          },
-        },
-        operations,
-      );
+      // Confirm an uncertain submission before uploading new files or substituting edits.
+      const result = replay
+        ? { hasChanges: true, memoName: (await createMemo(replay)).name }
+        : await memoService.save(
+            state,
+            {
+              memoName,
+              parentMemoName,
+              annotationOf,
+              onFileUploaded: (file, attachment) => {
+                uploaded.set(file.previewUrl, attachment);
+                if (file.replaces) dispatch(actions.setDrawingMemoUpdate(true));
+                keepUploadedFiles();
+              },
+            },
+            operations,
+          );
 
       if (!result.hasChanges) {
         showErrorToast(t("editor.no-changes-detected"));
@@ -159,10 +190,19 @@ export function useMemoSave({
         return;
       }
 
-      // Prevent the autosave unmount flush from restoring the saved draft.
-      await discardDraft();
-
-      dispatch(actions.reset());
+      const current = getState();
+      if (replay && (current.localFiles.length || !equals(MemoSchema, replay.memo, createMemoPayload(current, annotationOf)))) {
+        recordCreateAttempt?.(undefined);
+        toast.add({ title: t("review-annotation.edits-kept"), type: "warning" });
+      } else {
+        // Prevent the autosave unmount flush from restoring the saved draft.
+        await discardDraft();
+        dispatch(actions.reset());
+      }
+      if (reviewAnnotation) {
+        reviewAnnotation.onConfirmed(result.memoName, replay?.review?.day ?? reviewAnnotation.day);
+        return;
+      }
       if (!memoName && !parentMemoName) {
         markNewMemo(result.memoName);
       } else if (memoName) {
@@ -176,6 +216,17 @@ export function useMemoSave({
         // The uploads landed even though the save did not.
         void queryClient.invalidateQueries({ queryKey: attachmentKeys.lists() });
         void queryClient.invalidateQueries({ queryKey: userKeys.stats() });
+      }
+      if (reviewAnnotation && getCreateAttempt?.()?.review && !(error instanceof DraftSubmissionStorageError)) {
+        const code = ConnectError.from(error).code;
+        if ([Code.Aborted, Code.FailedPrecondition, Code.PermissionDenied, Code.NotFound, Code.InvalidArgument].includes(code)) {
+          recordCreateAttempt?.(undefined);
+          reviewAnnotation.onConflict();
+          return;
+        }
+        reviewAnnotation.onPending?.();
+        showErrorToast(t(code === Code.AlreadyExists ? "review-annotation.conflict" : "review-annotation.unconfirmed"));
+        return;
       }
       if (error instanceof MemoChangedError || (error instanceof ConnectError && error.code === Code.Aborted)) {
         if (memoName && onEditConflict) onEditConflict();
@@ -237,6 +288,7 @@ export function useMemoSave({
     queryClient,
     rebaseDraft,
     recordCreateAttempt,
+    reviewAnnotation,
     t,
     updateMemo,
   ]);

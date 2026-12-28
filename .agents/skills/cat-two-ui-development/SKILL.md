@@ -20,6 +20,8 @@ Cat_two 是单账户自托管笔记。以桌面浏览器里的记录、检索和
 
 入口放在首页日历和标签之间。沿用侧栏选中样式和 Dialog 的焦点管理，关闭后保留原输入与筛选。只在打开时逐条加载，显示纯文本与本站附件。进度更改、笔记变化、重连和恢复前台时，先隐藏旧内容再校验。 [弹窗](../../../web/src/components/DailyReviewDialog.tsx) · [查询](../../../web/src/hooks/useDailyReview.ts)
 
+面板和偏好设置共用[回顾设置](../../../web/src/components/ReviewRuleDialog.tsx)，显示预约日期和撤销入口。回顾打开期间，编辑器和下层笔记列表暂停加载外图和链接预览。沿用[批注编辑器](../../../web/src/components/MemoActionMenu/AnnotationEditorDialog.tsx)，展示来源和继承的叶标签。关闭或取消不推进进度。来源变动需先复核，跨日可从原卡找回草稿。
+
 ## 桌面骨架、主题与侧栏
 
 - `RootLayout` 管理居中的桌面工作区、侧栏、路由内容及全局弹窗。浅色和深色桌面首页的侧栏默认 360px，其他页面和主题默认 320px。拖动分隔手柄调整，最窄 272px，双击复位。键盘聚焦手柄后可用方向键调整，Home 和 End 可到达宽度边界。宽度偏好保存在当前浏览器，渲染会按窗口限宽。浅色和深色桌面首页的单列工作区上限为 1104px，其他常规单列为 1064px，多列为 1280px，自动列或全宽由显示设置决定。 [页面骨架](../../../web/src/layouts/RootLayout.tsx) · [侧栏宽度](../../../web/src/components/AppSidebar/useSidebarWidth.ts) · [调整手柄](../../../web/src/components/AppSidebar/SidebarResizeHandle.tsx)

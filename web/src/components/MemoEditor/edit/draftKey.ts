@@ -5,7 +5,7 @@ import { findFirstStagedDraftKey } from "./services/stagedDraftFiles";
 export type MemoEditIdentity =
   | { kind: "edit"; name: string }
   | { kind: "comment"; parent: string }
-  | { kind: "annotation"; source: string }
+  | { kind: "annotation"; source: string; review?: boolean }
   | { kind: "new"; scope: string };
 
 /** The suffix of the draft's storage key; `cacheService.key` prefixes the user. */
@@ -16,7 +16,7 @@ export function draftKeyFor(identity: MemoEditIdentity): string {
     case "comment":
       return `comment:${identity.parent}`;
     case "annotation":
-      return `annotation:${identity.source}`;
+      return `${identity.review ? "review-" : ""}annotation:${identity.source}`;
     case "new":
       return `new:${identity.scope}`;
   }

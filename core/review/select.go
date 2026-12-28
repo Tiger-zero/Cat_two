@@ -6,7 +6,6 @@ import (
 	"cmp"
 	"crypto/sha256"
 	"slices"
-	"strings"
 	"time"
 
 	storepb "github.com/usememos/memos/proto/gen/store"
@@ -15,23 +14,23 @@ import (
 
 // Rules combines the owner's current tag settings with optional tag branches.
 type Rules struct {
-	Tags    *storepb.TagsUserSetting
-	Include []string
-	Exclude []string
+	Tags *storepb.TagsUserSetting
+	store.ReviewRule
+	Never []string
 }
 
-// SelectDailyCandidates returns up to eight UIDs from Store.ListReviewMemos.
+// SelectDailyCandidates returns the configured number of eligible UIDs from Store.ListReviewMemos.
 // History maps each UID to its last selection before today's Shanghai day.
 func SelectDailyCandidates(now time.Time, rules Rules, memos map[int32]store.ReviewMemo, history map[string]time.Time) ([]string, error) {
 	today := store.ReviewMidnight(now)
 	window := today.AddDate(0, 0, -7)
 	seed := today.Format(time.DateOnly) + "/"
-	eligible, err := store.ReviewEligibility(rules.Tags, memos, today.Unix(), rules.allows)
+	eligible, err := store.ReviewEligibility(rules.Tags, memos, today, &rules.ReviewRule, rules.Never)
 	if err != nil {
 		return nil, err
 	}
 
-	const limit = 8
+	limit := cmp.Or(int(rules.Count), 8)
 	best := make([]rank, 0, limit+1)
 	for id, m := range memos {
 		if !eligible(id) {
@@ -62,24 +61,4 @@ type rank struct {
 
 func compareRank(a, b rank) int {
 	return cmp.Or(cmp.Compare(a.lastDay, b.lastDay), bytes.Compare(a.shuffle[:], b.shuffle[:]), cmp.Compare(a.uid, b.uid))
-}
-
-func (r Rules) allows(tags []string) bool {
-	included := len(r.Include) == 0
-	for _, tag := range tags {
-		if matchesBranch(tag, r.Exclude) {
-			return false
-		}
-		included = included || matchesBranch(tag, r.Include)
-	}
-	return included
-}
-
-func matchesBranch(tag string, branches []string) bool {
-	for _, branch := range branches {
-		if tag == branch || strings.HasPrefix(tag, branch+"/") {
-			return true
-		}
-	}
-	return false
 }

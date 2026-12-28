@@ -2,6 +2,8 @@ package api
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"slices"
 	"time"
@@ -10,6 +12,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/usememos/memos/core/memopayload"
 	"github.com/usememos/memos/core/review"
 	apipb "github.com/usememos/memos/proto/gen/api"
 	storepb "github.com/usememos/memos/proto/gen/store"
@@ -32,6 +35,12 @@ func (s *APIService) SetReviewState(ctx context.Context, req *apipb.SetReviewSta
 		return nil, status.Error(codes.InvalidArgument, "review day and memo are required")
 	}
 	return s.dailyReview(ctx, req.Day, uid, req.State)
+}
+
+// The review protocol never exposes the internal row ID in MemoRevision.
+func reviewMemoRevision(memo *store.Memo) string {
+	digest := sha256.Sum256([]byte(memo.UID + "/" + MemoRevision(memo)))
+	return hex.EncodeToString(digest[:])
 }
 
 // GetReviewItem projects a single authorized body and local attachments. Do
@@ -62,7 +71,10 @@ func (s *APIService) GetReviewItem(ctx context.Context, req *apipb.GetReviewItem
 		if err != nil {
 			return nil, status.Error(codes.Internal, "failed to load review attachments")
 		}
-		body = &apipb.Memo{Name: req.Memo, Content: memo.Content, CreateTime: timestamppb.New(time.Unix(memo.CreatedTs, 0))}
+		body = &apipb.Memo{
+			Name: req.Memo, Content: memo.Content, CreateTime: timestamppb.New(time.Unix(memo.CreatedTs, 0)),
+			Revision: reviewMemoRevision(memo), Tags: memopayload.LeafTagPaths(memo.Payload.GetTags()),
+		}
 		for _, file := range files {
 			if file.StorageType == storepb.AttachmentStorageType_LOCAL {
 				body.Attachments = append(body.Attachments, &apipb.Attachment{
@@ -83,12 +95,20 @@ func (s *APIService) GetReviewItem(ctx context.Context, req *apipb.GetReviewItem
 	return &apipb.ReviewItem{Review: day, Memo: body}, nil
 }
 
-func (s *APIService) dailyReview(ctx context.Context, day, uid string, state apipb.ReviewState) (*apipb.ReviewDay, error) {
+func (*APIService) reviewOwner(ctx context.Context) (int32, error) {
 	claims := auth.GetUserClaims(ctx)
 	if claims == nil || claims.SessionID == "" || claims.UserID != auth.GetUserID(ctx) {
-		return nil, status.Error(codes.Unauthenticated, "browser session required")
+		return 0, status.Error(codes.Unauthenticated, "browser session required")
 	}
-	batch, err := review.Daily(ctx, s.Store, claims.UserID, time.Now(), day, uid, int32(state))
+	return claims.UserID, nil
+}
+
+func (s *APIService) dailyReview(ctx context.Context, day, uid string, state apipb.ReviewState) (*apipb.ReviewDay, error) {
+	owner, err := s.reviewOwner(ctx)
+	if err != nil {
+		return nil, err
+	}
+	batch, err := review.Daily(ctx, s.Store, owner, time.Now(), day, uid, int32(state))
 	switch {
 	case errors.Is(err, review.ErrExpired):
 		return nil, status.Error(codes.FailedPrecondition, "review day expired")

@@ -179,6 +179,21 @@ describe("link URL policy", () => {
 describe("image URL policy", () => {
   const resolve = memoResolveUrl([create(AttachmentSchema, { name: "attachments/photo", filename: "photo.png", type: "image/png" })]);
 
+  it("keeps review drafts local and only loads attachments in the draft", () => {
+    const local = memoResolveUrl(
+      [
+        create(AttachmentSchema, { name: "attachments/photo", filename: "photo.png", type: "image/png" }),
+        create(AttachmentSchema, { name: "attachments/remote", externalLink: "https://third.test/file" }),
+      ],
+      true,
+    );
+    expect(local("https://third.test/image", "image")).toBeNull();
+    expect(local("//third.test/image", "image")).toBeNull();
+    expect(local("/file/attachments/remote", "image")).toBeNull();
+    expect(local("/file/attachments/other", "image")).toBeNull();
+    expect(local("/file/attachments/photo", "image")).toBe(`${window.location.origin}/file/attachments/photo/photo.png`);
+  });
+
   it("loads images the memo names from relative or https URLs only", () => {
     expect(resolve("/assets/a.png", "image")).toBe("/assets/a.png");
     expect(resolve("https://img.example/a.png", "image")).toBe("https://img.example/a.png");

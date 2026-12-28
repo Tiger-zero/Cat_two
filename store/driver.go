@@ -40,6 +40,8 @@ type Driver interface {
 	QueryActiveMemoTags(ctx context.Context, creatorID int32) (*sql.Rows, error)
 	ListReviewMemos(ctx context.Context, creatorID int32) (map[int32]ReviewMemo, error)
 	ReviewHistory(ctx context.Context, owner int32, today time.Time) (map[string]time.Time, error)
+	GetReviewSettings(ctx context.Context, tx *sql.Tx, owner int32, day string) (*ReviewSettings, bool, error)
+	SaveReviewSettingsTx(ctx context.Context, tx *sql.Tx, owner int32, now time.Time, settings *ReviewSettings) error
 	ApplyReviewTx(ctx context.Context, tx *sql.Tx, req *ReviewMutation) (*ReviewDay, error)
 	UpdateMemo(ctx context.Context, update *UpdateMemo) error
 	RefreshMemoDerivedPayload(ctx context.Context, refresh *RefreshMemoDerivedPayload) error

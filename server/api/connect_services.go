@@ -419,6 +419,18 @@ func (s *ConnectServiceHandler) BatchDeleteAttachments(ctx context.Context, req 
 
 // ReviewService
 
+func (s *ConnectServiceHandler) GetReviewRule(ctx context.Context, req *connect.Request[apipb.GetReviewRuleRequest]) (*connect.Response[apipb.ReviewSettings], error) {
+	return reviewResponse(s.APIService.GetReviewRule(ctx, req.Msg))
+}
+
+func (s *ConnectServiceHandler) SaveReviewRule(ctx context.Context, req *connect.Request[apipb.SaveReviewRuleRequest]) (*connect.Response[apipb.ReviewSettings], error) {
+	return reviewResponse(s.APIService.SaveReviewRule(ctx, req.Msg))
+}
+
+func (s *ConnectServiceHandler) CreateReviewAnnotation(ctx context.Context, req *connect.Request[apipb.CreateReviewAnnotationRequest]) (*connect.Response[apipb.CreateReviewAnnotationResponse], error) {
+	return reviewResponse(s.APIService.CreateReviewAnnotation(ctx, req.Msg))
+}
+
 func (s *ConnectServiceHandler) GetOrCreateDailyReview(ctx context.Context, req *connect.Request[apipb.GetOrCreateDailyReviewRequest]) (*connect.Response[apipb.ReviewDay], error) {
 	return reviewResponse(s.APIService.GetOrCreateDailyReview(ctx, req.Msg))
 }

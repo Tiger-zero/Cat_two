@@ -2,14 +2,36 @@ import { create } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useContext } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DailyReviewDialog from "@/components/DailyReviewDialog";
+import { ReviewAnnotationContext } from "@/components/MemoEditor/ReviewAnnotationContext";
 import { getToday } from "@/lib/calendar-utils";
 import { MemoSchema } from "@/types/proto/api/memo_service_pb";
 import { ReviewDaySchema, ReviewState } from "@/types/proto/api/review_service_pb";
 
 const api = vi.hoisted(() => ({ getOrCreateDailyReview: vi.fn(), getReviewItem: vi.fn(), setReviewState: vi.fn() }));
 vi.mock("@/connect", () => ({ reviewServiceClient: api }));
+
+vi.mock("@/components/MemoEditor", () => ({
+  MemoEditor: ({ onCancel }: { onCancel: () => void }) => {
+    const review = useContext(ReviewAnnotationContext)!;
+    return (
+      <>
+        <input aria-label="Draft" />
+        <button type="button" onClick={onCancel}>
+          Cancel
+        </button>
+        <button type="button" disabled={!review.expectedRevision} onClick={() => review.onConfirmed("memos/note", review.day)}>
+          Save annotation
+        </button>
+        <button type="button" onClick={() => review.onConfirmed("memos/note", "2020-01-01")}>
+          Check old submission
+        </button>
+      </>
+    );
+  },
+}));
 
 const day = getToday();
 const batch = (states: ReviewState[], version = 1n) =>
@@ -35,10 +57,11 @@ function mount() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  sessionStorage.clear();
   api.getOrCreateDailyReview.mockResolvedValue(batch([0, 0]));
   api.getReviewItem.mockImplementation(async ({ memo }) => ({
     review: await api.getOrCreateDailyReview(),
-    memo: create(MemoSchema, { name: memo, content: "Body of " + memo }),
+    memo: create(MemoSchema, { name: memo, content: "Body of " + memo, revision: "r1", tags: ["project/work"] }),
   }));
 });
 
@@ -54,6 +77,69 @@ describe("daily review", () => {
     await waitFor(() => expect(trigger).toHaveFocus());
     expect(api.setReviewState).not.toHaveBeenCalled();
     expect(screen.queryByText("Body of memos/1")).toBeNull();
+  });
+
+  it("shows inherited tags, keeps the draft on revalidation and requires approval of a changed source", async () => {
+    const { trigger, client } = mount();
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole("button", { name: "Write annotation" }));
+    expect(screen.getByText("Inherited tags · #project/work")).toBeVisible();
+    const draft = screen.getByLabelText("Draft");
+    fireEvent.change(draft, { target: { value: "local edits" } });
+    api.getReviewItem.mockResolvedValue({
+      review: batch([0, 0]),
+      memo: create(MemoSchema, { name: "memos/0", content: "Updated", revision: "r2", tags: ["new"] }),
+    });
+    await act(() => client.resetQueries({ queryKey: ["daily-review"] }));
+    expect(await screen.findByText("Inherited tags · #new")).toBeVisible();
+    expect(draft).toHaveValue("local edits");
+    expect(screen.getByText("Save annotation")).toBeDisabled();
+    fireEvent.click(screen.getByText("Source checked"));
+    expect(screen.getByText("Save annotation")).toBeEnabled();
+    fireEvent.click(screen.getByText("Cancel"));
+    expect(api.setReviewState).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText("Draft")).toBeNull();
+  });
+
+  it("hides an invalidated source while leaving the editor open", async () => {
+    const { trigger, client } = mount();
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole("button", { name: "Write annotation" }));
+    api.getOrCreateDailyReview.mockResolvedValue(batch([], 2n));
+    await act(() => client.resetQueries({ queryKey: ["daily-review"] }));
+    expect(await screen.findByText("The source is unavailable. Your draft is kept.")).toBeVisible();
+    expect(screen.queryByText(/Body of memos/)).toBeNull();
+    expect(screen.getByText("Save annotation")).toBeDisabled();
+    expect(screen.getByLabelText("Draft")).toBeVisible();
+    expect(api.setReviewState).not.toHaveBeenCalled();
+  });
+
+  it("only retries progress when the annotation succeeded, including after reopening", async () => {
+    const { trigger } = mount();
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole("button", { name: "Write annotation" }));
+    api.setReviewState.mockRejectedValueOnce(new ConnectError("offline", Code.Unavailable));
+    fireEvent.click(screen.getByText("Save annotation"));
+    expect(await screen.findByText("Annotation saved. Progress pending.")).toBeVisible();
+    expect(api.setReviewState).toHaveBeenCalledWith({ day, memo: "memos/0", state: ReviewState.READ });
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" });
+    await waitFor(() => expect(trigger).toHaveFocus());
+    fireEvent.click(trigger);
+    const retry = await screen.findByRole("button", { name: "Retry" });
+    const updated = batch([2, 0], 2n);
+    api.setReviewState.mockResolvedValue(updated);
+    api.getOrCreateDailyReview.mockResolvedValue(updated);
+    fireEvent.click(retry);
+    expect(await screen.findByText("Body of memos/1")).toBeVisible();
+    expect(api.setReviewState).toHaveBeenCalledTimes(2);
+  });
+
+  it("never marks today's card after confirming yesterday's request", async () => {
+    fireEvent.click(mount().trigger);
+    fireEvent.click(await screen.findByRole("button", { name: "Write annotation" }));
+    fireEvent.click(screen.getByText("Check old submission"));
+    expect(await screen.findByText("Annotations this session · 1")).toBeVisible();
+    expect(api.setReviewState).not.toHaveBeenCalled();
   });
 
   it("keeps an empty batch empty without requesting content", async () => {

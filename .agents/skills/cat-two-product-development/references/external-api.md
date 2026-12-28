@@ -16,6 +16,10 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 
 仅登录中的网页会话可调用 [ReviewService](../../../../proto/api/review_service.proto)。打开面板才由 `GetOrCreateDailyReview` 生成当日清单，返回上海日期、版本、有效条目、状态和计数。通过 `GetReviewItem` 逐条读取笔记正文、创建时间与允许访问的本地附件。请求使用 `memos/<uid>`，不提供关联摘要或自动外链预览。通过 `SetReviewState` 提交跳过或已读。已读优先，重放不会使进度倒退。同一日失效的条目不会重新加入。跨日需重新打开。
 
+`GetReviewRule` 读取本账户的生效规则、版本、次日预约及永不回顾分支，不创建当日清单。`SaveReviewRule` 携带 `expected_version`、`rule` 和 `never`，版本冲突返回 `Aborted`，需重新读取。条数可选 4、8、12，月份 0 表示全部。已有清单时普通修改延至 `pending_day`，保存当前规则可取消预约。永不回顾立即生效。`needs_review` 提示需核对标签并重新保存。
+
+`GetReviewItem` 返回的笔记含来源修订和叶标签。`CreateReviewAnnotation` 携带 `day`、`expected_revision` 和完整的 `create`，其中 `memo_id` 固定，`idempotent` 为真，`memo.annotation_of` 指向原卡。响应丢失时重发原请求，确认 `memo_name` 后再写已读。进度失败只重试 `SetReviewState`。跨日禁止新建旧批注或补写进度。
+
 `review.changed` 通知仅含事件类型，客户端重新核验。阅读与更新进度不会延长 45 分钟的无编辑期限。MCP 无回顾工具。 [实现](../../../../server/api/review_service.go)
 
 ## MCP 查找与共同创作

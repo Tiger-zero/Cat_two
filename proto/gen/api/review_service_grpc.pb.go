@@ -19,6 +19,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
+	ReviewService_GetReviewRule_FullMethodName          = "/memos.api.ReviewService/GetReviewRule"
+	ReviewService_SaveReviewRule_FullMethodName         = "/memos.api.ReviewService/SaveReviewRule"
+	ReviewService_CreateReviewAnnotation_FullMethodName = "/memos.api.ReviewService/CreateReviewAnnotation"
 	ReviewService_GetOrCreateDailyReview_FullMethodName = "/memos.api.ReviewService/GetOrCreateDailyReview"
 	ReviewService_GetReviewItem_FullMethodName          = "/memos.api.ReviewService/GetReviewItem"
 	ReviewService_SetReviewState_FullMethodName         = "/memos.api.ReviewService/SetReviewState"
@@ -30,6 +33,9 @@ const (
 //
 // ReviewService is available only to signed-in browser sessions.
 type ReviewServiceClient interface {
+	GetReviewRule(ctx context.Context, in *GetReviewRuleRequest, opts ...grpc.CallOption) (*ReviewSettings, error)
+	SaveReviewRule(ctx context.Context, in *SaveReviewRuleRequest, opts ...grpc.CallOption) (*ReviewSettings, error)
+	CreateReviewAnnotation(ctx context.Context, in *CreateReviewAnnotationRequest, opts ...grpc.CallOption) (*CreateReviewAnnotationResponse, error)
 	GetOrCreateDailyReview(ctx context.Context, in *GetOrCreateDailyReviewRequest, opts ...grpc.CallOption) (*ReviewDay, error)
 	GetReviewItem(ctx context.Context, in *GetReviewItemRequest, opts ...grpc.CallOption) (*ReviewItem, error)
 	SetReviewState(ctx context.Context, in *SetReviewStateRequest, opts ...grpc.CallOption) (*ReviewDay, error)
@@ -41,6 +47,36 @@ type reviewServiceClient struct {
 
 func NewReviewServiceClient(cc grpc.ClientConnInterface) ReviewServiceClient {
 	return &reviewServiceClient{cc}
+}
+
+func (c *reviewServiceClient) GetReviewRule(ctx context.Context, in *GetReviewRuleRequest, opts ...grpc.CallOption) (*ReviewSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReviewSettings)
+	err := c.cc.Invoke(ctx, ReviewService_GetReviewRule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *reviewServiceClient) SaveReviewRule(ctx context.Context, in *SaveReviewRuleRequest, opts ...grpc.CallOption) (*ReviewSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReviewSettings)
+	err := c.cc.Invoke(ctx, ReviewService_SaveReviewRule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *reviewServiceClient) CreateReviewAnnotation(ctx context.Context, in *CreateReviewAnnotationRequest, opts ...grpc.CallOption) (*CreateReviewAnnotationResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateReviewAnnotationResponse)
+	err := c.cc.Invoke(ctx, ReviewService_CreateReviewAnnotation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *reviewServiceClient) GetOrCreateDailyReview(ctx context.Context, in *GetOrCreateDailyReviewRequest, opts ...grpc.CallOption) (*ReviewDay, error) {
@@ -79,6 +115,9 @@ func (c *reviewServiceClient) SetReviewState(ctx context.Context, in *SetReviewS
 //
 // ReviewService is available only to signed-in browser sessions.
 type ReviewServiceServer interface {
+	GetReviewRule(context.Context, *GetReviewRuleRequest) (*ReviewSettings, error)
+	SaveReviewRule(context.Context, *SaveReviewRuleRequest) (*ReviewSettings, error)
+	CreateReviewAnnotation(context.Context, *CreateReviewAnnotationRequest) (*CreateReviewAnnotationResponse, error)
 	GetOrCreateDailyReview(context.Context, *GetOrCreateDailyReviewRequest) (*ReviewDay, error)
 	GetReviewItem(context.Context, *GetReviewItemRequest) (*ReviewItem, error)
 	SetReviewState(context.Context, *SetReviewStateRequest) (*ReviewDay, error)
@@ -92,6 +131,15 @@ type ReviewServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedReviewServiceServer struct{}
 
+func (UnimplementedReviewServiceServer) GetReviewRule(context.Context, *GetReviewRuleRequest) (*ReviewSettings, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetReviewRule not implemented")
+}
+func (UnimplementedReviewServiceServer) SaveReviewRule(context.Context, *SaveReviewRuleRequest) (*ReviewSettings, error) {
+	return nil, status.Error(codes.Unimplemented, "method SaveReviewRule not implemented")
+}
+func (UnimplementedReviewServiceServer) CreateReviewAnnotation(context.Context, *CreateReviewAnnotationRequest) (*CreateReviewAnnotationResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateReviewAnnotation not implemented")
+}
 func (UnimplementedReviewServiceServer) GetOrCreateDailyReview(context.Context, *GetOrCreateDailyReviewRequest) (*ReviewDay, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetOrCreateDailyReview not implemented")
 }
@@ -120,6 +168,60 @@ func RegisterReviewServiceServer(s grpc.ServiceRegistrar, srv ReviewServiceServe
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&ReviewService_ServiceDesc, srv)
+}
+
+func _ReviewService_GetReviewRule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetReviewRuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReviewServiceServer).GetReviewRule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReviewService_GetReviewRule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReviewServiceServer).GetReviewRule(ctx, req.(*GetReviewRuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ReviewService_SaveReviewRule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SaveReviewRuleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReviewServiceServer).SaveReviewRule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReviewService_SaveReviewRule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReviewServiceServer).SaveReviewRule(ctx, req.(*SaveReviewRuleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ReviewService_CreateReviewAnnotation_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateReviewAnnotationRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ReviewServiceServer).CreateReviewAnnotation(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ReviewService_CreateReviewAnnotation_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ReviewServiceServer).CreateReviewAnnotation(ctx, req.(*CreateReviewAnnotationRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _ReviewService_GetOrCreateDailyReview_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -183,6 +285,18 @@ var ReviewService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "memos.api.ReviewService",
 	HandlerType: (*ReviewServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetReviewRule",
+			Handler:    _ReviewService_GetReviewRule_Handler,
+		},
+		{
+			MethodName: "SaveReviewRule",
+			Handler:    _ReviewService_SaveReviewRule_Handler,
+		},
+		{
+			MethodName: "CreateReviewAnnotation",
+			Handler:    _ReviewService_CreateReviewAnnotation_Handler,
+		},
 		{
 			MethodName: "GetOrCreateDailyReview",
 			Handler:    _ReviewService_GetOrCreateDailyReview_Handler,

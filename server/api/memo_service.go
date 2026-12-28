@@ -23,6 +23,10 @@ import (
 const maxBatchGetLinkMetadata = 10
 
 func (s *APIService) CreateMemo(ctx context.Context, request *apipb.CreateMemoRequest) (*apipb.Memo, error) {
+	return s.createTopLevelMemo(ctx, request, nil)
+}
+
+func (s *APIService) createTopLevelMemo(ctx context.Context, request *apipb.CreateMemoRequest, review *apipb.CreateReviewAnnotationRequest) (*apipb.Memo, error) {
 	user, err := s.fetchCurrentUser(ctx)
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to get user")
@@ -37,7 +41,11 @@ func (s *APIService) CreateMemo(ctx context.Context, request *apipb.CreateMemoRe
 		return nil, status.Errorf(codes.InvalidArgument, "memo is required")
 	}
 
-	digest, err := memoCreationDigest(request.MemoId, request.Idempotent, request)
+	var snapshot proto.Message = request
+	if review != nil {
+		snapshot = review
+	}
+	digest, err := memoCreationDigest(request.MemoId, request.Idempotent, snapshot)
 	if err != nil {
 		return nil, err
 	}
@@ -46,9 +54,12 @@ func (s *APIService) CreateMemo(ctx context.Context, request *apipb.CreateMemoRe
 		return nil, err
 	}
 
-	memo, replay, err := s.saveNewMemo(ctx, user, request.Memo, memoUID, digest, nil)
+	memo, replay, err := s.saveNewMemo(ctx, user, request.Memo, memoUID, digest, nil, review)
 	if replay != nil || err != nil {
 		return replay, err
+	}
+	if review != nil {
+		return &apipb.Memo{Name: buildMemoName(memo.UID)}, nil
 	}
 
 	attachments, err := s.Store.ListAttachments(ctx, &store.FindAttachment{

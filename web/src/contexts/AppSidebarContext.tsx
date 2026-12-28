@@ -33,6 +33,8 @@ interface AppSidebarContextValue {
   closeSettings: () => void;
 }
 
+export const ReviewVisibilityContext = createContext<{ open: boolean; setOpen: (open: boolean) => void } | null>(null);
+
 const AppSidebarContext = createContext<AppSidebarContextValue | null>(null);
 
 export const AppSidebarProvider = ({ children }: { children: ReactNode }) => {
@@ -43,6 +45,8 @@ export const AppSidebarProvider = ({ children }: { children: ReactNode }) => {
   const scheduledMobileCloseActionFrameRef = useRef<number | undefined>(undefined);
   const [quickFindOpen, setQuickFindOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const review = useMemo(() => ({ open: reviewOpen, setOpen: setReviewOpen }), [reviewOpen]);
   const settingsReturnFocus = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -119,7 +123,11 @@ export const AppSidebarProvider = ({ children }: { children: ReactNode }) => {
     [memoDetail, setMemoDetail, mobileOpen, closeMobileThen, completeMobileClose, quickFindOpen, settingsOpen, openSettings, closeSettings],
   );
 
-  return <AppSidebarContext.Provider value={value}>{children}</AppSidebarContext.Provider>;
+  return (
+    <AppSidebarContext.Provider value={value}>
+      <ReviewVisibilityContext value={review}>{children}</ReviewVisibilityContext>
+    </AppSidebarContext.Provider>
+  );
 };
 
 export const useAppSidebar = () => {

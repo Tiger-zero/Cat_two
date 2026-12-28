@@ -1,8 +1,9 @@
 import { Button, Tooltip } from "@usememos/ui";
 import { CircleAlertIcon, HashIcon } from "lucide-react";
-import { type FC, useId } from "react";
+import { type FC, useContext, useId } from "react";
 import { useTranslate } from "@/utils/i18n";
 import { primaryModifierGlyph } from "@/utils/platform";
+import { ReviewAnnotationContext } from "../../ReviewAnnotationContext";
 import { validationService } from "../services";
 import { useEditorSelector } from "../state";
 import type { EditorToolbarProps } from "../types";
@@ -22,24 +23,33 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
   onDrawingClick,
 }) => {
   const t = useTranslate();
+  const review = useContext(ReviewAnnotationContext);
   // Subscribe to narrow/derived slices so typing (which only changes content)
   // doesn't re-render the toolbar or the heavy InsertMenu it hosts. `valid`
   // flips only on empty↔non-empty / loading transitions, not per keystroke.
-  const valid = useEditorSelector((s) => validationService.canSave(s).valid);
-  const blockedReason = useEditorSelector((s) => validationService.canSave(s).reason);
-  const blockedReasonDetail = useEditorSelector((s) => validationService.canSave(s).detail);
+  const valid = useEditorSelector((s) => validationService.canSave(s, review?.pending).valid);
+  const blockedReason = useEditorSelector((s) => validationService.canSave(s, review?.pending).reason);
+  const blockedReasonDetail = useEditorSelector((s) => validationService.canSave(s, review?.pending).detail);
   const isSaving = useEditorSelector((s) => s.ui.isLoading.saving);
   const drawingSaveError = useEditorSelector((s) => s.drawingSaveError);
   const isUploading = useEditorSelector((s) => s.ui.isLoading.uploading);
   const isRestoringDraft = useEditorSelector((s) => s.ui.isLoading.loading);
   const blockedMessage =
-    valid || isSaving
-      ? undefined
-      : blockedReason
-        ? t(blockedReason, blockedReasonDetail ? { url: blockedReasonDetail } : undefined)
-        : t("editor.validation.cannot-save");
+    review && !review.expectedRevision && !review.pending
+      ? t("review-annotation.check-source")
+      : valid || isSaving
+        ? undefined
+        : blockedReason
+          ? t(blockedReason, blockedReasonDetail ? { url: blockedReasonDetail } : undefined)
+          : t("editor.validation.cannot-save");
   // The verb names what the host does with the memo: update, comment, or save.
-  const commitLabel = memoName ? t("common.update") : parentMemoName ? t("editor.comment") : t("editor.save");
+  const commitLabel = review?.pending
+    ? t("review-annotation.verify")
+    : memoName
+      ? t("common.update")
+      : parentMemoName
+        ? t("editor.comment")
+        : t("editor.save");
   const loadingLabel = memoName ? t("editor.updating") : parentMemoName ? t("editor.commenting") : t("editor.saving");
 
   const blockedReasonId = useId();
@@ -115,7 +125,7 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({
           </Button>
         )}
 
-        {commitButton}
+        {(!review || review.day || review.pending) && commitButton}
       </div>
     </div>
   );

@@ -78,6 +78,11 @@ func (s *Store) UpsertUserSetting(ctx context.Context, upsert *storepb.UserSetti
 	if err != nil {
 		return nil, err
 	}
+	// A bulk tag edit must compare the old and new paths under one blur policy.
+	if upsert.Key == storepb.UserSetting_TAGS {
+		s.reviewTagMu.RLock()
+		defer s.reviewTagMu.RUnlock()
+	}
 	userSettingRaw, err = s.driver.UpsertUserSetting(ctx, userSettingRaw)
 	if err != nil {
 		return nil, err
@@ -147,6 +152,10 @@ func (s *Store) cacheUserSetting(ctx context.Context, setting *storepb.UserSetti
 }
 
 func (s *Store) DeleteUserSettings(ctx context.Context, delete *DeleteUserSetting) error {
+	if delete.Key == storepb.UserSetting_TAGS || delete.Key == storepb.UserSetting_KEY_UNSPECIFIED {
+		s.reviewTagMu.RLock()
+		defer s.reviewTagMu.RUnlock()
+	}
 	existing, err := s.ListUserSettings(ctx, &FindUserSetting{
 		UserID: delete.UserID,
 		Key:    delete.Key,

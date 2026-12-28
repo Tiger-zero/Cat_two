@@ -4,7 +4,7 @@
 
 import type { GenEnum, GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegenv2";
 import { enumDesc, fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
-import type { Memo } from "./memo_service_pb";
+import type { CreateMemoRequest, Memo } from "./memo_service_pb";
 import { file_api_memo_service } from "./memo_service_pb";
 import type { Message } from "@bufbuild/protobuf";
 
@@ -12,7 +12,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file api/review_service.proto.
  */
 export const file_api_review_service: GenFile = /*@__PURE__*/
-  fileDesc("ChhhcGkvcmV2aWV3X3NlcnZpY2UucHJvdG8SCW1lbW9zLmFwaSIfCh1HZXRPckNyZWF0ZURhaWx5UmV2aWV3UmVxdWVzdCIxChRHZXRSZXZpZXdJdGVtUmVxdWVzdBILCgNkYXkYASABKAkSDAoEbWVtbxgCIAEoCSJZChVTZXRSZXZpZXdTdGF0ZVJlcXVlc3QSCwoDZGF5GAEgASgJEgwKBG1lbW8YAiABKAkSJQoFc3RhdGUYAyABKA4yFi5tZW1vcy5hcGkuUmV2aWV3U3RhdGUiQgoLUmV2aWV3RW50cnkSDAoEbWVtbxgBIAEoCRIlCgVzdGF0ZRgCIAEoDjIWLm1lbW9zLmFwaS5SZXZpZXdTdGF0ZSJ+CglSZXZpZXdEYXkSCwoDZGF5GAEgASgJEg8KB3ZlcnNpb24YAiABKAMSJQoFaXRlbXMYAyADKAsyFi5tZW1vcy5hcGkuUmV2aWV3RW50cnkSFwoPcHJvY2Vzc2VkX2NvdW50GAQgASgFEhMKC3RvdGFsX2NvdW50GAUgASgFIlEKClJldmlld0l0ZW0SJAoGcmV2aWV3GAEgASgLMhQubWVtb3MuYXBpLlJldmlld0RheRIdCgRtZW1vGAIgASgLMg8ubWVtb3MuYXBpLk1lbW8qXAoLUmV2aWV3U3RhdGUSHAoYUkVWSUVXX1NUQVRFX1VOU1BFQ0lGSUVEEAASGAoUUkVWSUVXX1NUQVRFX1NLSVBQRUQQARIVChFSRVZJRVdfU1RBVEVfUkVBRBACMoICCg1SZXZpZXdTZXJ2aWNlEloKFkdldE9yQ3JlYXRlRGFpbHlSZXZpZXcSKC5tZW1vcy5hcGkuR2V0T3JDcmVhdGVEYWlseVJldmlld1JlcXVlc3QaFC5tZW1vcy5hcGkuUmV2aWV3RGF5IgASSQoNR2V0UmV2aWV3SXRlbRIfLm1lbW9zLmFwaS5HZXRSZXZpZXdJdGVtUmVxdWVzdBoVLm1lbW9zLmFwaS5SZXZpZXdJdGVtIgASSgoOU2V0UmV2aWV3U3RhdGUSIC5tZW1vcy5hcGkuU2V0UmV2aWV3U3RhdGVSZXF1ZXN0GhQubWVtb3MuYXBpLlJldmlld0RheSIAQpEBCg1jb20ubWVtb3MuYXBpQhJSZXZpZXdTZXJ2aWNlUHJvdG9QAVonZ2l0aHViLmNvbS91c2VtZW1vcy9tZW1vcy9wcm90by9nZW4vYXBpogIDTUFYqgIJTWVtb3MuQXBpygIJTWVtb3NcQXBp4gIVTWVtb3NcQXBpXEdQQk1ldGFkYXRh6gIKTWVtb3M6OkFwaWIGcHJvdG8z", [file_api_memo_service]);
+  fileDesc("ChhhcGkvcmV2aWV3X3NlcnZpY2UucHJvdG8SCW1lbW9zLmFwaSIfCh1HZXRPckNyZWF0ZURhaWx5UmV2aWV3UmVxdWVzdCIxChRHZXRSZXZpZXdJdGVtUmVxdWVzdBILCgNkYXkYASABKAkSDAoEbWVtbxgCIAEoCSJZChVTZXRSZXZpZXdTdGF0ZVJlcXVlc3QSCwoDZGF5GAEgASgJEgwKBG1lbW8YAiABKAkSJQoFc3RhdGUYAyABKA4yFi5tZW1vcy5hcGkuUmV2aWV3U3RhdGUiQgoLUmV2aWV3RW50cnkSDAoEbWVtbxgBIAEoCRIlCgVzdGF0ZRgCIAEoDjIWLm1lbW9zLmFwaS5SZXZpZXdTdGF0ZSJ+CglSZXZpZXdEYXkSCwoDZGF5GAEgASgJEg8KB3ZlcnNpb24YAiABKAMSJQoFaXRlbXMYAyADKAsyFi5tZW1vcy5hcGkuUmV2aWV3RW50cnkSFwoPcHJvY2Vzc2VkX2NvdW50GAQgASgFEhMKC3RvdGFsX2NvdW50GAUgASgFIlEKClJldmlld0l0ZW0SJAoGcmV2aWV3GAEgASgLMhQubWVtb3MuYXBpLlJldmlld0RheRIdCgRtZW1vGAIgASgLMg8ubWVtb3MuYXBpLk1lbW8iXwoKUmV2aWV3UnVsZRINCgVjb3VudBgBIAEoBRIOCgZtb250aHMYAiABKAUSDwoHaW5jbHVkZRgDIAMoCRIPCgdleGNsdWRlGAQgAygJEhAKCHVudGFnZ2VkGAUgASgIIqsBCg5SZXZpZXdTZXR0aW5ncxIPCgd2ZXJzaW9uGAEgASgDEiYKB2N1cnJlbnQYAiABKAsyFS5tZW1vcy5hcGkuUmV2aWV3UnVsZRImCgdwZW5kaW5nGAMgASgLMhUubWVtb3MuYXBpLlJldmlld1J1bGUSDQoFbmV2ZXIYBCADKAkSFAoMbmVlZHNfcmV2aWV3GAUgASgIEhMKC3BlbmRpbmdfZGF5GAYgASgJIhYKFEdldFJldmlld1J1bGVSZXF1ZXN0ImUKFVNhdmVSZXZpZXdSdWxlUmVxdWVzdBIYChBleHBlY3RlZF92ZXJzaW9uGAEgASgDEiMKBHJ1bGUYAiABKAsyFS5tZW1vcy5hcGkuUmV2aWV3UnVsZRINCgVuZXZlchgDIAMoCSJ1Ch1DcmVhdGVSZXZpZXdBbm5vdGF0aW9uUmVxdWVzdBILCgNkYXkYASABKAkSGQoRZXhwZWN0ZWRfcmV2aXNpb24YAiABKAkSLAoGY3JlYXRlGAMgASgLMhwubWVtb3MuYXBpLkNyZWF0ZU1lbW9SZXF1ZXN0IjMKHkNyZWF0ZVJldmlld0Fubm90YXRpb25SZXNwb25zZRIRCgltZW1vX25hbWUYASABKAkqXAoLUmV2aWV3U3RhdGUSHAoYUkVWSUVXX1NUQVRFX1VOU1BFQ0lGSUVEEAASGAoUUkVWSUVXX1NUQVRFX1NLSVBQRUQQARIVChFSRVZJRVdfU1RBVEVfUkVBRBACMpMECg1SZXZpZXdTZXJ2aWNlEk0KDUdldFJldmlld1J1bGUSHy5tZW1vcy5hcGkuR2V0UmV2aWV3UnVsZVJlcXVlc3QaGS5tZW1vcy5hcGkuUmV2aWV3U2V0dGluZ3MiABJPCg5TYXZlUmV2aWV3UnVsZRIgLm1lbW9zLmFwaS5TYXZlUmV2aWV3UnVsZVJlcXVlc3QaGS5tZW1vcy5hcGkuUmV2aWV3U2V0dGluZ3MiABJvChZDcmVhdGVSZXZpZXdBbm5vdGF0aW9uEigubWVtb3MuYXBpLkNyZWF0ZVJldmlld0Fubm90YXRpb25SZXF1ZXN0GikubWVtb3MuYXBpLkNyZWF0ZVJldmlld0Fubm90YXRpb25SZXNwb25zZSIAEloKFkdldE9yQ3JlYXRlRGFpbHlSZXZpZXcSKC5tZW1vcy5hcGkuR2V0T3JDcmVhdGVEYWlseVJldmlld1JlcXVlc3QaFC5tZW1vcy5hcGkuUmV2aWV3RGF5IgASSQoNR2V0UmV2aWV3SXRlbRIfLm1lbW9zLmFwaS5HZXRSZXZpZXdJdGVtUmVxdWVzdBoVLm1lbW9zLmFwaS5SZXZpZXdJdGVtIgASSgoOU2V0UmV2aWV3U3RhdGUSIC5tZW1vcy5hcGkuU2V0UmV2aWV3U3RhdGVSZXF1ZXN0GhQubWVtb3MuYXBpLlJldmlld0RheSIAQpEBCg1jb20ubWVtb3MuYXBpQhJSZXZpZXdTZXJ2aWNlUHJvdG9QAVonZ2l0aHViLmNvbS91c2VtZW1vcy9tZW1vcy9wcm90by9nZW4vYXBpogIDTUFYqgIJTWVtb3MuQXBpygIJTWVtb3NcQXBp4gIVTWVtb3NcQXBpXEdQQk1ldGFkYXRh6gIKTWVtb3M6OkFwaWIGcHJvdG8z", [file_api_memo_service]);
 
 /**
  * @generated from message memos.api.GetOrCreateDailyReviewRequest
@@ -164,6 +164,177 @@ export const ReviewItemSchema: GenMessage<ReviewItem> = /*@__PURE__*/
   messageDesc(file_api_review_service, 5);
 
 /**
+ * Paths match a tag and its descendants. An empty include list allows any tag.
+ *
+ * @generated from message memos.api.ReviewRule
+ */
+export type ReviewRule = Message<"memos.api.ReviewRule"> & {
+  /**
+   * @generated from field: int32 count = 1;
+   */
+  count: number;
+
+  /**
+   * @generated from field: int32 months = 2;
+   */
+  months: number;
+
+  /**
+   * @generated from field: repeated string include = 3;
+   */
+  include: string[];
+
+  /**
+   * @generated from field: repeated string exclude = 4;
+   */
+  exclude: string[];
+
+  /**
+   * @generated from field: bool untagged = 5;
+   */
+  untagged: boolean;
+};
+
+/**
+ * Describes the message memos.api.ReviewRule.
+ * Use `create(ReviewRuleSchema)` to create a new message.
+ */
+export const ReviewRuleSchema: GenMessage<ReviewRule> = /*@__PURE__*/
+  messageDesc(file_api_review_service, 6);
+
+/**
+ * @generated from message memos.api.ReviewSettings
+ */
+export type ReviewSettings = Message<"memos.api.ReviewSettings"> & {
+  /**
+   * @generated from field: int64 version = 1;
+   */
+  version: bigint;
+
+  /**
+   * @generated from field: memos.api.ReviewRule current = 2;
+   */
+  current?: ReviewRule | undefined;
+
+  /**
+   * Present only when an existing batch defers a change until tomorrow.
+   *
+   * @generated from field: memos.api.ReviewRule pending = 3;
+   */
+  pending?: ReviewRule | undefined;
+
+  /**
+   * Applied immediately, including to already processed entries.
+   *
+   * @generated from field: repeated string never = 4;
+   */
+  never: string[];
+
+  /**
+   * @generated from field: bool needs_review = 5;
+   */
+  needsReview: boolean;
+
+  /**
+   * @generated from field: string pending_day = 6;
+   */
+  pendingDay: string;
+};
+
+/**
+ * Describes the message memos.api.ReviewSettings.
+ * Use `create(ReviewSettingsSchema)` to create a new message.
+ */
+export const ReviewSettingsSchema: GenMessage<ReviewSettings> = /*@__PURE__*/
+  messageDesc(file_api_review_service, 7);
+
+/**
+ * @generated from message memos.api.GetReviewRuleRequest
+ */
+export type GetReviewRuleRequest = Message<"memos.api.GetReviewRuleRequest"> & {
+};
+
+/**
+ * Describes the message memos.api.GetReviewRuleRequest.
+ * Use `create(GetReviewRuleRequestSchema)` to create a new message.
+ */
+export const GetReviewRuleRequestSchema: GenMessage<GetReviewRuleRequest> = /*@__PURE__*/
+  messageDesc(file_api_review_service, 8);
+
+/**
+ * @generated from message memos.api.SaveReviewRuleRequest
+ */
+export type SaveReviewRuleRequest = Message<"memos.api.SaveReviewRuleRequest"> & {
+  /**
+   * @generated from field: int64 expected_version = 1;
+   */
+  expectedVersion: bigint;
+
+  /**
+   * @generated from field: memos.api.ReviewRule rule = 2;
+   */
+  rule?: ReviewRule | undefined;
+
+  /**
+   * @generated from field: repeated string never = 3;
+   */
+  never: string[];
+};
+
+/**
+ * Describes the message memos.api.SaveReviewRuleRequest.
+ * Use `create(SaveReviewRuleRequestSchema)` to create a new message.
+ */
+export const SaveReviewRuleRequestSchema: GenMessage<SaveReviewRuleRequest> = /*@__PURE__*/
+  messageDesc(file_api_review_service, 9);
+
+/**
+ * @generated from message memos.api.CreateReviewAnnotationRequest
+ */
+export type CreateReviewAnnotationRequest = Message<"memos.api.CreateReviewAnnotationRequest"> & {
+  /**
+   * @generated from field: string day = 1;
+   */
+  day: string;
+
+  /**
+   * @generated from field: string expected_revision = 2;
+   */
+  expectedRevision: string;
+
+  /**
+   * Retries must reuse the complete request and its explicit memo ID.
+   *
+   * @generated from field: memos.api.CreateMemoRequest create = 3;
+   */
+  create?: CreateMemoRequest | undefined;
+};
+
+/**
+ * Describes the message memos.api.CreateReviewAnnotationRequest.
+ * Use `create(CreateReviewAnnotationRequestSchema)` to create a new message.
+ */
+export const CreateReviewAnnotationRequestSchema: GenMessage<CreateReviewAnnotationRequest> = /*@__PURE__*/
+  messageDesc(file_api_review_service, 10);
+
+/**
+ * @generated from message memos.api.CreateReviewAnnotationResponse
+ */
+export type CreateReviewAnnotationResponse = Message<"memos.api.CreateReviewAnnotationResponse"> & {
+  /**
+   * @generated from field: string memo_name = 1;
+   */
+  memoName: string;
+};
+
+/**
+ * Describes the message memos.api.CreateReviewAnnotationResponse.
+ * Use `create(CreateReviewAnnotationResponseSchema)` to create a new message.
+ */
+export const CreateReviewAnnotationResponseSchema: GenMessage<CreateReviewAnnotationResponse> = /*@__PURE__*/
+  messageDesc(file_api_review_service, 11);
+
+/**
  * @generated from enum memos.api.ReviewState
  */
 export enum ReviewState {
@@ -195,6 +366,30 @@ export const ReviewStateSchema: GenEnum<ReviewState> = /*@__PURE__*/
  * @generated from service memos.api.ReviewService
  */
 export const ReviewService: GenService<{
+  /**
+   * @generated from rpc memos.api.ReviewService.GetReviewRule
+   */
+  getReviewRule: {
+    methodKind: "unary";
+    input: typeof GetReviewRuleRequestSchema;
+    output: typeof ReviewSettingsSchema;
+  },
+  /**
+   * @generated from rpc memos.api.ReviewService.SaveReviewRule
+   */
+  saveReviewRule: {
+    methodKind: "unary";
+    input: typeof SaveReviewRuleRequestSchema;
+    output: typeof ReviewSettingsSchema;
+  },
+  /**
+   * @generated from rpc memos.api.ReviewService.CreateReviewAnnotation
+   */
+  createReviewAnnotation: {
+    methodKind: "unary";
+    input: typeof CreateReviewAnnotationRequestSchema;
+    output: typeof CreateReviewAnnotationResponseSchema;
+  },
   /**
    * @generated from rpc memos.api.ReviewService.GetOrCreateDailyReview
    */

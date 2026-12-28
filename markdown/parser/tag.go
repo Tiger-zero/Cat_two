@@ -24,6 +24,13 @@ type TagMatch struct {
 	Value []byte
 }
 
+// ValidTagPath reports whether the entire path is one canonical tag without '#'.
+func ValidTagPath(tag string) bool {
+	source := []byte("#" + tag)
+	matches := FindTagMatches(source)
+	return len(matches) == 1 && matches[0].Start == 0 && matches[0].End == len(source) && string(matches[0].Value) == tag
+}
+
 func containsCodePoint(ranges []codePointRange, r rune) bool {
 	low, high := 0, len(ranges)
 	for low < high {

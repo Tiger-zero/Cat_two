@@ -86,7 +86,7 @@ export const useAutoSave = (
   }, [getFilesRevision, key, readDraft, store]);
   const onDiscard = useRef<(() => void) | undefined>(undefined);
   const onFlush = useRef<(() => boolean) | undefined>(undefined);
-  const onRecordAttempt = useRef<((attempt: MemoCreateAttempt) => boolean) | undefined>(undefined);
+  const onRecordAttempt = useRef<((attempt?: MemoCreateAttempt) => boolean) | undefined>(undefined);
 
   useEffect(() => {
     if (!enabled) return;
@@ -130,7 +130,13 @@ export const useAutoSave = (
     };
     const unsubscribe = store.subscribe(() => {
       const state = store.getState();
-      if (attemptRef.current && !state.content.trim() && !state.metadata.attachments.length && !state.localFiles.length) {
+      if (
+        attemptRef.current &&
+        !attemptRef.current.review &&
+        !state.content.trim() &&
+        !state.metadata.attachments.length &&
+        !state.localFiles.length
+      ) {
         attemptRef.current = undefined;
       }
       const draft = readDraft();
@@ -212,7 +218,7 @@ export const useAutoSave = (
     [store],
   );
   const getCreateAttempt = useCallback(() => attemptRef.current, []);
-  const recordCreateAttempt = useCallback((attempt: MemoCreateAttempt) => onRecordAttempt.current?.(attempt) ?? false, []);
+  const recordCreateAttempt = useCallback((attempt?: MemoCreateAttempt) => onRecordAttempt.current?.(attempt) ?? false, []);
 
   const getBaseRevision = useCallback(() => baselineRef.current?.baseRevision, []);
   const rebaseDraft = useCallback((updated: Memo) => {

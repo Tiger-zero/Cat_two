@@ -97,7 +97,21 @@ export interface MemoSaveOperations {
   getMemo: (name: string) => Promise<Memo>;
   updateMemo: (update: Partial<Memo>, updateMask: string[], expectedRevision?: string) => Promise<Memo>;
   /** Creates a memo, or a comment on `parent`. */
-  createMemo: (memo: Memo, parent?: string) => Promise<Memo>;
+  createMemo: (memo: Memo, parent?: string) => Promise<Pick<Memo, "name">>;
+}
+
+export function createMemoPayload(
+  state: EditorState,
+  annotationOf?: string,
+  attachments = orderAttachments(state.metadata.attachments, new Map(), state.attachmentOrder),
+) {
+  return create(MemoSchema, {
+    content: state.content,
+    annotationOf,
+    visibility: Visibility.PRIVATE,
+    attachments: toAttachmentReferences(attachments),
+    relations: state.metadata.relations,
+  });
 }
 
 export const memoService = {
@@ -167,13 +181,7 @@ export const memoService = {
     if (replacements.length > 0) {
       allAttachments = mergeUploadedAttachments(allAttachments, await uploadService.uploadFiles(replacements, options.onFileUploaded));
     }
-    const memoData = create(MemoSchema, {
-      content: state.content,
-      annotationOf: options.annotationOf,
-      visibility: Visibility.PRIVATE,
-      attachments: toAttachmentReferences(allAttachments),
-      relations: state.metadata.relations,
-    });
+    const memoData = createMemoPayload(state, options.annotationOf, allAttachments);
 
     const memo = await operations.createMemo(memoData, options.parentMemoName);
     return { memoName: memo.name, hasChanges: true };

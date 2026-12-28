@@ -17,6 +17,16 @@ export function useDailyReview(account: string) {
   const key = [...dailyReviewKey, account, opened];
   const [visible, setVisible] = useState(active);
   const [picked, pick] = useState<string>();
+  // Only a resource name survives a reload. Keep the two writes separate:
+  // retrying progress must never create another annotation.
+  const progressKey = `review-progress:${account}:${opened}`;
+  const [pendingSource, setPendingSource] = useState(() => {
+    try {
+      return sessionStorage.getItem(progressKey);
+    } catch {
+      return null;
+    }
+  });
   const latest = useRef(0n);
   const newDay = useToday() !== opened;
 
@@ -55,7 +65,19 @@ export function useDailyReview(account: string) {
     enabled: visible && !newDay,
   });
   const batch = visible && !newDay && day.isSuccess && !day.isFetching ? day.data : undefined;
-  const entry = batch?.items.find((item) => item.memo === picked) ?? batch?.items.find((item) => item.state === ReviewState.UNSPECIFIED);
+  const unsynced = batch?.items.find((item) => item.memo === pendingSource && item.state !== ReviewState.READ);
+  const entry =
+    unsynced ?? batch?.items.find((item) => item.memo === picked) ?? batch?.items.find((item) => item.state === ReviewState.UNSPECIFIED);
+
+  useEffect(() => {
+    if (!pendingSource || !batch || unsynced) return;
+    setPendingSource(null);
+    try {
+      sessionStorage.removeItem(progressKey);
+    } catch {
+      // Session storage may be disabled.
+    }
+  }, [pendingSource, batch, unsynced, progressKey]);
 
   function accept(result: ReviewDay) {
     if (result.day !== batch?.day || result.version <= latest.current) return;
@@ -78,7 +100,7 @@ export function useDailyReview(account: string) {
       if (memo?.name !== entry.memo || !review.items.some((i) => i.memo === entry.memo)) throw new Error("Unavailable review item");
       return memo;
     },
-    enabled: !!entry,
+    enabled: !!entry && !unsynced,
   });
 
   const write = useMutation({
@@ -91,17 +113,30 @@ export function useDailyReview(account: string) {
     },
   });
 
-  const error = day.error ?? item.error ?? write.error;
+  const error = day.error ?? (unsynced ? null : (item.error ?? write.error));
+  const mark = (state: ReviewState, memo = entry?.memo) => {
+    if (memo && !write.isPending && getToday() === opened) write.mutate({ day: opened, memo, state });
+  };
   return {
     batch,
     entry,
     pick,
     error,
     online: visible,
-    expired: newDay || hasConnectCode(error, Code.FailedPrecondition),
+    expired: newDay || hasConnectCode(error ?? write.error, Code.FailedPrecondition),
     memo: !error && !item.isFetching && entry ? item.data : undefined,
-    mark: (state: ReviewState) => {
-      if (batch && entry && !write.isPending) write.mutate({ day: batch.day, memo: entry.memo, state });
+    mark,
+    unsynced,
+    annotationSaved: (source: string, day: string) => {
+      pick(undefined);
+      if (day !== opened || day !== getToday()) return;
+      setPendingSource(source);
+      try {
+        sessionStorage.setItem(progressKey, source);
+      } catch {
+        // The live dialog still offers an in-memory retry.
+      }
+      mark(ReviewState.READ, source);
     },
     saving: write.isPending,
     retry: () => {

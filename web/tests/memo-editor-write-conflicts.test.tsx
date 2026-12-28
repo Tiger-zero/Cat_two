@@ -13,8 +13,8 @@ import { EditorProvider, type EditorState, useEditorStore } from "@/components/M
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 import { type Memo, MemoSchema, Visibility } from "@/types/proto/api/memo_service_pb";
 
-const clients = vi.hoisted(() => ({ createMemo: vi.fn(), getMemo: vi.fn(), updateMemo: vi.fn() }));
-vi.mock("@/connect", () => ({ memoServiceClient: clients }));
+const clients = vi.hoisted(() => ({ createMemo: vi.fn(), getMemo: vi.fn(), updateMemo: vi.fn(), createReviewAnnotation: vi.fn() }));
+vi.mock("@/connect", () => ({ memoServiceClient: clients, reviewServiceClient: clients }));
 vi.mock("@/contexts/NewMemoContext", () => ({ useNewMemo: () => ({ markNewMemo: vi.fn() }) }));
 vi.mock("@/lib/toast", () => ({ toast: { add: vi.fn() }, showErrorToast: vi.fn() }));
 vi.mock("@/utils/i18n", () => ({ useTranslate: () => (key: string) => key }));
@@ -26,11 +26,13 @@ function mountEditor({
   state,
   onEditConflict,
   reviewDraftRevision,
+  reviewAnnotation,
 }: {
   memo?: Memo;
   state: EditorState;
   onEditConflict?: () => void;
   reviewDraftRevision?: string;
+  reviewAnnotation?: Parameters<typeof useMemoSave>[0]["reviewAnnotation"];
 }) {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
   const wrapper = ({ children }: PropsWithChildren) => (
@@ -41,7 +43,13 @@ function mountEditor({
   return renderHook(
     () => {
       const autosave = useAutoSave(draftKey, true, memo, undefined, undefined, reviewDraftRevision);
-      const save = useMemoSave({ memoName: memo?.name, onEditConflict, ...autosave });
+      const save = useMemoSave({
+        memoName: memo?.name,
+        onEditConflict,
+        annotationOf: reviewAnnotation && "memos/source",
+        reviewAnnotation,
+        ...autosave,
+      });
       return { save, editor: useEditorStore(), ...autosave };
     },
     { wrapper },
@@ -53,6 +61,97 @@ describe("editor retries and concurrent writes", () => {
     cacheService.clearAll();
     localStorage.clear();
     vi.resetAllMocks();
+  });
+
+  it.each([true, false])("checks a lost review creation with its original snapshot after reload (changed: %s)", async (changed) => {
+    const attachment = create(AttachmentSchema, { name: "attachments/photo", filename: "photo.png" });
+    cacheService.saveNow(draftKey, { content: "first draft", attachments: [attachment] });
+    const reviewAnnotation = { day: "2026-12-24", expectedRevision: "r1", onConflict: vi.fn(), onConfirmed: vi.fn() };
+    clients.createReviewAnnotation.mockRejectedValueOnce(new ConnectError("response lost", Code.Unavailable));
+    const first = mountEditor({ state: initialEditorState({ draftKey }), reviewAnnotation });
+    await act(() => first.result.current.save());
+    expect(reviewAnnotation.onConfirmed).not.toHaveBeenCalled();
+    const request = clients.createReviewAnnotation.mock.calls[0][0];
+    expect(request).toMatchObject({
+      day: reviewAnnotation.day,
+      expectedRevision: "r1",
+      create: {
+        idempotent: true,
+        memoId: expect.any(String),
+        memo: {
+          content: "first draft",
+          annotationOf: "memos/source",
+          creationChannel: "web",
+          attachments: [{ name: "attachments/photo" }],
+        },
+      },
+    });
+    first.unmount();
+    const memoName = "memos/" + request.create.memoId;
+    clients.createReviewAnnotation.mockResolvedValueOnce({ memoName });
+    const second = mountEditor({
+      state: initialEditorState({ draftKey }),
+      reviewAnnotation: { ...reviewAnnotation, day: "2026-12-25", expectedRevision: "r2" },
+    });
+    if (changed) {
+      const { editor } = second.result.current;
+      act(() => editor.dispatch(editor.actions.updateContent("second draft")));
+    }
+    await act(() => second.result.current.save());
+    expect(clients.createReviewAnnotation.mock.calls[1][0]).toEqual(request);
+    expect(clients.createMemo).not.toHaveBeenCalled();
+    expect(reviewAnnotation.onConfirmed).toHaveBeenCalledWith(memoName, reviewAnnotation.day);
+    expect(cacheService.load(draftKey)).toBe(changed ? "second draft" : "");
+    expect(cacheService.loadDraft(draftKey).createAttempt).toBeUndefined();
+  });
+
+  it("checks a pending result even after clearing the draft, and never confirms a different resource", async () => {
+    const reviewAnnotation = { day: "2026-12-24", expectedRevision: "r1", onConflict: vi.fn(), onConfirmed: vi.fn() };
+    cacheService.saveNow(draftKey, { content: "original text", attachments: [] });
+    clients.createReviewAnnotation.mockResolvedValue({ memoName: "memos/unrelated" });
+    const { result } = mountEditor({ state: initialEditorState({ draftKey }), reviewAnnotation });
+    await act(() => result.current.save());
+    const { editor } = result.current;
+    act(() => editor.dispatch(editor.actions.updateContent("")));
+    await act(() => result.current.save());
+    const calls = clients.createReviewAnnotation.mock.calls;
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toEqual(calls[0]);
+    expect(reviewAnnotation.onConfirmed).not.toHaveBeenCalled();
+    expect(cacheService.loadDraft(draftKey).createAttempt?.memo.content).toBe("original text");
+  });
+
+  it.each(["memos/source", "memos/other"])("never creates a fresh annotation from recovery (%s)", async (annotationOf) => {
+    const reviewAnnotation = { day: "", onConflict: vi.fn(), onConfirmed: vi.fn() };
+    const memo = create(MemoSchema, { content: "original", annotationOf });
+    const review = { day: "2026-11-01", expectedRevision: "r1" };
+    cacheService.saveNow(draftKey, { content: "edited", attachments: [], createAttempt: { id: "frozen", memo, review } });
+    clients.createReviewAnnotation.mockRejectedValue(new ConnectError("expired", Code.FailedPrecondition));
+    const { result } = mountEditor({ state: initialEditorState({ draftKey }), reviewAnnotation });
+    await act(() => result.current.save());
+    await act(() => result.current.save());
+    if (annotationOf === "memos/source") {
+      expect(clients.createReviewAnnotation).toHaveBeenCalledOnce();
+      expect(clients.createReviewAnnotation).toHaveBeenCalledWith(expect.objectContaining(review));
+      expect(reviewAnnotation.onConflict).toHaveBeenCalledOnce();
+    } else {
+      expect(clients.createReviewAnnotation).not.toHaveBeenCalled();
+    }
+    expect(clients.createMemo).not.toHaveBeenCalled();
+    expect(reviewAnnotation.onConfirmed).not.toHaveBeenCalled();
+    expect(cacheService.load(draftKey)).toBe("edited");
+  });
+
+  it("retains the draft and requests a source check on a rejected revision", async () => {
+    cacheService.saveNow(draftKey, { content: "unsaved", attachments: [] });
+    const reviewAnnotation = { day: "2026-12-24", expectedRevision: "r1", onConflict: vi.fn(), onConfirmed: vi.fn() };
+    clients.createReviewAnnotation.mockRejectedValueOnce(new ConnectError("changed", Code.Aborted));
+    const { result } = mountEditor({ state: initialEditorState({ draftKey }), reviewAnnotation });
+    await act(() => result.current.save());
+    expect(reviewAnnotation.onConflict).toHaveBeenCalledOnce();
+    expect(reviewAnnotation.onConfirmed).not.toHaveBeenCalled();
+    expect(cacheService.load(draftKey)).toBe("unsaved");
+    expect(cacheService.loadDraft(draftKey).createAttempt).toBeUndefined();
   });
 
   it("retries the same create ID without client timestamps after a lost response and reload", async () => {

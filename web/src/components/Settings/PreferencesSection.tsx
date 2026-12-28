@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { Switch } from "@usememos/ui";
+import ReviewRuleDialog from "@/components/ReviewRuleDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { updateDevicePreferences, useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useThemePreference } from "@/hooks/useResolvedTheme";
@@ -86,6 +87,14 @@ const PreferencesSection = () => {
         <SettingList aria-label={t("setting.preference.wallpaper.settings")}>
           <HomeWallpaperSetting />
           {currentUser?.role === User_Role.ADMIN && <LoginWallpaperSetting />}
+        </SettingList>
+      </SettingGroup>
+
+      <SettingGroup showSeparator>
+        <SettingList aria-label={t("daily-review.title")}>
+          <SettingListItem label={t("daily-review.title")} description={t("review-rule.description")}>
+            <ReviewRuleDialog />
+          </SettingListItem>
         </SettingList>
       </SettingGroup>
 

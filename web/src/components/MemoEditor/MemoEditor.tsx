@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, type Ref, Suspense, useCallback, useEffect, useState } from "react";
+import { type ReactNode, type Ref, Suspense, useCallback, useContext, useEffect, useState } from "react";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { memoDetailQueryOptions, useMemoByName, useUpdateMemo } from "@/hooks/useMemoQueries";
 import { recordMemoEditingActivity } from "@/lib/memo-editing-activity";
@@ -15,6 +15,7 @@ import { initialEditorState } from "./edit/initialState";
 import { getEditSession } from "./edit/loadEditSession";
 import { cacheService } from "./edit/services/cacheService";
 import { EditorProvider } from "./edit/state";
+import { ReviewAnnotationContext } from "./ReviewAnnotationContext";
 import { MemoContentView } from "./view/MemoContentView";
 
 export interface MemoEditorViewProps {
@@ -134,8 +135,9 @@ const MemoEditorEdit = ({ name, ...editing }: MemoEditorEditProps) => {
 };
 
 const MemoEditorDraft = ({ draft, ...editing }: MemoEditorDraftProps) => {
+  const review = useContext(ReviewAnnotationContext);
   const identity: MemoEditIdentity = draft.annotationOf
-    ? { kind: "annotation", source: draft.annotationOf }
+    ? { kind: "annotation", source: draft.annotationOf, review: !!review }
     : draft.parent
       ? { kind: "comment", parent: draft.parent }
       : { kind: "new", scope: draft.scope ?? "default" };

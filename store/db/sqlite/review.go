@@ -89,30 +89,51 @@ func (d *DB) ReviewHistory(ctx context.Context, owner int32, today time.Time) (m
 // ApplyReviewTx runs with SQLite's immediate write lock. A losing opener reads
 // the original order, including an empty batch, without inserting more rows.
 func (*DB) ApplyReviewTx(ctx context.Context, tx *sql.Tx, req *store.ReviewMutation) (*store.ReviewDay, error) {
+	return applyReview(ctx, tx, req)
+}
+
+func applyReview(ctx context.Context, tx dbExecutor, req *store.ReviewMutation) (*store.ReviewDay, error) {
 	if _, err := requireSQLiteActiveMemoActor(ctx, tx, req.UserID); err != nil {
 		return nil, err
 	}
 	batch := &store.ReviewDay{Day: req.Today.Format(time.DateOnly)}
 	err := tx.QueryRowContext(ctx, "SELECT version FROM review_day WHERE user_id=? AND day=?", req.UserID, batch.Day).Scan(&batch.Version)
-	if errors.Is(err, sql.ErrNoRows) {
-		if req.Candidates == nil {
-			return nil, nil
+	creating := errors.Is(err, sql.ErrNoRows)
+	if err != nil && !creating {
+		return nil, err
+	}
+	if creating && req.Candidates == nil {
+		return nil, nil
+	}
+	settings, err := readReviewSettings(ctx, tx, req.UserID, batch.Day)
+	if err != nil {
+		return nil, err
+	}
+	if settings.NeedsReview {
+		return nil, store.ErrReviewPrivacy
+	}
+	var scope *store.ReviewRule
+	if creating {
+		if req.RuleVersion != settings.Version {
+			return nil, store.ErrMemoRevisionConflict
+		}
+		scope = &settings.Current
+		if len(req.Candidates) > int(scope.Count) {
+			return nil, store.ErrInvalidReviewRule
 		}
 		if err := createReview(ctx, tx, req, batch.Day); err != nil {
 			return nil, err
 		}
 		batch.Version = 1
 		batch.Changed = true
-	} else if err != nil {
-		return nil, err
 	}
-	if err := refreshReview(ctx, tx, req, batch); err != nil {
+	if err := refreshReview(ctx, tx, req, batch, settings, scope); err != nil {
 		return nil, err
 	}
 	return batch, nil
 }
 
-func createReview(ctx context.Context, tx *sql.Tx, req *store.ReviewMutation, day string) error {
+func createReview(ctx context.Context, tx dbExecutor, req *store.ReviewMutation, day string) error {
 	oldest := req.Today.AddDate(0, 0, -29).Format(time.DateOnly)
 	for _, stmt := range []string{"DELETE FROM review_item WHERE user_id=? AND day<?", "DELETE FROM review_day WHERE user_id=? AND day<?"} {
 		if _, err := tx.ExecContext(ctx, stmt, req.UserID, oldest); err != nil {
@@ -154,7 +175,7 @@ func reviewRows(ctx context.Context, tx dbExecutor, owner int32, day string) ([]
 
 // refreshReview is also called within mutations. A transient privacy change
 // therefore survives undo, even if no client read the intermediate state.
-func refreshReview(ctx context.Context, tx dbExecutor, req *store.ReviewMutation, batch *store.ReviewDay) error {
+func refreshReview(ctx context.Context, tx dbExecutor, req *store.ReviewMutation, batch *store.ReviewDay, settings *store.ReviewSettings, scope *store.ReviewRule) error {
 	owner, day := req.UserID, batch.Day
 	rows, err := reviewRows(ctx, tx, owner, day)
 	if err != nil || len(rows) == 0 {
@@ -169,14 +190,18 @@ func refreshReview(ctx context.Context, tx dbExecutor, req *store.ReviewMutation
 	tags := &storepb.TagsUserSetting{}
 	if err == nil {
 		if err := protojson.Unmarshal([]byte(raw), tags); err != nil {
-			return store.ErrReviewPrivacy
+			// An unreadable blur policy hides cards but must not block a note write.
+			settings = nil
 		}
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return err
 	}
-	eligible, err := store.ReviewEligibility(tags, memos, req.Today.Unix(), nil)
-	if err != nil && !errors.Is(err, store.ErrReviewPrivacy) {
-		return err
+	var eligible func(int32) bool
+	if settings != nil {
+		eligible, err = store.ReviewEligibility(tags, memos, req.Today, scope, settings.Never)
+		if err != nil && !errors.Is(err, store.ErrReviewPrivacy) {
+			return err
+		}
 	}
 	changed := false
 	for _, row := range rows {
@@ -218,5 +243,10 @@ func invalidateReview(ctx context.Context, tx dbExecutor, owner, memoID int32) e
 	if err != nil {
 		return err
 	}
-	return refreshReview(ctx, tx, &req, &batch)
+	settings, err := readReviewSettings(ctx, tx, req.UserID, batch.Day)
+	if err != nil && !errors.Is(err, store.ErrReviewPrivacy) {
+		return err
+	}
+	// Unreadable settings invalidate cards without preventing a note edit.
+	return refreshReview(ctx, tx, &req, &batch, settings, nil)
 }

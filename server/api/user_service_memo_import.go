@@ -227,7 +227,8 @@ func (i *memoImporter) createMemo(record *memoexport.Memo, targetUID string, con
 		return err
 	}
 	err = i.bindAttachments(memo, memo.Content, nil, attachments, func(prepared *preparedMemoAttachments, required []int32) error {
-		if err := i.service.createMemoWithMutation(i.ctx, i.user, memo, parentID, annotationTarget, prepared, required, nil); err != nil {
+		create := &preparedMemoCreate{memo: memo, annotationTarget: annotationTarget, attachments: prepared, requiredAttachmentIDs: required}
+		if err := i.service.createMemoWithMutation(i.ctx, i.user, create, parentID); err != nil {
 			return mapMemoCreateError(err, targetUID, "failed to create memo")
 		}
 		return nil

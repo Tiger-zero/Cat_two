@@ -17,6 +17,8 @@ const STRUCTURED_CACHE_ENTRY_VERSION = 4;
 export interface MemoCreateAttempt {
   id: string;
   memo: Memo;
+  /** The source and day are part of the identity of a review submission. */
+  review?: { day: string; expectedRevision: string };
 }
 
 export interface EditorDraft {
@@ -69,13 +71,16 @@ function deserializeDraft(raw: string): EditorDraft {
       }
       if (typeof parsed.updateTime === "number" && Number.isFinite(new Date(parsed.updateTime).valueOf()))
         draft.updateTime = parsed.updateTime;
-      const attempt = parsed.createAttempt as { id?: unknown; memo?: JsonValue } | undefined;
+      const attempt = parsed.createAttempt as { id?: unknown; memo?: JsonValue; review?: MemoCreateAttempt["review"] } | undefined;
       if (attempt?.memo && typeof attempt.id === "string") {
         try {
           draft.createAttempt = {
             id: attempt.id,
             memo: fromJson(MemoSchema, attempt.memo),
           };
+          if (typeof attempt.review?.day === "string" && typeof attempt.review.expectedRevision === "string") {
+            draft.createAttempt.review = attempt.review;
+          }
         } catch {
           // A malformed submission does not prevent recovering the rest of the draft.
         }

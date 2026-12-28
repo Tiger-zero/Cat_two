@@ -108,11 +108,20 @@ func TestMemoTagEditsThroughWeb(t *testing.T) {
 	needsNormalization := createMemo(owner, "Review #2027/ 08 and `#2027/ 08`")
 	otherMemo := createMemo(otherOwner, "Other account #2027/08 and #2027/ 08")
 
+	settings, err := ts.Service.Store.GetReviewSettings(ctx, owner.ID, time.Now())
+	require.NoError(t, err)
+	_, err = ts.Service.Store.SaveReviewSettings(ctx, owner.ID, time.Now(), settings.Version, settings.Current, []string{"2027/08/project"})
+	require.NoError(t, err)
+
 	rename := map[string]string{"oldName": "#2027/08", "newName": "#2027/09"}
 	require.Equal(t, http.StatusUnauthorized, request(http.MethodPost, "/internal/tags/rename", "", rename).Code)
 	require.Equal(t, http.StatusUnauthorized, request(http.MethodPost, "/internal/tags/normalize", "", nil).Code)
 
 	requireCount(request(http.MethodPost, "/internal/tags/rename", ownerToken, rename), 2)
+	settings, err = ts.Service.Store.GetReviewSettings(ctx, owner.ID, time.Now())
+	require.NoError(t, err)
+	require.Equal(t, []string{"2027/09/project"}, settings.Never)
+	require.False(t, settings.NeedsReview)
 	merged := requireMemo(ownerToken, source, "Keep this #2027/09 note.\n\n`#2027/08` is code.")
 	require.ElementsMatch(t, []string{"2027", "2027/09"}, merged.GetTags())
 	mergedChild := requireMemo(ownerToken, descendant, "Child #2027/09/project")
@@ -134,6 +143,9 @@ func TestMemoTagEditsThroughWeb(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, request(http.MethodPost, "/internal/tags/delete", ownerToken, map[string]string{"tagName": "2027/09", "mode": "purge"}).Code)
 	require.Equal(t, http.StatusBadRequest, request(http.MethodPost, "/internal/tags/delete", ownerToken, map[string]string{"tagName": "not a tag", "mode": "remove"}).Code)
 	requireCount(request(http.MethodPost, "/internal/tags/delete", ownerToken, remove), 3)
+	settings, err = ts.Service.Store.GetReviewSettings(ctx, owner.ID, time.Now())
+	require.NoError(t, err)
+	require.True(t, settings.NeedsReview)
 	removed := requireMemo(ownerToken, merged, "Keep this note.\n\n`#2027/08` is code.")
 	require.Empty(t, removed.GetTags())
 	require.NotEqual(t, merged.GetRevision(), removed.GetRevision())

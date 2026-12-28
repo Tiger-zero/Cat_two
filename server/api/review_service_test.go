@@ -1,6 +1,7 @@
 package api
 
 import (
+	"fmt"
 	"net/http/httptest"
 	"testing"
 	"time"
@@ -36,6 +37,13 @@ func TestReviewBrowserSession(t *testing.T) {
 	_, err = client.GetReviewItem(ctx, connect.NewRequest(&apipb.GetReviewItemRequest{}))
 	require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
 	_, err = client.SetReviewState(ctx, connect.NewRequest(&apipb.SetReviewStateRequest{}))
+	require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
+
+	_, err = client.GetReviewRule(ctx, connect.NewRequest(&apipb.GetReviewRuleRequest{}))
+	require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
+	_, err = client.SaveReviewRule(ctx, connect.NewRequest(&apipb.SaveReviewRuleRequest{}))
+	require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
+	_, err = client.CreateReviewAnnotation(ctx, connect.NewRequest(&apipb.CreateReviewAnnotationRequest{}))
 	require.Equal(t, connect.CodeUnauthenticated, connect.CodeOf(err))
 
 	session := &storepb.RefreshTokensUserSetting_RefreshToken{
@@ -111,7 +119,11 @@ func TestDailyReviewProjectsOnlyEligibleLocalContent(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, memo.Content, item.GetMemo().GetContent())
 	require.Empty(t, item.Memo.Relations)
-	require.Empty(t, item.Memo.Tags)
+	require.Equal(t, []string{"work"}, item.Memo.Tags)
+	current, err := s.Store.GetMemo(ctx, &store.FindMemo{ID: &memo.ID})
+	require.NoError(t, err)
+	require.Equal(t, reviewMemoRevision(current), item.Memo.Revision)
+	require.NotEqual(t, MemoRevision(current), item.Memo.Revision)
 	require.Len(t, item.Memo.Attachments, 1)
 	require.Equal(t, "attachments/photo", item.Memo.Attachments[0].Name)
 
@@ -150,4 +162,76 @@ func TestDailyReviewProjectsOnlyEligibleLocalContent(t *testing.T) {
 	require.Empty(t, item.Review.Items)
 	require.Zero(t, item.Review.ProcessedCount)
 	require.Greater(t, item.Review.Version, progress.Version)
+}
+
+func TestReviewRuleChanges(t *testing.T) {
+	s := newIntegrationService(t)
+	owner := createSpaceTestUser(t.Context(), t, s, "review-rules", store.RoleUser)
+	ctx := auth.ApplyToContext(t.Context(), &auth.AuthResult{Claims: &auth.UserClaims{UserID: owner.ID, SessionID: "browser"}})
+	initial, err := s.GetReviewRule(ctx, &apipb.GetReviewRuleRequest{})
+	require.NoError(t, err)
+	require.EqualValues(t, 8, initial.Current.Count)
+	require.Nil(t, initial.Pending)
+	save := &apipb.SaveReviewRuleRequest{ExpectedVersion: initial.Version, Rule: &apipb.ReviewRule{Count: 8, Include: []string{"work"}}}
+	settings, err := s.SaveReviewRule(ctx, save)
+	require.NoError(t, err)
+	require.Nil(t, settings.Pending)
+	require.Equal(t, save.Rule.Include, settings.Current.Include)
+	_, err = s.SaveReviewRule(ctx, save)
+	require.Equal(t, codes.Aborted, status.Code(err))
+	save.ExpectedVersion = settings.Version
+	save.Rule.Untagged = true
+	_, err = s.SaveReviewRule(ctx, save)
+	require.Equal(t, codes.InvalidArgument, status.Code(err))
+
+	for i := range 9 {
+		tag := fmt.Sprintf("work/%d", i)
+		if i == 8 {
+			tag = "workshop"
+		}
+		_, err := s.Store.CreateMemo(ctx, &store.Memo{
+			UID: fmt.Sprintf("sample-%d", i), CreatorID: owner.ID, Visibility: store.Private, CreatedTs: 1,
+			Content: "#" + tag, Payload: &storepb.MemoPayload{Tags: []string{tag}},
+		})
+		require.NoError(t, err)
+	}
+	day, err := s.GetOrCreateDailyReview(ctx, &apipb.GetOrCreateDailyReviewRequest{})
+	require.NoError(t, err)
+	require.Len(t, day.Items, 8)
+	for _, item := range day.Items {
+		require.NotEqual(t, "memos/sample-8", item.Memo)
+	}
+	for index, item := range day.Items[:4] {
+		state := apipb.ReviewState_REVIEW_STATE_READ
+		if index == 3 {
+			state = apipb.ReviewState_REVIEW_STATE_SKIPPED
+		}
+		day, err = s.SetReviewState(ctx, &apipb.SetReviewStateRequest{Day: day.Day, Memo: item.Memo, State: state})
+		require.NoError(t, err)
+	}
+	require.EqualValues(t, 4, day.ProcessedCount)
+	request := &apipb.GetReviewItemRequest{Day: day.Day, Memo: day.Items[0].Memo}
+	first, err := s.GetReviewItem(ctx, request)
+	require.NoError(t, err)
+	save.Rule = &apipb.ReviewRule{Count: 4, Months: 3}
+	save.Never = first.Memo.Tags
+	client := s.SSEHub.Subscribe()
+	defer s.SSEHub.Unsubscribe(client)
+	settings, err = s.SaveReviewRule(ctx, save)
+	require.NoError(t, err)
+	require.Equal(t, reviewChangedSSEFrame, string(mustReceive(t, client.events, time.Second)))
+	require.EqualValues(t, 8, settings.Current.Count)
+	require.EqualValues(t, 4, settings.Pending.Count)
+	require.Equal(t, store.ReviewMidnight(time.Now()).AddDate(0, 0, 1).Format(time.DateOnly), settings.PendingDay)
+	hidden, err := s.GetReviewItem(ctx, request)
+	require.NoError(t, err)
+	require.Nil(t, hidden.Memo)
+	require.EqualValues(t, 3, hidden.Review.ProcessedCount)
+	require.EqualValues(t, 7, hidden.Review.TotalCount)
+	settings, err = s.SaveReviewRule(ctx, &apipb.SaveReviewRuleRequest{ExpectedVersion: settings.Version, Rule: settings.Current})
+	require.NoError(t, err)
+	require.Nil(t, settings.Pending)
+	hidden, err = s.GetReviewItem(ctx, request)
+	require.NoError(t, err)
+	require.Nil(t, hidden.Memo)
 }

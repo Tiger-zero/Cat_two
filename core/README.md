@@ -12,7 +12,7 @@ apply the same way.
 | `memopayload/` | rebuilding a memo's derived payload from its markdown |
 | `memoexport/` | the Memos Export Format container and records used for export and import |
 | `instancesetting/` | the rules each instance setting group must meet before it is stored, and API↔store conversion |
-| `review/` | daily review selection, opening and progress by Shanghai date |
+| `review/` | daily review selection by date and tag rules, fixed batches and progress by Shanghai date |
 | `user/` | the rules a username and password must meet before they are stored |
 | `configuration/` | declarative configuration: reading files (substitution, strict decoding, schema checks, merging), planning and applying them against the instance, and the API ownership guard |
 

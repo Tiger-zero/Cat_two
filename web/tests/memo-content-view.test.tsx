@@ -6,6 +6,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoMarkdown } from "@/components/MemoEditor/MemoMarkdown";
 import { MemoContentView } from "@/components/MemoEditor/view/MemoContentView";
 
+import { ReviewVisibilityContext } from "@/contexts/AppSidebarContext";
+
 const state = vi.hoisted(() => ({
   linkPreview: true,
   username: undefined as string | undefined,
@@ -261,6 +263,23 @@ describe("code blocks", () => {
 });
 
 describe("link previews", () => {
+  it("pauses external images and previews on the feed behind a review", async () => {
+    const feed = (open: boolean) => (
+      <MemoryRouter>
+        <ReviewVisibilityContext value={{ open, setOpen: vi.fn() }}>
+          <MemoContentView content={"https://example.com\n\n![test](https://example.com/image.png)"} />
+        </ReviewVisibilityContext>
+      </MemoryRouter>
+    );
+    const { container, rerender } = render(feed(true));
+    await waitFor(() => expect(container.querySelector("a")).toBeInTheDocument());
+    expect(container.querySelector("img[src^='https:']")).toBeNull();
+    expect(screen.queryByText("Example Title")).not.toBeInTheDocument();
+    rerender(feed(false));
+    expect(await screen.findByText("Example Title")).toBeInTheDocument();
+    expect(container.querySelector("img[src^='https:']")).toBeInTheDocument();
+  });
+
   it("shows a card for a paragraph that is only a bare link", async () => {
     renderMemo("https://example.com");
     await waitFor(() => expect(screen.getByText("Example Title")).toBeInTheDocument());

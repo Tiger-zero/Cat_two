@@ -58,7 +58,7 @@ func memoCreationDigest(uid string, idempotent bool, request proto.Message) (str
 	return hex.EncodeToString(digest.Sum(nil)), nil
 }
 
-func (s *APIService) replayMemoCreation(ctx context.Context, userID int32, uid, digest string) (*apipb.Memo, error) {
+func (s *APIService) replayMemoCreation(ctx context.Context, userID int32, uid, digest string, review *apipb.CreateReviewAnnotationRequest) (*apipb.Memo, error) {
 	if digest == "" {
 		return nil, nil
 	}
@@ -72,6 +72,17 @@ func (s *APIService) replayMemoCreation(ctx context.Context, userID int32, uid, 
 	if existing.CreatorID != userID || existing.CreationRequestDigest != digest || existing.DeletedTs != nil {
 		return nil, memoAlreadyExists(uid)
 	}
+	if review != nil {
+		confirmed, err := s.confirmReviewAnnotation(ctx, review, existing)
+		switch status.Code(err) {
+		case codes.NotFound, codes.FailedPrecondition, codes.PermissionDenied:
+			// The ID was committed. A newly inaccessible source must not
+			// prompt the client to discard its snapshot and mint another ID.
+			return nil, memoAlreadyExists(uid)
+		default:
+			return confirmed, err
+		}
+	}
 	memo, err := s.Store.GetMemo(ctx, &store.FindMemo{ID: &existing.ID})
 	if err != nil {
 		return nil, status.Error(codes.Internal, "failed to load memo creation result")
@@ -84,9 +95,13 @@ func (s *APIService) replayMemoCreation(ctx context.Context, userID int32, uid, 
 
 // saveNewMemo either commits the memo with its initial attachments and
 // relations, or returns the resource produced by an exact prior request.
-func (s *APIService) saveNewMemo(ctx context.Context, user *store.User, input *apipb.Memo, uid, digest string, parent *store.Memo) (*store.Memo, *apipb.Memo, error) {
-	if replay, err := s.replayMemoCreation(ctx, user.ID, uid, digest); replay != nil || err != nil {
+func (s *APIService) saveNewMemo(ctx context.Context, user *store.User, input *apipb.Memo, uid, digest string, parent *store.Memo, review *apipb.CreateReviewAnnotationRequest) (*store.Memo, *apipb.Memo, error) {
+	if replay, err := s.replayMemoCreation(ctx, user.ID, uid, digest, review); replay != nil || err != nil {
 		return nil, replay, err
+	}
+	// Confirm old requests above, but never prepare a new write after midnight.
+	if review != nil && !currentReviewDay(review.Day) {
+		return nil, nil, status.Error(codes.FailedPrecondition, "review day expired")
 	}
 	var parentID *int32
 	if parent != nil {
@@ -97,9 +112,16 @@ func (s *APIService) saveNewMemo(ctx context.Context, user *store.User, input *a
 	}
 	addConnectionTag := parent == nil && ctx.Value(mcpMemoCreationContextKey{}) != nil
 	prepared, err := s.prepareMemoCreate(ctx, user, input, uid, addConnectionTag)
+	if err == nil && review != nil {
+		if reviewMemoRevision(prepared.annotationTarget) != review.ExpectedRevision {
+			err = mapMemoWriteError(store.ErrMemoRevisionConflict, "failed to create review annotation")
+		} else {
+			prepared.reviewDay = review.Day
+		}
+	}
 	if err == nil {
 		prepared.memo.CreationRequestDigest = digest
-		err = s.createMemoWithMutation(ctx, user, prepared.memo, parentID, prepared.annotationTarget, prepared.attachments, prepared.requiredAttachmentIDs, prepared.referenceRelations)
+		err = s.createMemoWithMutation(ctx, user, prepared, parentID)
 		if err == nil {
 			s.SSEHub.publishMemoChanged()
 			return prepared.memo, nil, nil
@@ -108,13 +130,14 @@ func (s *APIService) saveNewMemo(ctx context.Context, user *store.User, input *a
 	}
 	// A concurrent request may have committed since the first lookup. It
 	// could have claimed the same attachments before we even got to insert.
-	if replay, replayErr := s.replayMemoCreation(ctx, user.ID, uid, digest); replay != nil || replayErr != nil {
+	if replay, replayErr := s.replayMemoCreation(ctx, user.ID, uid, digest, review); replay != nil || replayErr != nil {
 		return nil, replay, replayErr
 	}
 	return nil, nil, err
 }
 
 type preparedMemoCreate struct {
+	reviewDay             string
 	memo                  *store.Memo
 	annotationTarget      *store.Memo
 	attachments           *preparedMemoAttachments

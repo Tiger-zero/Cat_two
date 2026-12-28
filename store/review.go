@@ -46,12 +46,13 @@ type ReviewEntry struct {
 // ReviewMutation combines a day lookup with optional forward-only progress.
 // A non-nil Candidates slice allows initial creation, even when empty.
 type ReviewMutation struct {
-	UserID     int32
-	Today      time.Time
-	NowTs      int64
-	UID        string
-	State      int32
-	Candidates []string
+	UserID      int32
+	Today       time.Time
+	NowTs       int64
+	UID         string
+	State       int32
+	Candidates  []string
+	RuleVersion int64
 }
 
 // ApplyReview serializes authorization, invalidation, and progress.
@@ -74,29 +75,42 @@ func (s *Store) ApplyReview(ctx context.Context, req *ReviewMutation) (*ReviewDa
 	return result, nil
 }
 
+func (s *Store) reviewTags(ctx context.Context, owner int32) (*storepb.TagsUserSetting, error) {
+	settings, err := s.ListUserSettings(ctx, &FindUserSetting{UserID: &owner, Key: storepb.UserSetting_TAGS})
+	if err != nil || len(settings) == 0 {
+		return nil, err
+	}
+	return settings[0].GetTags(), nil
+}
+
 // ReviewInputs bypasses cached settings and reads the previous seven Shanghai days.
 func (s *Store) ReviewInputs(ctx context.Context, owner int32, today time.Time) (*storepb.TagsUserSetting, map[string]time.Time, error) {
-	settings, err := s.ListUserSettings(ctx, &FindUserSetting{UserID: &owner, Key: storepb.UserSetting_TAGS})
+	tags, err := s.reviewTags(ctx, owner)
 	if err != nil {
 		return nil, nil, err
-	}
-	var tags *storepb.TagsUserSetting
-	if len(settings) > 0 {
-		tags = settings[0].GetTags()
 	}
 	history, err := s.driver.ReviewHistory(ctx, owner, today)
 	return tags, history, err
 }
 
-// ErrReviewPrivacy indicates a blur rule whose browser semantics are uncertain.
-var ErrReviewPrivacy = errors.New("unsupported review blur pattern")
+// ErrReviewPrivacy indicates settings that cannot be evaluated safely.
+var ErrReviewPrivacy = errors.New("review privacy rules require verification")
 
 // ReviewEligibility checks the same source chains and privacy rules during
 // selection and inside SQLite transactions that can hide a card.
-func ReviewEligibility(tags *storepb.TagsUserSetting, memos map[int32]ReviewMemo, cutoff int64, scope func([]string) bool) (func(int32) bool, error) {
+func ReviewEligibility(tags *storepb.TagsUserSetting, memos map[int32]ReviewMemo, today time.Time, rule *ReviewRule, never []string) (func(int32) bool, error) {
 	blur, err := blurPatterns(tags)
 	if err != nil {
 		return nil, err
+	}
+	cutoff := today.Unix()
+	var start int64
+	if rule != nil && rule.Months > 0 {
+		// AddDate normalizes a missing 31st into the following month. Walk
+		// from the target month's first day and clamp to its last day instead.
+		first := today.AddDate(0, -int(rule.Months), 1-today.Day())
+		last := first.AddDate(0, 1, -1).Day()
+		start = first.AddDate(0, 0, min(today.Day(), last)-1).Unix()
 	}
 	// Mark a visit as ineligible until the entire source chain is verified.
 	// This rejects cycles and checks shared sources only once.
@@ -108,7 +122,10 @@ func ReviewEligibility(tags *storepb.TagsUserSetting, memos map[int32]ReviewMemo
 		}
 		checked[id] = false
 		m, found := memos[id]
-		if !found || m.UID == "" || m.CreatedTs >= cutoff || reviewHidden(m.Tags, tags, blur) || (scope != nil && !scope(m.Tags)) {
+		if !found || m.UID == "" || m.CreatedTs >= cutoff || reviewHidden(m.Tags, tags, blur) || matchesAny(m.Tags, never) {
+			return false
+		}
+		if rule != nil && ((rule.Months > 0 && m.CreatedTs < start) || !rule.allows(m.Tags)) {
 			return false
 		}
 		checked[id] = m.SourceID == nil || eligible(*m.SourceID)

@@ -33,6 +33,15 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
+	// ReviewServiceGetReviewRuleProcedure is the fully-qualified name of the ReviewService's
+	// GetReviewRule RPC.
+	ReviewServiceGetReviewRuleProcedure = "/memos.api.ReviewService/GetReviewRule"
+	// ReviewServiceSaveReviewRuleProcedure is the fully-qualified name of the ReviewService's
+	// SaveReviewRule RPC.
+	ReviewServiceSaveReviewRuleProcedure = "/memos.api.ReviewService/SaveReviewRule"
+	// ReviewServiceCreateReviewAnnotationProcedure is the fully-qualified name of the ReviewService's
+	// CreateReviewAnnotation RPC.
+	ReviewServiceCreateReviewAnnotationProcedure = "/memos.api.ReviewService/CreateReviewAnnotation"
 	// ReviewServiceGetOrCreateDailyReviewProcedure is the fully-qualified name of the ReviewService's
 	// GetOrCreateDailyReview RPC.
 	ReviewServiceGetOrCreateDailyReviewProcedure = "/memos.api.ReviewService/GetOrCreateDailyReview"
@@ -46,6 +55,9 @@ const (
 
 // ReviewServiceClient is a client for the memos.api.ReviewService service.
 type ReviewServiceClient interface {
+	GetReviewRule(context.Context, *connect.Request[api.GetReviewRuleRequest]) (*connect.Response[api.ReviewSettings], error)
+	SaveReviewRule(context.Context, *connect.Request[api.SaveReviewRuleRequest]) (*connect.Response[api.ReviewSettings], error)
+	CreateReviewAnnotation(context.Context, *connect.Request[api.CreateReviewAnnotationRequest]) (*connect.Response[api.CreateReviewAnnotationResponse], error)
 	GetOrCreateDailyReview(context.Context, *connect.Request[api.GetOrCreateDailyReviewRequest]) (*connect.Response[api.ReviewDay], error)
 	GetReviewItem(context.Context, *connect.Request[api.GetReviewItemRequest]) (*connect.Response[api.ReviewItem], error)
 	SetReviewState(context.Context, *connect.Request[api.SetReviewStateRequest]) (*connect.Response[api.ReviewDay], error)
@@ -62,6 +74,24 @@ func NewReviewServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 	baseURL = strings.TrimRight(baseURL, "/")
 	reviewServiceMethods := api.File_api_review_service_proto.Services().ByName("ReviewService").Methods()
 	return &reviewServiceClient{
+		getReviewRule: connect.NewClient[api.GetReviewRuleRequest, api.ReviewSettings](
+			httpClient,
+			baseURL+ReviewServiceGetReviewRuleProcedure,
+			connect.WithSchema(reviewServiceMethods.ByName("GetReviewRule")),
+			connect.WithClientOptions(opts...),
+		),
+		saveReviewRule: connect.NewClient[api.SaveReviewRuleRequest, api.ReviewSettings](
+			httpClient,
+			baseURL+ReviewServiceSaveReviewRuleProcedure,
+			connect.WithSchema(reviewServiceMethods.ByName("SaveReviewRule")),
+			connect.WithClientOptions(opts...),
+		),
+		createReviewAnnotation: connect.NewClient[api.CreateReviewAnnotationRequest, api.CreateReviewAnnotationResponse](
+			httpClient,
+			baseURL+ReviewServiceCreateReviewAnnotationProcedure,
+			connect.WithSchema(reviewServiceMethods.ByName("CreateReviewAnnotation")),
+			connect.WithClientOptions(opts...),
+		),
 		getOrCreateDailyReview: connect.NewClient[api.GetOrCreateDailyReviewRequest, api.ReviewDay](
 			httpClient,
 			baseURL+ReviewServiceGetOrCreateDailyReviewProcedure,
@@ -85,9 +115,27 @@ func NewReviewServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 
 // reviewServiceClient implements ReviewServiceClient.
 type reviewServiceClient struct {
+	getReviewRule          *connect.Client[api.GetReviewRuleRequest, api.ReviewSettings]
+	saveReviewRule         *connect.Client[api.SaveReviewRuleRequest, api.ReviewSettings]
+	createReviewAnnotation *connect.Client[api.CreateReviewAnnotationRequest, api.CreateReviewAnnotationResponse]
 	getOrCreateDailyReview *connect.Client[api.GetOrCreateDailyReviewRequest, api.ReviewDay]
 	getReviewItem          *connect.Client[api.GetReviewItemRequest, api.ReviewItem]
 	setReviewState         *connect.Client[api.SetReviewStateRequest, api.ReviewDay]
+}
+
+// GetReviewRule calls memos.api.ReviewService.GetReviewRule.
+func (c *reviewServiceClient) GetReviewRule(ctx context.Context, req *connect.Request[api.GetReviewRuleRequest]) (*connect.Response[api.ReviewSettings], error) {
+	return c.getReviewRule.CallUnary(ctx, req)
+}
+
+// SaveReviewRule calls memos.api.ReviewService.SaveReviewRule.
+func (c *reviewServiceClient) SaveReviewRule(ctx context.Context, req *connect.Request[api.SaveReviewRuleRequest]) (*connect.Response[api.ReviewSettings], error) {
+	return c.saveReviewRule.CallUnary(ctx, req)
+}
+
+// CreateReviewAnnotation calls memos.api.ReviewService.CreateReviewAnnotation.
+func (c *reviewServiceClient) CreateReviewAnnotation(ctx context.Context, req *connect.Request[api.CreateReviewAnnotationRequest]) (*connect.Response[api.CreateReviewAnnotationResponse], error) {
+	return c.createReviewAnnotation.CallUnary(ctx, req)
 }
 
 // GetOrCreateDailyReview calls memos.api.ReviewService.GetOrCreateDailyReview.
@@ -107,6 +155,9 @@ func (c *reviewServiceClient) SetReviewState(ctx context.Context, req *connect.R
 
 // ReviewServiceHandler is an implementation of the memos.api.ReviewService service.
 type ReviewServiceHandler interface {
+	GetReviewRule(context.Context, *connect.Request[api.GetReviewRuleRequest]) (*connect.Response[api.ReviewSettings], error)
+	SaveReviewRule(context.Context, *connect.Request[api.SaveReviewRuleRequest]) (*connect.Response[api.ReviewSettings], error)
+	CreateReviewAnnotation(context.Context, *connect.Request[api.CreateReviewAnnotationRequest]) (*connect.Response[api.CreateReviewAnnotationResponse], error)
 	GetOrCreateDailyReview(context.Context, *connect.Request[api.GetOrCreateDailyReviewRequest]) (*connect.Response[api.ReviewDay], error)
 	GetReviewItem(context.Context, *connect.Request[api.GetReviewItemRequest]) (*connect.Response[api.ReviewItem], error)
 	SetReviewState(context.Context, *connect.Request[api.SetReviewStateRequest]) (*connect.Response[api.ReviewDay], error)
@@ -119,6 +170,24 @@ type ReviewServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewReviewServiceHandler(svc ReviewServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	reviewServiceMethods := api.File_api_review_service_proto.Services().ByName("ReviewService").Methods()
+	reviewServiceGetReviewRuleHandler := connect.NewUnaryHandler(
+		ReviewServiceGetReviewRuleProcedure,
+		svc.GetReviewRule,
+		connect.WithSchema(reviewServiceMethods.ByName("GetReviewRule")),
+		connect.WithHandlerOptions(opts...),
+	)
+	reviewServiceSaveReviewRuleHandler := connect.NewUnaryHandler(
+		ReviewServiceSaveReviewRuleProcedure,
+		svc.SaveReviewRule,
+		connect.WithSchema(reviewServiceMethods.ByName("SaveReviewRule")),
+		connect.WithHandlerOptions(opts...),
+	)
+	reviewServiceCreateReviewAnnotationHandler := connect.NewUnaryHandler(
+		ReviewServiceCreateReviewAnnotationProcedure,
+		svc.CreateReviewAnnotation,
+		connect.WithSchema(reviewServiceMethods.ByName("CreateReviewAnnotation")),
+		connect.WithHandlerOptions(opts...),
+	)
 	reviewServiceGetOrCreateDailyReviewHandler := connect.NewUnaryHandler(
 		ReviewServiceGetOrCreateDailyReviewProcedure,
 		svc.GetOrCreateDailyReview,
@@ -139,6 +208,12 @@ func NewReviewServiceHandler(svc ReviewServiceHandler, opts ...connect.HandlerOp
 	)
 	return "/memos.api.ReviewService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
+		case ReviewServiceGetReviewRuleProcedure:
+			reviewServiceGetReviewRuleHandler.ServeHTTP(w, r)
+		case ReviewServiceSaveReviewRuleProcedure:
+			reviewServiceSaveReviewRuleHandler.ServeHTTP(w, r)
+		case ReviewServiceCreateReviewAnnotationProcedure:
+			reviewServiceCreateReviewAnnotationHandler.ServeHTTP(w, r)
 		case ReviewServiceGetOrCreateDailyReviewProcedure:
 			reviewServiceGetOrCreateDailyReviewHandler.ServeHTTP(w, r)
 		case ReviewServiceGetReviewItemProcedure:
@@ -153,6 +228,18 @@ func NewReviewServiceHandler(svc ReviewServiceHandler, opts ...connect.HandlerOp
 
 // UnimplementedReviewServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedReviewServiceHandler struct{}
+
+func (UnimplementedReviewServiceHandler) GetReviewRule(context.Context, *connect.Request[api.GetReviewRuleRequest]) (*connect.Response[api.ReviewSettings], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.ReviewService.GetReviewRule is not implemented"))
+}
+
+func (UnimplementedReviewServiceHandler) SaveReviewRule(context.Context, *connect.Request[api.SaveReviewRuleRequest]) (*connect.Response[api.ReviewSettings], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.ReviewService.SaveReviewRule is not implemented"))
+}
+
+func (UnimplementedReviewServiceHandler) CreateReviewAnnotation(context.Context, *connect.Request[api.CreateReviewAnnotationRequest]) (*connect.Response[api.CreateReviewAnnotationResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.ReviewService.CreateReviewAnnotation is not implemented"))
+}
 
 func (UnimplementedReviewServiceHandler) GetOrCreateDailyReview(context.Context, *connect.Request[api.GetOrCreateDailyReviewRequest]) (*connect.Response[api.ReviewDay], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.ReviewService.GetOrCreateDailyReview is not implemented"))

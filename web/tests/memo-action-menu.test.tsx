@@ -1,9 +1,12 @@
 import { create } from "@bufbuild/protobuf";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { useContext } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import MemoActionMenu from "@/components/MemoActionMenu";
 import type { MemoEditorDraftProps } from "@/components/MemoEditor";
+import { cacheService } from "@/components/MemoEditor/edit/services/cacheService";
+import { ReviewAnnotationContext } from "@/components/MemoEditor/ReviewAnnotationContext";
 import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 
 const handlers = vi.hoisted(() => ({
@@ -23,11 +26,20 @@ vi.mock("@/components/ConfirmDialog", () => ({
 }));
 
 vi.mock("@/components/MemoEditor", () => ({
-  MemoEditor: ({ draft, onConfirm }: MemoEditorDraftProps) => (
-    <button type="button" onClick={() => onConfirm?.("memos/new")} data-source={draft.annotationOf}>
-      Save annotation
-    </button>
-  ),
+  MemoEditor: ({ draft, onConfirm }: MemoEditorDraftProps) => {
+    const review = useContext(ReviewAnnotationContext);
+    if (review)
+      return (
+        <button type="button" disabled={!review.pending && !review.expectedRevision} onClick={review.onConflict}>
+          Check frozen request
+        </button>
+      );
+    return (
+      <button type="button" onClick={() => onConfirm?.("memos/new")} data-source={draft.annotationOf}>
+        Save annotation
+      </button>
+    );
+  },
 }));
 
 vi.mock("@/components/MemoActionMenu/hooks", () => ({
@@ -65,6 +77,7 @@ const memoOf = (fields: Parameters<typeof create<typeof MemoSchema>>[1] = {}) =>
 describe("MemoActionMenu", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     handlers.isInMemoDetailPage = false;
   });
 
@@ -92,6 +105,44 @@ describe("MemoActionMenu", () => {
     expect(save).toHaveAttribute("data-source", source.name);
     fireEvent.click(save);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it.each([
+    false,
+    true,
+  ])("recovers a separate review draft from its source without permitting a new submission (pending: %s)", async (pending) => {
+    const source = memoOf({ creator: "users/1", snippet: "Old source" });
+    const ordinary = "users/1-annotation:memos/1";
+    const recovered = "users/1-review-annotation:memos/1";
+    cacheService.saveNow(ordinary, { content: "ordinary", attachments: [] });
+    cacheService.saveNow(recovered, {
+      content: "review",
+      attachments: [],
+      createAttempt: pending
+        ? { id: "frozen", memo: memoOf({ annotationOf: source.name }), review: { day: "2026-02-01", expectedRevision: "old" } }
+        : undefined,
+    });
+    await openMenu(source);
+    fireEvent.click(screen.getByRole("menuitem", { name: "memo.annotation.annotate" }));
+    const ordinaryEditor = await screen.findByText("Save annotation");
+    fireEvent.click(screen.getByText("review-annotation.recover"));
+    const check = await screen.findByText("Check frozen request");
+    if (pending) {
+      expect(check).toBeEnabled();
+      fireEvent.click(check);
+    }
+    expect(check).toBeDisabled();
+    expect(ordinaryEditor).toBeInTheDocument();
+    expect(cacheService.load(ordinary)).toBe("ordinary");
+    expect(cacheService.load(recovered)).toBe("review");
+  });
+
+  it("does not offer recovery for a hidden source", async () => {
+    cacheService.saveNow("users/1-review-annotation:memos/1", { content: "private", attachments: [] });
+    await openMenu(memoOf({ creator: "users/1" }), { hideSourcePreview: true });
+    fireEvent.click(screen.getByRole("menuitem", { name: "memo.annotation.annotate" }));
+    await screen.findByText("Save annotation");
+    expect(screen.queryByText("review-annotation.recover")).toBeNull();
   });
 
   it("offers Unpin on a pinned memo", async () => {

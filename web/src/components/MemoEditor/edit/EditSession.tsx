@@ -1,5 +1,5 @@
 import copy from "copy-to-clipboard";
-import { type FocusEvent, Suspense, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { type FocusEvent, Suspense, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { DrawingSheet } from "@/components/DrawingSheet";
 import { useAuth } from "@/contexts/AuthContext";
 import { useSourceMode } from "@/hooks/useSourceMode";
@@ -8,6 +8,7 @@ import { showErrorToast, toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
 
+import { ReviewAnnotationContext } from "../ReviewAnnotationContext";
 import { AudioRecorderPanel, EditorContent, EditorMetadata, FocusModeExitButton, FocusModeOverlay, TimestampPopover } from "./components";
 import { EditorSuggestions } from "./components/EditorSuggestions";
 import { COMPOSER_PANEL_CLASSES, FOCUS_MODE_STYLES } from "./constants";
@@ -58,6 +59,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   onCancel,
 }) => {
   const t = useTranslate();
+  const reviewAnnotation = useContext(ReviewAnnotationContext);
   const { userGeneralSetting } = useAuth();
   const editorRef = useRef<EditorController>(null);
   const { actions, dispatch, getState } = useEditorContext();
@@ -259,10 +261,16 @@ export const EditSession: React.FC<EditSessionProps> = ({
       rememberCursor();
       // The rich editor publishes Markdown on the next animation frame. An
       // immediate Escape can dismiss the dialog before that frame is delivered.
-      if (annotationOf) flushDraft(editorRef.current?.getMarkdown());
+      if (annotationOf) {
+        flushDraft(editorRef.current?.getMarkdown());
+        const { content, metadata, localFiles } = getState();
+        if (reviewAnnotation && (content.trim() || metadata.attachments.length || localFiles.length)) {
+          toast.add({ title: t("review-annotation.draft-kept"), type: "info" });
+        }
+      }
     }
     onCancel?.();
-  }, [annotationOf, discardDraft, flushDraft, getState, memoName, onCancel, rememberCursor, reviewDraftRevision]);
+  }, [annotationOf, discardDraft, flushDraft, getState, memoName, onCancel, rememberCursor, reviewAnnotation, reviewDraftRevision, t]);
   useImperativeHandle(cancelRef, () => handleCancel, [handleCancel]);
 
   const handleEditConflict = useCallback(() => {
@@ -324,6 +332,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
     memoName,
     parentMemoName,
     annotationOf,
+    reviewAnnotation,
     discardDraft,
     flushDraft,
     getBaseRevision,

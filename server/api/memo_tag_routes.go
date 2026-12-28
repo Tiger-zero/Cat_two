@@ -25,15 +25,9 @@ func (s *APIService) registerMemoTagRoutes(mux *http.ServeMux, authorizer *Autho
 	mux.HandleFunc("POST /internal/tags/delete", requireWebSession(authorizer, s.deleteMemoTag))
 }
 
-func validTagPath(tag string) bool {
-	source := []byte("#" + tag)
-	matches := markdownparser.FindTagMatches(source)
-	return len(matches) == 1 && matches[0].Start == 0 && matches[0].End == len(source) && string(matches[0].Value) == tag
-}
-
 func tagPathInput(input string) string {
 	tag := strings.TrimSpace(input)
-	if validTagPath(tag) {
+	if markdownparser.ValidTagPath(tag) {
 		return tag
 	}
 	return strings.TrimPrefix(tag, "#")
@@ -51,17 +45,17 @@ func (s *APIService) renameMemoTag(w http.ResponseWriter, r *http.Request) {
 	}
 	oldTag := tagPathInput(request.OldName)
 	newTag := tagPathInput(request.NewName)
-	if !validTagPath(oldTag) || !validTagPath(newTag) || strings.HasPrefix(newTag, oldTag+"/") {
+	if !markdownparser.ValidTagPath(oldTag) || !markdownparser.ValidTagPath(newTag) || strings.HasPrefix(newTag, oldTag+"/") {
 		writeHTTPStatusError(w, status.Error(codes.InvalidArgument, "enter a valid tag path outside the original branch"))
 		return
 	}
-	s.applyTagEdit(w, r, filter.TagBranchExpression(oldTag), func(content []byte) (string, error) {
+	s.applyTagEdit(w, r, oldTag, newTag, func(content []byte) (string, error) {
 		return s.MarkdownService.RenameTagBranch(content, oldTag, newTag)
 	})
 }
 
 func (s *APIService) normalizeMemoTags(w http.ResponseWriter, r *http.Request) {
-	s.applyTagEdit(w, r, "", s.MarkdownService.NormalizeTagWhitespace)
+	s.applyTagEdit(w, r, "", "", s.MarkdownService.NormalizeTagWhitespace)
 }
 
 func (s *APIService) deleteMemoTag(w http.ResponseWriter, r *http.Request) {
@@ -76,32 +70,35 @@ func (s *APIService) deleteMemoTag(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tag := tagPathInput(request.TagName)
-	if !validTagPath(tag) {
+	if !markdownparser.ValidTagPath(tag) {
 		writeHTTPStatusError(w, status.Error(codes.InvalidArgument, "enter a valid tag path"))
 		return
 	}
-	branchFilter := filter.TagBranchExpression(tag)
 	switch request.Mode {
 	case "remove":
-		s.applyTagEdit(w, r, branchFilter, func(content []byte) (string, error) {
+		s.applyTagEdit(w, r, tag, "", func(content []byte) (string, error) {
 			return s.MarkdownService.RemoveTagBranch(content, tag)
 		})
 	case "trash":
-		s.applyTagMutation(w, r, func(ctx context.Context, userID int32) (int, error) {
-			return s.trashOwnTaggedMemos(ctx, userID, branchFilter)
+		s.applyTagMutation(w, r, tag, "", func(userID int32, _ store.ReviewTagCheck) (int, error) {
+			return s.trashOwnTaggedMemos(r.Context(), userID, filter.TagBranchExpression(tag))
 		})
 	default:
 		writeHTTPStatusError(w, status.Error(codes.InvalidArgument, "choose remove or trash for tag deletion"))
 	}
 }
 
-func (s *APIService) applyTagEdit(w http.ResponseWriter, r *http.Request, filter string, edit func([]byte) (string, error)) {
-	s.applyTagMutation(w, r, func(ctx context.Context, userID int32) (int, error) {
-		return s.editOwnMemoTags(ctx, userID, filter, edit)
+func (s *APIService) applyTagEdit(w http.ResponseWriter, r *http.Request, from, to string, edit func([]byte) (string, error)) {
+	var match string
+	if from != "" {
+		match = filter.TagBranchExpression(from)
+	}
+	s.applyTagMutation(w, r, from, to, func(userID int32, check store.ReviewTagCheck) (int, error) {
+		return s.editOwnMemoTags(r.Context(), userID, match, edit, check)
 	})
 }
 
-func (s *APIService) applyTagMutation(w http.ResponseWriter, r *http.Request, mutate func(context.Context, int32) (int, error)) {
+func (s *APIService) applyTagMutation(w http.ResponseWriter, r *http.Request, from, to string, mutate func(int32, store.ReviewTagCheck) (int, error)) {
 	ctx := r.Context()
 	user, err := s.fetchCurrentUser(ctx)
 	if err != nil {
@@ -112,9 +109,14 @@ func (s *APIService) applyTagMutation(w http.ResponseWriter, r *http.Request, mu
 		writeHTTPStatusError(w, status.Error(codes.Unauthenticated, "authentication required"))
 		return
 	}
-	count, err := mutate(ctx, user.ID)
+	count, err := s.Store.WithReviewTagEdit(ctx, user.ID, from, to, func(check store.ReviewTagCheck) (int, error) {
+		return mutate(user.ID, check)
+	})
 	if count > 0 {
 		s.SSEHub.publishMemoChanged()
+	} else if err != nil {
+		// A failed edit can pause review rules before the first memo changes.
+		s.SSEHub.publishReviewChanged()
 	}
 	if err != nil {
 		writeHTTPStatusError(w, mapMemoWriteError(err, "failed to edit tags"))
@@ -143,7 +145,7 @@ func (s *APIService) trashOwnTaggedMemos(ctx context.Context, userID int32, filt
 	return len(memos), nil
 }
 
-func (s *APIService) editOwnMemoTags(ctx context.Context, userID int32, filter string, edit func([]byte) (string, error)) (int, error) {
+func (s *APIService) editOwnMemoTags(ctx context.Context, userID int32, filter string, edit func([]byte) (string, error), check store.ReviewTagCheck) (int, error) {
 	find := &store.FindMemo{CreatorID: &userID, ExcludeContent: true}
 	if filter != "" {
 		find.Filters = []string{filter}
@@ -164,7 +166,7 @@ func (s *APIService) editOwnMemoTags(ctx context.Context, userID int32, filter s
 			return count, err
 		}
 		for _, memo := range memos {
-			updated, err := s.editMemoTags(ctx, memo, edit)
+			updated, err := s.editMemoTags(ctx, memo, edit, check)
 			if err != nil {
 				return count, err
 			}
@@ -176,7 +178,7 @@ func (s *APIService) editOwnMemoTags(ctx context.Context, userID int32, filter s
 	return count, nil
 }
 
-func (s *APIService) editMemoTags(ctx context.Context, memo *store.Memo, edit func([]byte) (string, error)) (bool, error) {
+func (s *APIService) editMemoTags(ctx context.Context, memo *store.Memo, edit func([]byte) (string, error), check store.ReviewTagCheck) (bool, error) {
 	updatedContent, err := edit([]byte(memo.Content))
 	if err != nil {
 		return false, err
@@ -188,6 +190,9 @@ func (s *APIService) editMemoTags(ctx context.Context, memo *store.Memo, edit fu
 	next.Content = updatedContent
 	next.Payload = proto.CloneOf(memo.Payload)
 	if err := memopayload.RebuildMemoPayload(ctx, &next, s.MarkdownService); err != nil {
+		return false, err
+	}
+	if err := check(memo.Payload.GetTags(), next.Payload.GetTags()); err != nil {
 		return false, err
 	}
 	err = s.Store.ApplyMemoMutation(ctx, &store.MemoMutation{

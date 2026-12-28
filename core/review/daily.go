@@ -17,7 +17,7 @@ var (
 )
 
 // Daily opens today's batch or reads/advances an item in an existing batch.
-// Rank at most once per opener, outside the SQLite write lock. The committing
+// Rank outside the write lock, retrying only on a settings conflict. The committing
 // transaction checks the shortlist again or returns the concurrent winner.
 func Daily(ctx context.Context, db *store.Store, owner int32, now time.Time, day, uid string, state int32) (*store.ReviewDay, error) {
 	today := store.ReviewMidnight(now)
@@ -38,17 +38,32 @@ func Daily(ctx context.Context, db *store.Store, owner int32, now time.Time, day
 	if day != "" {
 		return nil, ErrExpired
 	}
-	memos, err := db.ListReviewMemos(ctx, owner)
-	if err != nil {
-		return nil, err
+	for range 3 {
+		settings, err := db.GetReviewSettings(ctx, owner, now)
+		if err != nil {
+			return nil, err
+		}
+		if settings.NeedsReview {
+			return nil, ErrPrivacy
+		}
+		memos, err := db.ListReviewMemos(ctx, owner)
+		if err != nil {
+			return nil, err
+		}
+		tags, history, err := db.ReviewInputs(ctx, owner, today)
+		if err != nil {
+			return nil, err
+		}
+		req.RuleVersion = settings.Version
+		rules := Rules{Tags: tags, ReviewRule: settings.Current, Never: settings.Never}
+		req.Candidates, err = SelectDailyCandidates(now, rules, memos, history)
+		if err != nil {
+			return nil, err
+		}
+		batch, err = db.ApplyReview(ctx, &req)
+		if !errors.Is(err, store.ErrMemoRevisionConflict) {
+			return batch, err
+		}
 	}
-	tags, history, err := db.ReviewInputs(ctx, owner, today)
-	if err != nil {
-		return nil, err
-	}
-	req.Candidates, err = SelectDailyCandidates(now, Rules{Tags: tags}, memos, history)
-	if err != nil {
-		return nil, err
-	}
-	return db.ApplyReview(ctx, &req)
+	return nil, store.ErrMemoRevisionConflict
 }

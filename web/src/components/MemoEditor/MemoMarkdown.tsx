@@ -1,11 +1,13 @@
 import type { Editor, EditorMode, Extension, Theme } from "@usememos/editor";
 import { MarkdownEditor, type MarkdownEditorProps } from "@usememos/editor/react";
 import "@usememos/editor/style.css";
-import { type Ref, useCallback, useMemo, useState } from "react";
+import { type Ref, useCallback, useContext, useMemo, useState } from "react";
+import { ReviewVisibilityContext } from "@/contexts/AppSidebarContext";
 import { MEMO_MARKDOWN } from "@/lib/memo-ast";
 import { MEMO_EDITOR_THEME, memoEditorLabels, memoExtensions, memoResolveUrl, memoSanitizeHtml } from "@/lib/memo-markdown";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { useTranslate } from "@/utils/i18n";
+import { ReviewAnnotationContext } from "./ReviewAnnotationContext";
 import { useMemoDecorations } from "./useMemoDecorations";
 import "./memo-markdown.css";
 
@@ -96,7 +98,9 @@ export const MemoMarkdown = (props: MemoMarkdownProps) => {
     [baseExtensions, extensions],
   );
   const labels = useMemo(() => memoEditorLabels(t), [t]);
-  const resolveUrl = useMemo(() => memoResolveUrl(attachments), [attachments]);
+  const reviewOpen = useContext(ReviewVisibilityContext)?.open;
+  const reviewing = !!useContext(ReviewAnnotationContext) || !!reviewOpen;
+  const resolveUrl = useMemo(() => memoResolveUrl(attachments, reviewing), [attachments, reviewing]);
   return (
     <MarkdownEditor
       ref={attach}
@@ -115,7 +119,7 @@ export const MemoMarkdown = (props: MemoMarkdownProps) => {
       attributes={attributes}
       resolveUrl={resolveUrl}
       referrerPolicy="no-referrer"
-      sanitizeHtml={memoSanitizeHtml}
+      sanitizeHtml={reviewing ? undefined : memoSanitizeHtml}
       headingIds={headingIds}
       onLinkClick={onLinkClick}
       toolbar={toolbar}

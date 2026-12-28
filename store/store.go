@@ -14,6 +14,7 @@ type Store struct {
 	driver  Driver
 
 	refreshTokenMu    sync.Mutex
+	reviewTagMu       sync.RWMutex
 	memoBodyFiles     sync.RWMutex
 	memoBodyMu        sync.Mutex
 	memoBodyNamespace string

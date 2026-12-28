@@ -1,6 +1,6 @@
 # <img src="web/public/android-chrome-512x512.png" width="48" height="48" align="absmiddle" alt=""> Cat_two
 
-Cat_two 是面向个人的自托管笔记应用。用网页记录 Markdown 笔记和附件，按日期、标签或关键词找回内容。打开「今日回顾」可重读最多 8 条旧笔记，阅读进度在同一账号的设备间同步。笔记仅限创建者登录后访问。 [产品文档](.agents/skills/cat-two-product-development/references/product-guide.md)
+Cat_two 是面向个人的自托管笔记应用。用网页记录 Markdown 笔记和附件，按日期、标签或关键词找回内容。「今日回顾」每天可选 4、8 或 12 条旧笔记，支持按时间和标签限定范围。写批注会另存一条关联笔记，阅读进度在同一账号的设备间同步。笔记仅限创建者登录后访问。 [产品文档](.agents/skills/cat-two-product-development/references/product-guide.md)
 
 支持通过 MCP 连接 AI 客户端整理笔记，以及用 Telegram 和企业微信收取文本。 [连接与收件说明](.agents/skills/cat-two-product-development/references/external-api.md)
 

@@ -14,7 +14,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useCallback, useSyncExternalStore } from "react";
-import { memoServiceClient } from "@/connect";
+import { memoServiceClient, reviewServiceClient } from "@/connect";
 import { attachmentKeys } from "@/hooks/useAttachmentQueries";
 import { userKeys } from "@/hooks/useUserQueries";
 import { DEFAULT_LIST_MEMOS_PAGE_SIZE } from "@/lib/constants";
@@ -322,18 +322,37 @@ export function useLinkMetadata(url: string, options?: { enabled?: boolean }) {
 }
 
 /** Creates a memo, or a comment on `parent`; the server fills the comment's parent and relation. */
-export function useCreateMemo() {
+export function useCreateMemo(reviewing = false) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: async ({ memo, parent, id }: { memo: Memo; parent?: string; id?: string }) => {
+    ...(reviewing && { retry: false, networkMode: "always" as const, gcTime: 0 }),
+    mutationFn: async ({
+      memo,
+      parent,
+      id,
+      review,
+    }: {
+      memo: Memo;
+      parent?: string;
+      id?: string;
+      review?: { day: string; expectedRevision: string };
+    }) => {
       const webMemo = { ...memo, creationChannel: "web" };
+      if (review) {
+        const { memoName } = await reviewServiceClient.createReviewAnnotation({
+          ...review,
+          create: { memo: webMemo, memoId: id, idempotent: true },
+        });
+        if (!id || memoName !== `memos/${id}`) throw new ConnectError("Unconfirmed review annotation", Code.Unknown);
+        return { name: memoName, annotationOf: memo.annotationOf };
+      }
       return parent
         ? await memoServiceClient.createMemoComment({ parent, comment: webMemo, commentId: id, idempotent: id ? true : undefined })
         : await memoServiceClient.createMemo({ memo: webMemo, memoId: id, idempotent: id ? true : undefined });
     },
-    onSuccess: (newMemo, { parent }) => {
-      queryClient.setQueryData(memoKeys.detail(newMemo.name), newMemo);
+    onSuccess: (newMemo, { parent, review }) => {
+      if (!review) queryClient.setQueryData(memoKeys.detail(newMemo.name), newMemo);
       queryClient.invalidateQueries({ queryKey: memoKeys.lists() });
       if (newMemo.annotationOf) {
         queryClient.invalidateQueries({ queryKey: memoKeys.detail(newMemo.annotationOf) });

@@ -401,6 +401,370 @@ func (x *ReviewItem) GetMemo() *Memo {
 	return nil
 }
 
+// Paths match a tag and its descendants. An empty include list allows any tag.
+type ReviewRule struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Count         int32                  `protobuf:"varint,1,opt,name=count,proto3" json:"count,omitempty"`
+	Months        int32                  `protobuf:"varint,2,opt,name=months,proto3" json:"months,omitempty"`
+	Include       []string               `protobuf:"bytes,3,rep,name=include,proto3" json:"include,omitempty"`
+	Exclude       []string               `protobuf:"bytes,4,rep,name=exclude,proto3" json:"exclude,omitempty"`
+	Untagged      bool                   `protobuf:"varint,5,opt,name=untagged,proto3" json:"untagged,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReviewRule) Reset() {
+	*x = ReviewRule{}
+	mi := &file_api_review_service_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReviewRule) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReviewRule) ProtoMessage() {}
+
+func (x *ReviewRule) ProtoReflect() protoreflect.Message {
+	mi := &file_api_review_service_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReviewRule.ProtoReflect.Descriptor instead.
+func (*ReviewRule) Descriptor() ([]byte, []int) {
+	return file_api_review_service_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ReviewRule) GetCount() int32 {
+	if x != nil {
+		return x.Count
+	}
+	return 0
+}
+
+func (x *ReviewRule) GetMonths() int32 {
+	if x != nil {
+		return x.Months
+	}
+	return 0
+}
+
+func (x *ReviewRule) GetInclude() []string {
+	if x != nil {
+		return x.Include
+	}
+	return nil
+}
+
+func (x *ReviewRule) GetExclude() []string {
+	if x != nil {
+		return x.Exclude
+	}
+	return nil
+}
+
+func (x *ReviewRule) GetUntagged() bool {
+	if x != nil {
+		return x.Untagged
+	}
+	return false
+}
+
+type ReviewSettings struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Version int64                  `protobuf:"varint,1,opt,name=version,proto3" json:"version,omitempty"`
+	Current *ReviewRule            `protobuf:"bytes,2,opt,name=current,proto3" json:"current,omitempty"`
+	// Present only when an existing batch defers a change until tomorrow.
+	Pending *ReviewRule `protobuf:"bytes,3,opt,name=pending,proto3" json:"pending,omitempty"`
+	// Applied immediately, including to already processed entries.
+	Never         []string `protobuf:"bytes,4,rep,name=never,proto3" json:"never,omitempty"`
+	NeedsReview   bool     `protobuf:"varint,5,opt,name=needs_review,json=needsReview,proto3" json:"needs_review,omitempty"`
+	PendingDay    string   `protobuf:"bytes,6,opt,name=pending_day,json=pendingDay,proto3" json:"pending_day,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReviewSettings) Reset() {
+	*x = ReviewSettings{}
+	mi := &file_api_review_service_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReviewSettings) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReviewSettings) ProtoMessage() {}
+
+func (x *ReviewSettings) ProtoReflect() protoreflect.Message {
+	mi := &file_api_review_service_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReviewSettings.ProtoReflect.Descriptor instead.
+func (*ReviewSettings) Descriptor() ([]byte, []int) {
+	return file_api_review_service_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ReviewSettings) GetVersion() int64 {
+	if x != nil {
+		return x.Version
+	}
+	return 0
+}
+
+func (x *ReviewSettings) GetCurrent() *ReviewRule {
+	if x != nil {
+		return x.Current
+	}
+	return nil
+}
+
+func (x *ReviewSettings) GetPending() *ReviewRule {
+	if x != nil {
+		return x.Pending
+	}
+	return nil
+}
+
+func (x *ReviewSettings) GetNever() []string {
+	if x != nil {
+		return x.Never
+	}
+	return nil
+}
+
+func (x *ReviewSettings) GetNeedsReview() bool {
+	if x != nil {
+		return x.NeedsReview
+	}
+	return false
+}
+
+func (x *ReviewSettings) GetPendingDay() string {
+	if x != nil {
+		return x.PendingDay
+	}
+	return ""
+}
+
+type GetReviewRuleRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetReviewRuleRequest) Reset() {
+	*x = GetReviewRuleRequest{}
+	mi := &file_api_review_service_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetReviewRuleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetReviewRuleRequest) ProtoMessage() {}
+
+func (x *GetReviewRuleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_review_service_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetReviewRuleRequest.ProtoReflect.Descriptor instead.
+func (*GetReviewRuleRequest) Descriptor() ([]byte, []int) {
+	return file_api_review_service_proto_rawDescGZIP(), []int{8}
+}
+
+type SaveReviewRuleRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	ExpectedVersion int64                  `protobuf:"varint,1,opt,name=expected_version,json=expectedVersion,proto3" json:"expected_version,omitempty"`
+	Rule            *ReviewRule            `protobuf:"bytes,2,opt,name=rule,proto3" json:"rule,omitempty"`
+	Never           []string               `protobuf:"bytes,3,rep,name=never,proto3" json:"never,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *SaveReviewRuleRequest) Reset() {
+	*x = SaveReviewRuleRequest{}
+	mi := &file_api_review_service_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SaveReviewRuleRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SaveReviewRuleRequest) ProtoMessage() {}
+
+func (x *SaveReviewRuleRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_review_service_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SaveReviewRuleRequest.ProtoReflect.Descriptor instead.
+func (*SaveReviewRuleRequest) Descriptor() ([]byte, []int) {
+	return file_api_review_service_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *SaveReviewRuleRequest) GetExpectedVersion() int64 {
+	if x != nil {
+		return x.ExpectedVersion
+	}
+	return 0
+}
+
+func (x *SaveReviewRuleRequest) GetRule() *ReviewRule {
+	if x != nil {
+		return x.Rule
+	}
+	return nil
+}
+
+func (x *SaveReviewRuleRequest) GetNever() []string {
+	if x != nil {
+		return x.Never
+	}
+	return nil
+}
+
+type CreateReviewAnnotationRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	Day              string                 `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
+	ExpectedRevision string                 `protobuf:"bytes,2,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	// Retries must reuse the complete request and its explicit memo ID.
+	Create        *CreateMemoRequest `protobuf:"bytes,3,opt,name=create,proto3" json:"create,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateReviewAnnotationRequest) Reset() {
+	*x = CreateReviewAnnotationRequest{}
+	mi := &file_api_review_service_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateReviewAnnotationRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateReviewAnnotationRequest) ProtoMessage() {}
+
+func (x *CreateReviewAnnotationRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_api_review_service_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateReviewAnnotationRequest.ProtoReflect.Descriptor instead.
+func (*CreateReviewAnnotationRequest) Descriptor() ([]byte, []int) {
+	return file_api_review_service_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *CreateReviewAnnotationRequest) GetDay() string {
+	if x != nil {
+		return x.Day
+	}
+	return ""
+}
+
+func (x *CreateReviewAnnotationRequest) GetExpectedRevision() string {
+	if x != nil {
+		return x.ExpectedRevision
+	}
+	return ""
+}
+
+func (x *CreateReviewAnnotationRequest) GetCreate() *CreateMemoRequest {
+	if x != nil {
+		return x.Create
+	}
+	return nil
+}
+
+type CreateReviewAnnotationResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	MemoName      string                 `protobuf:"bytes,1,opt,name=memo_name,json=memoName,proto3" json:"memo_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateReviewAnnotationResponse) Reset() {
+	*x = CreateReviewAnnotationResponse{}
+	mi := &file_api_review_service_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateReviewAnnotationResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateReviewAnnotationResponse) ProtoMessage() {}
+
+func (x *CreateReviewAnnotationResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_api_review_service_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateReviewAnnotationResponse.ProtoReflect.Descriptor instead.
+func (*CreateReviewAnnotationResponse) Descriptor() ([]byte, []int) {
+	return file_api_review_service_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *CreateReviewAnnotationResponse) GetMemoName() string {
+	if x != nil {
+		return x.MemoName
+	}
+	return ""
+}
+
 var File_api_review_service_proto protoreflect.FileDescriptor
 
 const file_api_review_service_proto_rawDesc = "" +
@@ -427,12 +791,41 @@ const file_api_review_service_proto_rawDesc = "" +
 	"\n" +
 	"ReviewItem\x12,\n" +
 	"\x06review\x18\x01 \x01(\v2\x14.memos.api.ReviewDayR\x06review\x12#\n" +
-	"\x04memo\x18\x02 \x01(\v2\x0f.memos.api.MemoR\x04memo*\\\n" +
+	"\x04memo\x18\x02 \x01(\v2\x0f.memos.api.MemoR\x04memo\"\x8a\x01\n" +
+	"\n" +
+	"ReviewRule\x12\x14\n" +
+	"\x05count\x18\x01 \x01(\x05R\x05count\x12\x16\n" +
+	"\x06months\x18\x02 \x01(\x05R\x06months\x12\x18\n" +
+	"\ainclude\x18\x03 \x03(\tR\ainclude\x12\x18\n" +
+	"\aexclude\x18\x04 \x03(\tR\aexclude\x12\x1a\n" +
+	"\buntagged\x18\x05 \x01(\bR\buntagged\"\xe6\x01\n" +
+	"\x0eReviewSettings\x12\x18\n" +
+	"\aversion\x18\x01 \x01(\x03R\aversion\x12/\n" +
+	"\acurrent\x18\x02 \x01(\v2\x15.memos.api.ReviewRuleR\acurrent\x12/\n" +
+	"\apending\x18\x03 \x01(\v2\x15.memos.api.ReviewRuleR\apending\x12\x14\n" +
+	"\x05never\x18\x04 \x03(\tR\x05never\x12!\n" +
+	"\fneeds_review\x18\x05 \x01(\bR\vneedsReview\x12\x1f\n" +
+	"\vpending_day\x18\x06 \x01(\tR\n" +
+	"pendingDay\"\x16\n" +
+	"\x14GetReviewRuleRequest\"\x83\x01\n" +
+	"\x15SaveReviewRuleRequest\x12)\n" +
+	"\x10expected_version\x18\x01 \x01(\x03R\x0fexpectedVersion\x12)\n" +
+	"\x04rule\x18\x02 \x01(\v2\x15.memos.api.ReviewRuleR\x04rule\x12\x14\n" +
+	"\x05never\x18\x03 \x03(\tR\x05never\"\x94\x01\n" +
+	"\x1dCreateReviewAnnotationRequest\x12\x10\n" +
+	"\x03day\x18\x01 \x01(\tR\x03day\x12+\n" +
+	"\x11expected_revision\x18\x02 \x01(\tR\x10expectedRevision\x124\n" +
+	"\x06create\x18\x03 \x01(\v2\x1c.memos.api.CreateMemoRequestR\x06create\"=\n" +
+	"\x1eCreateReviewAnnotationResponse\x12\x1b\n" +
+	"\tmemo_name\x18\x01 \x01(\tR\bmemoName*\\\n" +
 	"\vReviewState\x12\x1c\n" +
 	"\x18REVIEW_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14REVIEW_STATE_SKIPPED\x10\x01\x12\x15\n" +
-	"\x11REVIEW_STATE_READ\x10\x022\x82\x02\n" +
-	"\rReviewService\x12Z\n" +
+	"\x11REVIEW_STATE_READ\x10\x022\x93\x04\n" +
+	"\rReviewService\x12M\n" +
+	"\rGetReviewRule\x12\x1f.memos.api.GetReviewRuleRequest\x1a\x19.memos.api.ReviewSettings\"\x00\x12O\n" +
+	"\x0eSaveReviewRule\x12 .memos.api.SaveReviewRuleRequest\x1a\x19.memos.api.ReviewSettings\"\x00\x12o\n" +
+	"\x16CreateReviewAnnotation\x12(.memos.api.CreateReviewAnnotationRequest\x1a).memos.api.CreateReviewAnnotationResponse\"\x00\x12Z\n" +
 	"\x16GetOrCreateDailyReview\x12(.memos.api.GetOrCreateDailyReviewRequest\x1a\x14.memos.api.ReviewDay\"\x00\x12I\n" +
 	"\rGetReviewItem\x12\x1f.memos.api.GetReviewItemRequest\x1a\x15.memos.api.ReviewItem\"\x00\x12J\n" +
 	"\x0eSetReviewState\x12 .memos.api.SetReviewStateRequest\x1a\x14.memos.api.ReviewDay\"\x00B\x91\x01\n" +
@@ -452,34 +845,51 @@ func file_api_review_service_proto_rawDescGZIP() []byte {
 }
 
 var file_api_review_service_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_api_review_service_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_api_review_service_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_api_review_service_proto_goTypes = []any{
-	(ReviewState)(0),                      // 0: memos.api.ReviewState
-	(*GetOrCreateDailyReviewRequest)(nil), // 1: memos.api.GetOrCreateDailyReviewRequest
-	(*GetReviewItemRequest)(nil),          // 2: memos.api.GetReviewItemRequest
-	(*SetReviewStateRequest)(nil),         // 3: memos.api.SetReviewStateRequest
-	(*ReviewEntry)(nil),                   // 4: memos.api.ReviewEntry
-	(*ReviewDay)(nil),                     // 5: memos.api.ReviewDay
-	(*ReviewItem)(nil),                    // 6: memos.api.ReviewItem
-	(*Memo)(nil),                          // 7: memos.api.Memo
+	(ReviewState)(0),                       // 0: memos.api.ReviewState
+	(*GetOrCreateDailyReviewRequest)(nil),  // 1: memos.api.GetOrCreateDailyReviewRequest
+	(*GetReviewItemRequest)(nil),           // 2: memos.api.GetReviewItemRequest
+	(*SetReviewStateRequest)(nil),          // 3: memos.api.SetReviewStateRequest
+	(*ReviewEntry)(nil),                    // 4: memos.api.ReviewEntry
+	(*ReviewDay)(nil),                      // 5: memos.api.ReviewDay
+	(*ReviewItem)(nil),                     // 6: memos.api.ReviewItem
+	(*ReviewRule)(nil),                     // 7: memos.api.ReviewRule
+	(*ReviewSettings)(nil),                 // 8: memos.api.ReviewSettings
+	(*GetReviewRuleRequest)(nil),           // 9: memos.api.GetReviewRuleRequest
+	(*SaveReviewRuleRequest)(nil),          // 10: memos.api.SaveReviewRuleRequest
+	(*CreateReviewAnnotationRequest)(nil),  // 11: memos.api.CreateReviewAnnotationRequest
+	(*CreateReviewAnnotationResponse)(nil), // 12: memos.api.CreateReviewAnnotationResponse
+	(*Memo)(nil),                           // 13: memos.api.Memo
+	(*CreateMemoRequest)(nil),              // 14: memos.api.CreateMemoRequest
 }
 var file_api_review_service_proto_depIdxs = []int32{
-	0, // 0: memos.api.SetReviewStateRequest.state:type_name -> memos.api.ReviewState
-	0, // 1: memos.api.ReviewEntry.state:type_name -> memos.api.ReviewState
-	4, // 2: memos.api.ReviewDay.items:type_name -> memos.api.ReviewEntry
-	5, // 3: memos.api.ReviewItem.review:type_name -> memos.api.ReviewDay
-	7, // 4: memos.api.ReviewItem.memo:type_name -> memos.api.Memo
-	1, // 5: memos.api.ReviewService.GetOrCreateDailyReview:input_type -> memos.api.GetOrCreateDailyReviewRequest
-	2, // 6: memos.api.ReviewService.GetReviewItem:input_type -> memos.api.GetReviewItemRequest
-	3, // 7: memos.api.ReviewService.SetReviewState:input_type -> memos.api.SetReviewStateRequest
-	5, // 8: memos.api.ReviewService.GetOrCreateDailyReview:output_type -> memos.api.ReviewDay
-	6, // 9: memos.api.ReviewService.GetReviewItem:output_type -> memos.api.ReviewItem
-	5, // 10: memos.api.ReviewService.SetReviewState:output_type -> memos.api.ReviewDay
-	8, // [8:11] is the sub-list for method output_type
-	5, // [5:8] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	0,  // 0: memos.api.SetReviewStateRequest.state:type_name -> memos.api.ReviewState
+	0,  // 1: memos.api.ReviewEntry.state:type_name -> memos.api.ReviewState
+	4,  // 2: memos.api.ReviewDay.items:type_name -> memos.api.ReviewEntry
+	5,  // 3: memos.api.ReviewItem.review:type_name -> memos.api.ReviewDay
+	13, // 4: memos.api.ReviewItem.memo:type_name -> memos.api.Memo
+	7,  // 5: memos.api.ReviewSettings.current:type_name -> memos.api.ReviewRule
+	7,  // 6: memos.api.ReviewSettings.pending:type_name -> memos.api.ReviewRule
+	7,  // 7: memos.api.SaveReviewRuleRequest.rule:type_name -> memos.api.ReviewRule
+	14, // 8: memos.api.CreateReviewAnnotationRequest.create:type_name -> memos.api.CreateMemoRequest
+	9,  // 9: memos.api.ReviewService.GetReviewRule:input_type -> memos.api.GetReviewRuleRequest
+	10, // 10: memos.api.ReviewService.SaveReviewRule:input_type -> memos.api.SaveReviewRuleRequest
+	11, // 11: memos.api.ReviewService.CreateReviewAnnotation:input_type -> memos.api.CreateReviewAnnotationRequest
+	1,  // 12: memos.api.ReviewService.GetOrCreateDailyReview:input_type -> memos.api.GetOrCreateDailyReviewRequest
+	2,  // 13: memos.api.ReviewService.GetReviewItem:input_type -> memos.api.GetReviewItemRequest
+	3,  // 14: memos.api.ReviewService.SetReviewState:input_type -> memos.api.SetReviewStateRequest
+	8,  // 15: memos.api.ReviewService.GetReviewRule:output_type -> memos.api.ReviewSettings
+	8,  // 16: memos.api.ReviewService.SaveReviewRule:output_type -> memos.api.ReviewSettings
+	12, // 17: memos.api.ReviewService.CreateReviewAnnotation:output_type -> memos.api.CreateReviewAnnotationResponse
+	5,  // 18: memos.api.ReviewService.GetOrCreateDailyReview:output_type -> memos.api.ReviewDay
+	6,  // 19: memos.api.ReviewService.GetReviewItem:output_type -> memos.api.ReviewItem
+	5,  // 20: memos.api.ReviewService.SetReviewState:output_type -> memos.api.ReviewDay
+	15, // [15:21] is the sub-list for method output_type
+	9,  // [9:15] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_api_review_service_proto_init() }
@@ -494,7 +904,7 @@ func file_api_review_service_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_review_service_proto_rawDesc), len(file_api_review_service_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   6,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

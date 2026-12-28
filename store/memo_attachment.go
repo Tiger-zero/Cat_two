@@ -38,6 +38,8 @@ type MemoMutation struct {
 	AnnotationTargetID *int32
 	// AnnotationTargetRevision checks the original version used to inherit its tags.
 	AnnotationTargetRevision *int64
+	// ReviewDay restricts a review annotation to the active batch of this Shanghai date.
+	ReviewDay string
 	// PreservePinned allows ZIP import to restore pinned memos
 	// in the transaction that writes the body and binds attachments.
 	PreservePinned      bool
@@ -131,6 +133,9 @@ func (s *Store) ApplyMemoMutation(ctx context.Context, mutation *MemoMutation) e
 	}
 	if mutation.AnnotationTargetRevision != nil && mutation.AnnotationTargetID == nil {
 		return errors.New("an annotation target revision requires a target")
+	}
+	if mutation.ReviewDay != "" && mutation.AnnotationTargetRevision == nil {
+		return errors.New("a review annotation requires a source revision")
 	}
 	if mutation.MemoCreate != nil {
 		if mutation.MemoUpdate != nil || mutation.ExpectedRevision != nil || mutation.Policy != nil || len(mutation.RemovedAttachmentIDs) != 0 {

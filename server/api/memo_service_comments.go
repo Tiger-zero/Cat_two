@@ -57,7 +57,7 @@ func (s *APIService) CreateMemoComment(ctx context.Context, request *apipb.Creat
 	if memoUID == relatedMemo.UID {
 		return nil, status.Error(codes.InvalidArgument, "a memo cannot comment on itself")
 	}
-	memo, replay, err := s.saveNewMemo(ctx, user, request.Comment, memoUID, digest, relatedMemo)
+	memo, replay, err := s.saveNewMemo(ctx, user, request.Comment, memoUID, digest, relatedMemo, nil)
 	if replay != nil || err != nil {
 		return replay, err
 	}

@@ -150,22 +150,14 @@ func buildMemoAttachmentMutationBindings(prepared *preparedMemoAttachments) ([]*
 // createMemoWithMutation creates the memo row, binds attachments, and writes
 // reference relations in one database transaction. A failure in any dependent
 // write therefore cannot leave an orphan memo behind.
-func (s *APIService) createMemoWithMutation(
-	ctx context.Context,
-	user *store.User,
-	create *store.Memo,
-	commentContextMemoID *int32,
-	annotationTarget *store.Memo,
-	prepared *preparedMemoAttachments,
-	requiredAttachmentIDs []int32,
-	referenceRelations []*store.MemoRelation,
-) error {
+func (s *APIService) createMemoWithMutation(ctx context.Context, user *store.User, prepared *preparedMemoCreate, commentContextMemoID *int32) error {
+	create := prepared.memo
 	if user == nil || create == nil || create.CreatorID != user.ID {
 		return store.ErrMemoPermissionDenied
 	}
-	bindings, _ := buildMemoAttachmentMutationBindings(prepared)
-	relations := make([]*store.MemoRelation, 0, len(referenceRelations))
-	for _, relation := range referenceRelations {
+	bindings, _ := buildMemoAttachmentMutationBindings(prepared.attachments)
+	relations := make([]*store.MemoRelation, 0, len(prepared.referenceRelations))
+	for _, relation := range prepared.referenceRelations {
 		if relation == nil {
 			continue
 		}
@@ -181,11 +173,12 @@ func (s *APIService) createMemoWithMutation(
 		MemoCreatorID:             create.CreatorID,
 		ExpectedMemoContent:       create.Content,
 		Bindings:                  bindings,
-		RequiredAttachmentIDs:     requiredAttachmentIDs,
+		RequiredAttachmentIDs:     prepared.requiredAttachmentIDs,
+		ReviewDay:                 prepared.reviewDay,
 		ReplaceReferenceRelations: len(relations) > 0,
 		ReferenceRelations:        relations,
 	}
-	if annotationTarget != nil {
+	if annotationTarget := prepared.annotationTarget; annotationTarget != nil {
 		mutation.AnnotationTargetID = &annotationTarget.ID
 		if annotationTarget.Revision > 0 {
 			mutation.AnnotationTargetRevision = &annotationTarget.Revision

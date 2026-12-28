@@ -61,7 +61,7 @@ func (d *DB) CompareAndSetUserSetting(ctx context.Context, tx *sql.Tx, setting *
 }
 
 func (d *DB) ListUserSettings(ctx context.Context, tx *sql.Tx, find *store.FindUserSetting) ([]*store.UserSetting, error) {
-	where, args := []string{"1 = 1"}, []any{}
+	where, args := []string{"key <> ?"}, []any{reviewSettingsKey}
 
 	if v := find.Key; v != storepb.UserSetting_KEY_UNSPECIFIED {
 		where, args = append(where, "key = ?"), append(args, v.String())
@@ -109,7 +109,7 @@ func (d *DB) ListUserSettings(ctx context.Context, tx *sql.Tx, find *store.FindU
 }
 
 func (d *DB) DeleteUserSettings(ctx context.Context, delete *store.DeleteUserSetting) error {
-	where, args := []string{"1 = 1"}, []any{}
+	where, args := []string{"key <> ?"}, []any{reviewSettingsKey}
 
 	if v := delete.Key; v != storepb.UserSetting_KEY_UNSPECIFIED {
 		where, args = append(where, "key = ?"), append(args, v.String())

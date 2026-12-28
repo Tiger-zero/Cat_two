@@ -9,14 +9,14 @@ export interface ValidationResult {
 }
 
 export const validationService = {
-  canSave(state: EditorState): ValidationResult {
+  canSave(state: EditorState, checkingSubmission = false): ValidationResult {
     // Cannot save while loading initial content
     if (state.ui.isLoading.loading) {
       return { valid: false, reason: "editor.validation.loading-content" };
     }
 
-    // Must have content, attachment, or local file
-    if (!state.content.trim() && state.metadata.attachments.length === 0 && state.localFiles.length === 0) {
+    // Verifying an earlier request sends its frozen payload, not the current edits.
+    if (!checkingSubmission && !state.content.trim() && state.metadata.attachments.length === 0 && state.localFiles.length === 0) {
       return { valid: false, reason: "editor.validation.content-required" };
     }
 
@@ -31,7 +31,7 @@ export const validationService = {
 
     // The API rejects these outright, so catch them here rather than letting the
     // save fail with an opaque error that doesn't say which URL is at fault.
-    const [invalidReference] = findInvalidManagedAttachmentReferences(state.content);
+    const [invalidReference] = checkingSubmission ? [] : findInvalidManagedAttachmentReferences(state.content);
     if (invalidReference) {
       return { valid: false, reason: "editor.validation.unsupported-attachment-image-url", detail: invalidReference };
     }

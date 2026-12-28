@@ -29,7 +29,11 @@ import { cn } from "@/lib/utils";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import type { UserSetting_TagsSetting } from "@/types/proto/api/user_service_pb";
 import type { useTranslate } from "@/utils/i18n";
-import { resolveManagedAttachmentImageSource } from "@/utils/managed-attachment";
+import {
+  extractAttachmentUIDFromName,
+  parseManagedAttachmentImageURL,
+  resolveManagedAttachmentImageSource,
+} from "@/utils/managed-attachment";
 
 type KatexModule = typeof import("katex").default;
 
@@ -216,9 +220,13 @@ const isAllowedImageSource = (src: string): boolean => !/^[a-z][a-z0-9+.-]*:/i.t
  * scheme such as `obsidian://` or `slack://` and drops the ones that run script.
  */
 export const memoResolveUrl =
-  (attachments: readonly Attachment[] = []): ResolveUrl =>
+  (attachments: readonly Attachment[] = [], localOnly = false): ResolveUrl =>
   (url, kind) => {
     if (kind === "image") {
+      if (localOnly) {
+        const uid = parseManagedAttachmentImageURL(url);
+        if (!uid || !attachments.some((file) => !file.externalLink && extractAttachmentUIDFromName(file.name) === uid)) return null;
+      }
       return isAllowedImageSource(url) ? (resolveManagedAttachmentImageSource(url, [...attachments]) ?? url) : null;
     }
     return isAllowedLinkUrl(url.trim()) ? url.trim() : null;

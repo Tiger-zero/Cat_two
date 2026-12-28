@@ -8,6 +8,9 @@ option go_package = "gen/api";
 
 // ReviewService is available only to signed-in browser sessions.
 service ReviewService {
+  rpc GetReviewRule(GetReviewRuleRequest) returns (ReviewSettings) {}
+  rpc SaveReviewRule(SaveReviewRuleRequest) returns (ReviewSettings) {}
+  rpc CreateReviewAnnotation(CreateReviewAnnotationRequest) returns (CreateReviewAnnotationResponse) {}
   rpc GetOrCreateDailyReview(GetOrCreateDailyReviewRequest) returns (ReviewDay) {}
   rpc GetReviewItem(GetReviewItemRequest) returns (ReviewItem) {}
   rpc SetReviewState(SetReviewStateRequest) returns (ReviewDay) {}
@@ -51,4 +54,43 @@ message ReviewItem {
   ReviewDay review = 1;
   // Omitted when the requested card is no longer eligible.
   Memo memo = 2;
+}
+
+// Paths match a tag and its descendants. An empty include list allows any tag.
+message ReviewRule {
+  int32 count = 1;
+  int32 months = 2;
+  repeated string include = 3;
+  repeated string exclude = 4;
+  bool untagged = 5;
+}
+
+message ReviewSettings {
+  int64 version = 1;
+  ReviewRule current = 2;
+  // Present only when an existing batch defers a change until tomorrow.
+  ReviewRule pending = 3;
+  // Applied immediately, including to already processed entries.
+  repeated string never = 4;
+  bool needs_review = 5;
+  string pending_day = 6;
+}
+
+message GetReviewRuleRequest {}
+
+message SaveReviewRuleRequest {
+  int64 expected_version = 1;
+  ReviewRule rule = 2;
+  repeated string never = 3;
+}
+
+message CreateReviewAnnotationRequest {
+  string day = 1;
+  string expected_revision = 2;
+  // Retries must reuse the complete request and its explicit memo ID.
+  CreateMemoRequest create = 3;
+}
+
+message CreateReviewAnnotationResponse {
+  string memo_name = 1;
 }

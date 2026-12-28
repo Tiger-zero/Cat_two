@@ -117,7 +117,7 @@ func TestDailyEmptyAndRetention(t *testing.T) {
 }
 
 func TestDailyInvalidationSurvivesUndo(t *testing.T) {
-	for _, change := range []string{"trash", "blur", "edit", "purge", "unsupported"} {
+	for _, change := range []string{"trash", "blur", "edit", "purge", "unsupported", "never"} {
 		t.Run(change, func(t *testing.T) {
 			db, owner, _ := dailyFixture(t)
 			now := time.Now()
@@ -155,6 +155,11 @@ func TestDailyInvalidationSurvivesUndo(t *testing.T) {
 			case "blur":
 				setBlur(tag, true)
 				setBlur(tag, false)
+			case "never":
+				updated, err := db.SaveReviewSettings(ctx, owner, now, 1, store.ReviewRule{Count: 8}, []string{tag})
+				require.NoError(t, err)
+				_, err = db.SaveReviewSettings(ctx, owner, now, updated.Version, updated.Current, nil)
+				require.NoError(t, err)
 			case "unsupported":
 				setBlur("x{01}", true)
 				setBlur("x{01}", false)

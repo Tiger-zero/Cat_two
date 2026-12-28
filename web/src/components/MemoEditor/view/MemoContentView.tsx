@@ -1,9 +1,10 @@
 import { type Editor, loadMarkdown } from "@usememos/editor";
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { memo, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { MemoMarkdown } from "@/components/MemoEditor/MemoMarkdown";
 import { createMemoNavigationState } from "@/components/MemoView/navigation";
+import { ReviewVisibilityContext } from "@/contexts/AppSidebarContext";
 import { useContentSearchTerms } from "@/contexts/MemoFilterContext";
 import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useNearViewport } from "@/hooks/useNearViewport";
@@ -68,7 +69,8 @@ let nextLinkCardKey = 0;
 const MemoContentViewImpl = (props: MemoContentViewProps) => {
   const { className, contentClassName, content, attachments, memoName, parentPage, compact, onTaskToggle, onClick } = props;
   const navigate = useNavigate();
-  const { linkPreview: linkPreviewEnabled } = useDevicePreferences();
+  const { linkPreview } = useDevicePreferences();
+  const linkPreviewEnabled = !useContext(ReviewVisibilityContext)?.open && linkPreview;
   const navigateToTag = useTagNavigation(parentPage);
   // Whatever the page's search matched is painted here, without altering the rendered tree.
   const contentRef = useRef<HTMLDivElement>(null);
