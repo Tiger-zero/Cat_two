@@ -9,8 +9,17 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/usememos/memos/core/access"
+	"github.com/usememos/memos/server/auth"
 	"github.com/usememos/memos/store"
 )
+
+func browserUserID(ctx context.Context) (int32, error) {
+	claims := auth.GetUserClaims(ctx)
+	if claims == nil || claims.SessionID == "" || claims.UserID != auth.GetUserID(ctx) {
+		return 0, status.Error(codes.Unauthenticated, "browser session required")
+	}
+	return claims.UserID, nil
+}
 
 // buildMemoReadContext resolves authorization inputs for exactly one memo.
 // Relations never contribute access to either endpoint.

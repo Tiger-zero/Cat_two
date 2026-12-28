@@ -32,6 +32,10 @@ Cat_two 是单账户自托管笔记。以桌面浏览器里的记录、检索和
 - 普通标签按名称排序，保留置顶顺序。标签行菜单用确认弹窗区分仅移除标签和把笔记移入回收站。点击侧栏标签替换正向标签，保留日期、排除组和查询。改名或合并同步更新筛选中的标签路径，删除只移除对应分支。 [标签菜单](../../../web/src/components/AppSidebar/TagsSection.tsx)
 - [搜索弹窗](../../../web/src/components/AppSidebar/QuickFindDialog.tsx) 与回顾规则共用 [标签选择器](../../../web/src/components/TagPathField.tsx)。日期、媒体和标签先暂存，提交后更新 URL，取消不改变列表。无标签只清除正向标签。旧链接的多个标签保留交集，选择「包含任一」时组内取并集。前进、后退和刷新从 URL 恢复，条件可单独移除。
 
+## 历史版本
+
+[卡片菜单](../../../web/src/components/MemoActionMenu/MemoActionMenu.tsx) 提供「历史版本」。[对照窗口](../../../web/src/components/MemoHistoryDialog.tsx) 先检查编辑草稿及暂存附件，再按需读取旧正文。以纯文字标出差异范围，禁止自动加载旧链接或图片。提交前再查草稿，修订变更后重新确认。偏好设置只控制本设备的入口，关闭入口不改变服务端 30 天保存期。
+
 ## 笔记列表与编辑器
 
 - 已保存笔记的「⋯ → 批注」打开聚焦编辑器。批注卡片上的蓝色箭头用于回看原笔记及同标签的记录，原卡片上的批注条数用于只看直接批注。宽屏并排显示原笔记和记录，窄屏纵向排列。敏感笔记在卡片和批注回看中先显示揭示按钮，按下后再加载正文和附件。评论预览、引用选择器和引用列表用资源名标识敏感笔记。 [批注入口](../../../web/src/components/MemoActionMenu/AnnotationEditorDialog.tsx) · [回看笔记](../../../web/src/components/AnnotationReviewDialog.tsx)

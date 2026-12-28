@@ -83,6 +83,12 @@ const (
 	// MemoServiceBatchGetLinkMetadataProcedure is the fully-qualified name of the MemoService's
 	// BatchGetLinkMetadata RPC.
 	MemoServiceBatchGetLinkMetadataProcedure = "/memos.api.MemoService/BatchGetLinkMetadata"
+	// MemoServiceListMemoVersionsProcedure is the fully-qualified name of the MemoService's
+	// ListMemoVersions RPC.
+	MemoServiceListMemoVersionsProcedure = "/memos.api.MemoService/ListMemoVersions"
+	// MemoServiceGetMemoVersionProcedure is the fully-qualified name of the MemoService's
+	// GetMemoVersion RPC.
+	MemoServiceGetMemoVersionProcedure = "/memos.api.MemoService/GetMemoVersion"
 )
 
 // MemoServiceClient is a client for the memos.api.MemoService service.
@@ -144,6 +150,10 @@ type MemoServiceClient interface {
 	GetLinkMetadata(context.Context, *connect.Request[api.GetLinkMetadataRequest]) (*connect.Response[api.LinkMetadata], error)
 	// BatchGetLinkMetadata fetches the metadata of up to 10 links.
 	BatchGetLinkMetadata(context.Context, *connect.Request[api.BatchGetLinkMetadataRequest]) (*connect.Response[api.BatchGetLinkMetadataResponse], error)
+	// ListMemoVersions returns the author's retained body snapshots, newest first.
+	ListMemoVersions(context.Context, *connect.Request[api.ListMemoVersionsRequest]) (*connect.Response[api.ListMemoVersionsResponse], error)
+	// GetMemoVersion reads one snapshot. Restore through a conditional UpdateMemo.
+	GetMemoVersion(context.Context, *connect.Request[api.GetMemoVersionRequest]) (*connect.Response[api.MemoVersion], error)
 }
 
 // NewMemoServiceClient constructs a client for the memos.api.MemoService service. By default, it
@@ -265,6 +275,18 @@ func NewMemoServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(memoServiceMethods.ByName("BatchGetLinkMetadata")),
 			connect.WithClientOptions(opts...),
 		),
+		listMemoVersions: connect.NewClient[api.ListMemoVersionsRequest, api.ListMemoVersionsResponse](
+			httpClient,
+			baseURL+MemoServiceListMemoVersionsProcedure,
+			connect.WithSchema(memoServiceMethods.ByName("ListMemoVersions")),
+			connect.WithClientOptions(opts...),
+		),
+		getMemoVersion: connect.NewClient[api.GetMemoVersionRequest, api.MemoVersion](
+			httpClient,
+			baseURL+MemoServiceGetMemoVersionProcedure,
+			connect.WithSchema(memoServiceMethods.ByName("GetMemoVersion")),
+			connect.WithClientOptions(opts...),
+		),
 	}
 }
 
@@ -288,6 +310,8 @@ type memoServiceClient struct {
 	deleteMemoShare      *connect.Client[api.DeleteMemoShareRequest, emptypb.Empty]
 	getLinkMetadata      *connect.Client[api.GetLinkMetadataRequest, api.LinkMetadata]
 	batchGetLinkMetadata *connect.Client[api.BatchGetLinkMetadataRequest, api.BatchGetLinkMetadataResponse]
+	listMemoVersions     *connect.Client[api.ListMemoVersionsRequest, api.ListMemoVersionsResponse]
+	getMemoVersion       *connect.Client[api.GetMemoVersionRequest, api.MemoVersion]
 }
 
 // ListMemos calls memos.api.MemoService.ListMemos.
@@ -380,6 +404,16 @@ func (c *memoServiceClient) BatchGetLinkMetadata(ctx context.Context, req *conne
 	return c.batchGetLinkMetadata.CallUnary(ctx, req)
 }
 
+// ListMemoVersions calls memos.api.MemoService.ListMemoVersions.
+func (c *memoServiceClient) ListMemoVersions(ctx context.Context, req *connect.Request[api.ListMemoVersionsRequest]) (*connect.Response[api.ListMemoVersionsResponse], error) {
+	return c.listMemoVersions.CallUnary(ctx, req)
+}
+
+// GetMemoVersion calls memos.api.MemoService.GetMemoVersion.
+func (c *memoServiceClient) GetMemoVersion(ctx context.Context, req *connect.Request[api.GetMemoVersionRequest]) (*connect.Response[api.MemoVersion], error) {
+	return c.getMemoVersion.CallUnary(ctx, req)
+}
+
 // MemoServiceHandler is an implementation of the memos.api.MemoService service.
 type MemoServiceHandler interface {
 	// ListMemos lists the memos the caller can read, excluding comments.
@@ -439,6 +473,10 @@ type MemoServiceHandler interface {
 	GetLinkMetadata(context.Context, *connect.Request[api.GetLinkMetadataRequest]) (*connect.Response[api.LinkMetadata], error)
 	// BatchGetLinkMetadata fetches the metadata of up to 10 links.
 	BatchGetLinkMetadata(context.Context, *connect.Request[api.BatchGetLinkMetadataRequest]) (*connect.Response[api.BatchGetLinkMetadataResponse], error)
+	// ListMemoVersions returns the author's retained body snapshots, newest first.
+	ListMemoVersions(context.Context, *connect.Request[api.ListMemoVersionsRequest]) (*connect.Response[api.ListMemoVersionsResponse], error)
+	// GetMemoVersion reads one snapshot. Restore through a conditional UpdateMemo.
+	GetMemoVersion(context.Context, *connect.Request[api.GetMemoVersionRequest]) (*connect.Response[api.MemoVersion], error)
 }
 
 // NewMemoServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -556,6 +594,18 @@ func NewMemoServiceHandler(svc MemoServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(memoServiceMethods.ByName("BatchGetLinkMetadata")),
 		connect.WithHandlerOptions(opts...),
 	)
+	memoServiceListMemoVersionsHandler := connect.NewUnaryHandler(
+		MemoServiceListMemoVersionsProcedure,
+		svc.ListMemoVersions,
+		connect.WithSchema(memoServiceMethods.ByName("ListMemoVersions")),
+		connect.WithHandlerOptions(opts...),
+	)
+	memoServiceGetMemoVersionHandler := connect.NewUnaryHandler(
+		MemoServiceGetMemoVersionProcedure,
+		svc.GetMemoVersion,
+		connect.WithSchema(memoServiceMethods.ByName("GetMemoVersion")),
+		connect.WithHandlerOptions(opts...),
+	)
 	return "/memos.api.MemoService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case MemoServiceListMemosProcedure:
@@ -594,6 +644,10 @@ func NewMemoServiceHandler(svc MemoServiceHandler, opts ...connect.HandlerOption
 			memoServiceGetLinkMetadataHandler.ServeHTTP(w, r)
 		case MemoServiceBatchGetLinkMetadataProcedure:
 			memoServiceBatchGetLinkMetadataHandler.ServeHTTP(w, r)
+		case MemoServiceListMemoVersionsProcedure:
+			memoServiceListMemoVersionsHandler.ServeHTTP(w, r)
+		case MemoServiceGetMemoVersionProcedure:
+			memoServiceGetMemoVersionHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -673,4 +727,12 @@ func (UnimplementedMemoServiceHandler) GetLinkMetadata(context.Context, *connect
 
 func (UnimplementedMemoServiceHandler) BatchGetLinkMetadata(context.Context, *connect.Request[api.BatchGetLinkMetadataRequest]) (*connect.Response[api.BatchGetLinkMetadataResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.BatchGetLinkMetadata is not implemented"))
+}
+
+func (UnimplementedMemoServiceHandler) ListMemoVersions(context.Context, *connect.Request[api.ListMemoVersionsRequest]) (*connect.Response[api.ListMemoVersionsResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.ListMemoVersions is not implemented"))
+}
+
+func (UnimplementedMemoServiceHandler) GetMemoVersion(context.Context, *connect.Request[api.GetMemoVersionRequest]) (*connect.Response[api.MemoVersion], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("memos.api.MemoService.GetMemoVersion is not implemented"))
 }

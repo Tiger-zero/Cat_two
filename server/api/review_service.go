@@ -95,16 +95,8 @@ func (s *APIService) GetReviewItem(ctx context.Context, req *apipb.GetReviewItem
 	return &apipb.ReviewItem{Review: day, Memo: body}, nil
 }
 
-func (*APIService) reviewOwner(ctx context.Context) (int32, error) {
-	claims := auth.GetUserClaims(ctx)
-	if claims == nil || claims.SessionID == "" || claims.UserID != auth.GetUserID(ctx) {
-		return 0, status.Error(codes.Unauthenticated, "browser session required")
-	}
-	return claims.UserID, nil
-}
-
 func (s *APIService) dailyReview(ctx context.Context, day, uid string, state apipb.ReviewState) (*apipb.ReviewDay, error) {
-	owner, err := s.reviewOwner(ctx)
+	owner, err := browserUserID(ctx)
 	if err != nil {
 		return nil, err
 	}

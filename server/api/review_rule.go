@@ -14,7 +14,7 @@ import (
 
 // GetReviewRule reads settings independently of today's batch.
 func (s *APIService) GetReviewRule(ctx context.Context, _ *apipb.GetReviewRuleRequest) (*apipb.ReviewSettings, error) {
-	owner, err := s.reviewOwner(ctx)
+	owner, err := browserUserID(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -23,7 +23,7 @@ func (s *APIService) GetReviewRule(ctx context.Context, _ *apipb.GetReviewRuleRe
 
 // SaveReviewRule applies exclusions immediately while preserving the day's order.
 func (s *APIService) SaveReviewRule(ctx context.Context, req *apipb.SaveReviewRuleRequest) (*apipb.ReviewSettings, error) {
-	owner, err := s.reviewOwner(ctx)
+	owner, err := browserUserID(ctx)
 	if err != nil {
 		return nil, err
 	}

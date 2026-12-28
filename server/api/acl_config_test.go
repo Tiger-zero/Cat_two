@@ -58,6 +58,8 @@ func TestProtectedMethodsRequireAuth(t *testing.T) {
 		"/memos.api.MemoService/DeleteMemo",
 		// Private notes, related resources, and author statistics.
 		"/memos.api.MemoService/GetMemo",
+		"/memos.api.MemoService/GetMemoVersion",
+		"/memos.api.MemoService/ListMemoVersions",
 		"/memos.api.MemoService/ListMemos",
 		"/memos.api.MemoService/ListMemoComments",
 		"/memos.api.MemoService/ListMemoAttachments",
@@ -126,6 +128,8 @@ func TestAuthBootstrapClassification(t *testing.T) {
 	gatedWhilePrivate := []string{
 		"/memos.api.MemoService/ListMemos",
 		"/memos.api.MemoService/GetMemo",
+		"/memos.api.MemoService/GetMemoVersion",
+		"/memos.api.MemoService/ListMemoVersions",
 		"/memos.api.MemoService/ListMemoComments",
 		"/memos.api.MemoService/ListMemoAttachments",
 		"/memos.api.MemoService/ListMemoReactions",

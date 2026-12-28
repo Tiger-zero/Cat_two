@@ -163,6 +163,12 @@ service MemoService {
       body: "*"
     };
   }
+
+  // ListMemoVersions returns the author's retained body snapshots, newest first.
+  rpc ListMemoVersions(ListMemoVersionsRequest) returns (ListMemoVersionsResponse) {}
+
+  // GetMemoVersion reads one snapshot. Restore through a conditional UpdateMemo.
+  rpc GetMemoVersion(GetMemoVersionRequest) returns (MemoVersion) {}
 }
 
 // Visibility controls who can read a memo.
@@ -759,4 +765,32 @@ message BatchGetLinkMetadataRequest {
 message BatchGetLinkMetadataResponse {
   // The link metadata, in the same order as the requested URLs.
   repeated LinkMetadata link_metadata = 1;
+}
+
+// A previous Markdown body. List responses omit content and can_restore.
+message MemoVersion {
+  int64 revision = 1;
+  google.protobuf.Timestamp snapshot_time = 2;
+  string content = 3;
+  // True when all managed file references are still bound to the memo.
+  bool can_restore = 4;
+}
+
+message ListMemoVersionsRequest {
+  // Format: memos/{memo}.
+  string parent = 1;
+  // Omit on the first page. The revision cursor is exclusive.
+  int64 before_revision = 2;
+  int32 page_size = 3;
+}
+
+message ListMemoVersionsResponse {
+  repeated MemoVersion versions = 1;
+  // Zero at the end of the history.
+  int64 next_before_revision = 2;
+}
+
+message GetMemoVersionRequest {
+  string parent = 1;
+  int64 revision = 2;
 }

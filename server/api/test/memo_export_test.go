@@ -547,6 +547,13 @@ func TestImportMemoExportConflictPolicies(t *testing.T) {
 		uid := "parent00001"
 		restored, err := ts.Store.GetMemo(ctx, &store.FindMemo{UID: &uid})
 		require.NoError(t, err)
+		versions, err := ts.Store.ListMemoVersions(ctx, fixture.user.ID, restored.ID, 0, 1)
+		require.NoError(t, err)
+		require.Len(t, versions, 1)
+		before, err := ts.Store.GetMemoVersion(ctx, fixture.user.ID, restored.ID, versions[0].Revision)
+		require.NoError(t, err)
+		require.NotNil(t, before)
+		require.Equal(t, "edited after export", before.Content)
 		require.Equal(t, "web", restored.Payload.GetCreationChannel(), "replacement retains the existing memo's provenance")
 		require.Equal(t, "# Whiteboard\n\nSee the photo. No trailing newline", restored.Content)
 		require.True(t, restored.Pinned)

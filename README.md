@@ -1,6 +1,6 @@
 # <img src="web/public/android-chrome-512x512.png" width="48" height="48" align="absmiddle" alt=""> Cat_two
 
-Cat_two 是面向个人的自托管笔记应用。用网页记录 Markdown 笔记和附件，按创建日期、标签、关键词、图片、附件和链接组合搜索。「今日回顾」每天可选 4、8 或 12 条旧笔记，支持按时间和标签限定范围。写批注会另存一条关联笔记，阅读进度在同一账号的设备间同步。笔记仅限创建者登录后访问。 [产品文档](.agents/skills/cat-two-product-development/references/product-guide.md)
+Cat_two 是面向个人的自托管笔记应用。用网页记录 Markdown 笔记和附件，按创建日期、标签、关键词、图片、附件和链接组合搜索。「今日回顾」每天可选 4、8 或 12 条旧笔记，支持按时间和标签限定范围。写批注会另存一条关联笔记，阅读进度在同一账号的设备间同步。「历史版本」可找回过去 30 天内修改前的正文，保留当前附件和引用。笔记仅限创建者登录后访问。 [产品文档](.agents/skills/cat-two-product-development/references/product-guide.md)
 
 支持通过 MCP 连接 AI 客户端整理笔记，以及用 Telegram 和企业微信收取文本。 [连接与收件说明](.agents/skills/cat-two-product-development/references/external-api.md)
 
@@ -20,7 +20,7 @@ docker compose exec cat-two cat /var/opt/memos/setup-token
 
 在家庭局域网打开 `http://服务器地址:5230`，公网部署请使用 HTTPS。按注册页面提示创建管理员账号，创建成功后初始化码自动失效。使用已发布的 `0.24` 时，请先在受限网络内完成首次注册，该版本直接创建首个账号。已有账号直接登录。Cat_two 使用 SQLite 作为唯一数据库。数据库、笔记和附件保存在 `cat_two_data` 命名卷。 [公网部署](.agents/skills/cat-two-product-development/references/deployment.md#在公网部署) · [安全说明](SECURITY.md)
 
-更新前请停写并备份整个数据卷。首次启动会将受支持的单账号数据库（结构 `26.11.12` 至 `26.11.14`）升级至 `26.12.27`。需要回退时，用升级前的完整快照和对应镜像恢复到独立卷。更早的不兼容数据库请保留旧卷和对应镜像，为新实例另建空卷。同时运行两套时，请为新实例选另一个宿主机端口。可在旧实例导出 ZIP，再在新实例导入并核对结果。 [备份与恢复](.agents/skills/cat-two-product-development/references/deployment.md#备份和升级)
+更新前请停写并备份整个数据卷。首次启动会将受支持的单账号数据库（结构 `26.11.12`、`26.11.13`、`26.11.14` 或 `26.12.27`）升级至 `26.12.28`。需要回退时，用升级前的完整快照和对应镜像恢复到独立卷。更早的不兼容数据库请保留旧卷和对应镜像，为新实例另建空卷。同时运行两套时，请为新实例选另一个宿主机端口。可在旧实例导出 ZIP，再在新实例导入并核对结果。 [备份与恢复](.agents/skills/cat-two-product-development/references/deployment.md#备份和升级)
 
 ## 在 NAS 上部署
 

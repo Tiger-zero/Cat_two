@@ -138,6 +138,14 @@ const PreferencesSection = () => {
               onCheckedChange={(doubleClickEdit) => updateDevicePreferences({ doubleClickEdit })}
             />
           </SettingListItem>
+
+          <SettingListItem label={t("setting.preference.memo-history")} description={t("setting.preference.memo-history-description")}>
+            <Switch
+              aria-label={t("setting.preference.memo-history")}
+              checked={devicePreferences.memoHistory}
+              onCheckedChange={(memoHistory) => updateDevicePreferences({ memoHistory })}
+            />
+          </SettingListItem>
         </SettingList>
       </SettingGroup>
     </SettingSection>

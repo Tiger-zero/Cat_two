@@ -507,6 +507,21 @@
     "deferred": "Saved for {{date}}. Privacy changes apply now.",
     "description": "Choose the number of notes, date range and tag exclusions."
   },
+  "memo-history": {
+    "title": "Version history",
+    "scope": "Only the text will be restored. Current attachments and links to other notes will stay in place.",
+    "draft": "There’s an unsaved draft for this note. Save or discard it in the editor before viewing history.",
+    "empty": "No previous text versions in the last 30 days.",
+    "previous": "Previous text",
+    "current": "Current text",
+    "no-text": "No text",
+    "detached": "This version uses a file that’s no longer attached. You can still copy the text.",
+    "restore": "Restore text",
+    "confirm": "Restore this version?",
+    "conflict": "The note changed. Compare the latest text before restoring.",
+    "restored": "Text restored",
+    "unavailable": "Couldn’t load version history."
+  },
   "review-annotation": {
     "recover": "Recover review draft",
     "copy": "You can copy the draft manually. Checking the previous request won’t submit new edits or change reading progress.",
@@ -803,6 +818,8 @@
       },
       "device-description": "Reading and editing choices kept in this browser. They are not saved to your account.",
       "device-title": "This device",
+      "memo-history": "Show version history",
+      "memo-history-description": "Show the history action in memo menus. The server keeps previous text for 30 days even when hidden.",
       "double-click-edit": "Double-click to edit",
       "double-click-edit-description": "Open your own memos in the editor by double-clicking them.",
       "label": "Preferences",

@@ -8,6 +8,7 @@ import {
   CopyIcon,
   Edit3Icon,
   FileTextIcon,
+  HistoryIcon,
   LinkIcon,
   ListRestartIcon,
   MoreVerticalIcon,
@@ -17,6 +18,8 @@ import {
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import MemoHistoryDialog from "@/components/MemoHistoryDialog";
+import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useTranslate } from "@/utils/i18n";
 import { createMemoNavigationState } from "../MemoView/navigation";
 import AnnotationEditorDialog from "./AnnotationEditorDialog";
@@ -33,9 +36,11 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
   // Dialog state
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [annotationOpen, setAnnotationOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   // Derived state
+  const canShowHistory = useDevicePreferences().memoHistory && !readonly && !props.hideSourcePreview && !!memo.revision;
   const isComment = Boolean(memo.parent);
   const hasTaskList = Boolean(memo.property?.hasTaskList);
   const hasOpenTasks = Boolean(memo.property?.hasIncompleteTasks);
@@ -134,6 +139,11 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
 
         <Menu.Separator />
         {openItem}
+        {canShowHistory && (
+          <Menu.Item onClick={() => setHistoryOpen(true)} icon={<HistoryIcon />}>
+            {t("memo-history.title")}
+          </Menu.Item>
+        )}
         {copySubmenu}
 
         <Menu.Separator />
@@ -164,6 +174,16 @@ const MemoActionMenu = (props: MemoActionMenuProps) => {
           hideSourcePreview={props.hideSourcePreview}
           triggerRef={triggerRef}
           onClose={() => setAnnotationOpen(false)}
+        />
+      )}
+
+      {historyOpen && canShowHistory && (
+        <MemoHistoryDialog
+          key={memo.name}
+          memo={memo}
+          onEdit={handleEditMemoClick}
+          triggerRef={triggerRef}
+          onClose={() => setHistoryOpen(false)}
         />
       )}
 

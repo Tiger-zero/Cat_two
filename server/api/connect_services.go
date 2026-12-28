@@ -239,6 +239,14 @@ func (s *ConnectServiceHandler) GetMemo(ctx context.Context, req *connect.Reques
 	return connect.NewResponse(resp), nil
 }
 
+func (s *ConnectServiceHandler) ListMemoVersions(ctx context.Context, req *connect.Request[apipb.ListMemoVersionsRequest]) (*connect.Response[apipb.ListMemoVersionsResponse], error) {
+	return connectResponse(s.APIService.ListMemoVersions(ctx, req.Msg))
+}
+
+func (s *ConnectServiceHandler) GetMemoVersion(ctx context.Context, req *connect.Request[apipb.GetMemoVersionRequest]) (*connect.Response[apipb.MemoVersion], error) {
+	return connectResponse(s.APIService.GetMemoVersion(ctx, req.Msg))
+}
+
 func (s *ConnectServiceHandler) UpdateMemo(ctx context.Context, req *connect.Request[apipb.UpdateMemoRequest]) (*connect.Response[apipb.Memo], error) {
 	resp, err := s.APIService.UpdateMemo(ctx, req.Msg)
 	if err != nil {
@@ -420,30 +428,30 @@ func (s *ConnectServiceHandler) BatchDeleteAttachments(ctx context.Context, req 
 // ReviewService
 
 func (s *ConnectServiceHandler) GetReviewRule(ctx context.Context, req *connect.Request[apipb.GetReviewRuleRequest]) (*connect.Response[apipb.ReviewSettings], error) {
-	return reviewResponse(s.APIService.GetReviewRule(ctx, req.Msg))
+	return connectResponse(s.APIService.GetReviewRule(ctx, req.Msg))
 }
 
 func (s *ConnectServiceHandler) SaveReviewRule(ctx context.Context, req *connect.Request[apipb.SaveReviewRuleRequest]) (*connect.Response[apipb.ReviewSettings], error) {
-	return reviewResponse(s.APIService.SaveReviewRule(ctx, req.Msg))
+	return connectResponse(s.APIService.SaveReviewRule(ctx, req.Msg))
 }
 
 func (s *ConnectServiceHandler) CreateReviewAnnotation(ctx context.Context, req *connect.Request[apipb.CreateReviewAnnotationRequest]) (*connect.Response[apipb.CreateReviewAnnotationResponse], error) {
-	return reviewResponse(s.APIService.CreateReviewAnnotation(ctx, req.Msg))
+	return connectResponse(s.APIService.CreateReviewAnnotation(ctx, req.Msg))
 }
 
 func (s *ConnectServiceHandler) GetOrCreateDailyReview(ctx context.Context, req *connect.Request[apipb.GetOrCreateDailyReviewRequest]) (*connect.Response[apipb.ReviewDay], error) {
-	return reviewResponse(s.APIService.GetOrCreateDailyReview(ctx, req.Msg))
+	return connectResponse(s.APIService.GetOrCreateDailyReview(ctx, req.Msg))
 }
 
 func (s *ConnectServiceHandler) GetReviewItem(ctx context.Context, req *connect.Request[apipb.GetReviewItemRequest]) (*connect.Response[apipb.ReviewItem], error) {
-	return reviewResponse(s.APIService.GetReviewItem(ctx, req.Msg))
+	return connectResponse(s.APIService.GetReviewItem(ctx, req.Msg))
 }
 
 func (s *ConnectServiceHandler) SetReviewState(ctx context.Context, req *connect.Request[apipb.SetReviewStateRequest]) (*connect.Response[apipb.ReviewDay], error) {
-	return reviewResponse(s.APIService.SetReviewState(ctx, req.Msg))
+	return connectResponse(s.APIService.SetReviewState(ctx, req.Msg))
 }
 
-func reviewResponse[T any](msg *T, err error) (*connect.Response[T], error) {
+func connectResponse[T any](msg *T, err error) (*connect.Response[T], error) {
 	if err != nil {
 		return nil, convertGRPCError(err)
 	}

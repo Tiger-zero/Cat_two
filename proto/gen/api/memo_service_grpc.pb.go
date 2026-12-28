@@ -38,6 +38,8 @@ const (
 	MemoService_DeleteMemoShare_FullMethodName      = "/memos.api.MemoService/DeleteMemoShare"
 	MemoService_GetLinkMetadata_FullMethodName      = "/memos.api.MemoService/GetLinkMetadata"
 	MemoService_BatchGetLinkMetadata_FullMethodName = "/memos.api.MemoService/BatchGetLinkMetadata"
+	MemoService_ListMemoVersions_FullMethodName     = "/memos.api.MemoService/ListMemoVersions"
+	MemoService_GetMemoVersion_FullMethodName       = "/memos.api.MemoService/GetMemoVersion"
 )
 
 // MemoServiceClient is the client API for MemoService service.
@@ -104,6 +106,10 @@ type MemoServiceClient interface {
 	GetLinkMetadata(ctx context.Context, in *GetLinkMetadataRequest, opts ...grpc.CallOption) (*LinkMetadata, error)
 	// BatchGetLinkMetadata fetches the metadata of up to 10 links.
 	BatchGetLinkMetadata(ctx context.Context, in *BatchGetLinkMetadataRequest, opts ...grpc.CallOption) (*BatchGetLinkMetadataResponse, error)
+	// ListMemoVersions returns the author's retained body snapshots, newest first.
+	ListMemoVersions(ctx context.Context, in *ListMemoVersionsRequest, opts ...grpc.CallOption) (*ListMemoVersionsResponse, error)
+	// GetMemoVersion reads one snapshot. Restore through a conditional UpdateMemo.
+	GetMemoVersion(ctx context.Context, in *GetMemoVersionRequest, opts ...grpc.CallOption) (*MemoVersion, error)
 }
 
 type memoServiceClient struct {
@@ -294,6 +300,26 @@ func (c *memoServiceClient) BatchGetLinkMetadata(ctx context.Context, in *BatchG
 	return out, nil
 }
 
+func (c *memoServiceClient) ListMemoVersions(ctx context.Context, in *ListMemoVersionsRequest, opts ...grpc.CallOption) (*ListMemoVersionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListMemoVersionsResponse)
+	err := c.cc.Invoke(ctx, MemoService_ListMemoVersions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *memoServiceClient) GetMemoVersion(ctx context.Context, in *GetMemoVersionRequest, opts ...grpc.CallOption) (*MemoVersion, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(MemoVersion)
+	err := c.cc.Invoke(ctx, MemoService_GetMemoVersion_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MemoServiceServer is the server API for MemoService service.
 // All implementations must embed UnimplementedMemoServiceServer
 // for forward compatibility.
@@ -358,6 +384,10 @@ type MemoServiceServer interface {
 	GetLinkMetadata(context.Context, *GetLinkMetadataRequest) (*LinkMetadata, error)
 	// BatchGetLinkMetadata fetches the metadata of up to 10 links.
 	BatchGetLinkMetadata(context.Context, *BatchGetLinkMetadataRequest) (*BatchGetLinkMetadataResponse, error)
+	// ListMemoVersions returns the author's retained body snapshots, newest first.
+	ListMemoVersions(context.Context, *ListMemoVersionsRequest) (*ListMemoVersionsResponse, error)
+	// GetMemoVersion reads one snapshot. Restore through a conditional UpdateMemo.
+	GetMemoVersion(context.Context, *GetMemoVersionRequest) (*MemoVersion, error)
 	mustEmbedUnimplementedMemoServiceServer()
 }
 
@@ -421,6 +451,12 @@ func (UnimplementedMemoServiceServer) GetLinkMetadata(context.Context, *GetLinkM
 }
 func (UnimplementedMemoServiceServer) BatchGetLinkMetadata(context.Context, *BatchGetLinkMetadataRequest) (*BatchGetLinkMetadataResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method BatchGetLinkMetadata not implemented")
+}
+func (UnimplementedMemoServiceServer) ListMemoVersions(context.Context, *ListMemoVersionsRequest) (*ListMemoVersionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListMemoVersions not implemented")
+}
+func (UnimplementedMemoServiceServer) GetMemoVersion(context.Context, *GetMemoVersionRequest) (*MemoVersion, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMemoVersion not implemented")
 }
 func (UnimplementedMemoServiceServer) mustEmbedUnimplementedMemoServiceServer() {}
 func (UnimplementedMemoServiceServer) testEmbeddedByValue()                     {}
@@ -767,6 +803,42 @@ func _MemoService_BatchGetLinkMetadata_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MemoService_ListMemoVersions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListMemoVersionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoServiceServer).ListMemoVersions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoService_ListMemoVersions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoServiceServer).ListMemoVersions(ctx, req.(*ListMemoVersionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MemoService_GetMemoVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMemoVersionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MemoServiceServer).GetMemoVersion(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MemoService_GetMemoVersion_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MemoServiceServer).GetMemoVersion(ctx, req.(*GetMemoVersionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MemoService_ServiceDesc is the grpc.ServiceDesc for MemoService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -845,6 +917,14 @@ var MemoService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "BatchGetLinkMetadata",
 			Handler:    _MemoService_BatchGetLinkMetadata_Handler,
+		},
+		{
+			MethodName: "ListMemoVersions",
+			Handler:    _MemoService_ListMemoVersions_Handler,
+		},
+		{
+			MethodName: "GetMemoVersion",
+			Handler:    _MemoService_GetMemoVersion_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

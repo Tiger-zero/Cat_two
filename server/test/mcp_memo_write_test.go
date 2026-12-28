@@ -72,4 +72,37 @@ func TestPersonalMCPAndConnectShareMemoWriteContract(t *testing.T) {
 	require.NoError(t, protojson.Unmarshal(response, &updatedMemo))
 	require.NoError(t, protojson.Unmarshal(readJSON, &readMemo))
 	require.True(t, proto.Equal(&updatedMemo, &readMemo), "MCP read returned a different memo: %s", readJSON)
+
+	// All body writers share a single history, even after retiring Markdown files.
+	const edit = "Edited through MCP #old/path"
+	changed, err := session.CallTool(ctx, &sdkmcp.CallToolParams{
+		Name: "memo_update_memo",
+		Arguments: map[string]any{
+			"memo": createdMemo.Name, "expectedRevision": updatedMemo.Revision,
+			"body": map[string]string{"content": edit},
+		},
+	})
+	require.NoError(t, err)
+	require.False(t, changed.IsError, "%v", changed.Content)
+	status, response = inst.do(t, http.MethodPost, "/internal/tags/rename", webToken, map[string]string{"oldName": "old", "newName": "new"})
+	require.Equal(t, http.StatusOK, status, "%s", response)
+	require.NoError(t, inst.server.Store.SweepMemoBodies(ctx))
+	inst.shutdown(ctx)
+	restarted := bootInstance(ctx, t, instanceOptions{personal: true, dataDir: inst.profile.Data})
+	webToken = restarted.signIn(t)
+	status, response = restarted.connect(t, apiconnect.MemoServiceListMemoVersionsProcedure, webToken, map[string]string{"parent": createdMemo.Name})
+	require.Equal(t, http.StatusOK, status, "%s", response)
+	var history apipb.ListMemoVersionsResponse
+	require.NoError(t, protojson.Unmarshal(response, &history))
+	want := []string{edit, updatedMemo.Content, createdMemo.Content}
+	require.Len(t, history.Versions, len(want))
+	for i, v := range history.Versions {
+		status, response = restarted.connect(t, apiconnect.MemoServiceGetMemoVersionProcedure, webToken, map[string]any{
+			"parent": createdMemo.Name, "revision": v.Revision,
+		})
+		require.Equal(t, http.StatusOK, status, "%s", response)
+		var version apipb.MemoVersion
+		require.NoError(t, protojson.Unmarshal(response, &version))
+		require.Equal(t, want[i], version.Content)
+	}
 }

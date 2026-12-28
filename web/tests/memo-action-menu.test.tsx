@@ -7,6 +7,7 @@ import MemoActionMenu from "@/components/MemoActionMenu";
 import type { MemoEditorDraftProps } from "@/components/MemoEditor";
 import { cacheService } from "@/components/MemoEditor/edit/services/cacheService";
 import { ReviewAnnotationContext } from "@/components/MemoEditor/ReviewAnnotationContext";
+import { DEVICE_PREFERENCES_KEY } from "@/hooks/useDevicePreferences";
 import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 
 const handlers = vi.hoisted(() => ({
@@ -143,6 +144,22 @@ describe("MemoActionMenu", () => {
     fireEvent.click(screen.getByRole("menuitem", { name: "memo.annotation.annotate" }));
     await screen.findByText("Save annotation");
     expect(screen.queryByText("review-annotation.recover")).toBeNull();
+  });
+
+  it("offers history for editable comments with a revision", async () => {
+    await openMenu(memoOf({ revision: "1:3", parent: "memos/other" }));
+    expect(menuItemLabels()).toContain("memo-history.title");
+  });
+
+  it.each([{ hideSourcePreview: true }, { readonly: true }])("keeps history hidden for %o", async (props) => {
+    await openMenu(memoOf({ revision: "1:3" }), props);
+    expect(menuItemLabels()).not.toContain("memo-history.title");
+  });
+
+  it("respects the device history preference", async () => {
+    localStorage.setItem(DEVICE_PREFERENCES_KEY, JSON.stringify({ memoHistory: false }));
+    await openMenu(memoOf({ revision: "1:3" }));
+    expect(menuItemLabels()).not.toContain("memo-history.title");
   });
 
   it("offers Unpin on a pinned memo", async () => {

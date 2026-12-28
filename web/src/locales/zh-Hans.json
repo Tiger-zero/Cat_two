@@ -471,6 +471,21 @@
     "deferred": "已保存，将于 {{date}} 生效。隐私限制立即生效。",
     "description": "设置每天的回顾数量、时间范围和排除标签。"
   },
+  "memo-history": {
+    "title": "历史版本",
+    "scope": "只恢复文字，当前附件和关联保持不变。",
+    "draft": "这条笔记有未保存的草稿。请先在编辑器中保存或放弃草稿，再查看历史版本。",
+    "empty": "近 30 天没有可查看的历史正文。",
+    "previous": "历史正文",
+    "current": "当前正文",
+    "no-text": "无正文",
+    "detached": "这个版本引用的文件已解除绑定，只能复制文字。",
+    "restore": "恢复正文",
+    "confirm": "恢复这个版本的正文？",
+    "conflict": "笔记已在其他位置修改，请核对最新正文后再恢复。",
+    "restored": "已恢复正文",
+    "unavailable": "暂时无法读取历史版本。"
+  },
   "review-annotation": {
     "recover": "找回回顾草稿",
     "copy": "可以手动复制草稿。核对原请求不会提交新修改或写入阅读进度。",
@@ -630,6 +645,8 @@
       },
       "device-description": "仅保存在此浏览器中的阅读与编辑选项，不会保存到你的账号。",
       "device-title": "此设备",
+      "memo-history": "显示历史版本",
+      "memo-history-description": "在笔记菜单中显示历史版本入口。关闭后，服务器仍会保留最近 30 天的旧正文。",
       "double-click-edit": "双击编辑",
       "double-click-edit-description": "双击自己创建的备忘录，即可打开编辑器。",
       "label": "偏好设置",

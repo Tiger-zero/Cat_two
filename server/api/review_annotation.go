@@ -15,7 +15,7 @@ import (
 // CreateReviewAnnotation confirms only the new resource name. Reading progress
 // is a separate, retryable operation after the client receives confirmation.
 func (s *APIService) CreateReviewAnnotation(ctx context.Context, req *apipb.CreateReviewAnnotationRequest) (*apipb.CreateReviewAnnotationResponse, error) {
-	if _, err := s.reviewOwner(ctx); err != nil {
+	if _, err := browserUserID(ctx); err != nil {
 		return nil, err
 	}
 	if req.Day == "" || req.ExpectedRevision == "" || !req.Create.GetIdempotent() || req.Create.GetMemo().GetAnnotationOf() == "" {

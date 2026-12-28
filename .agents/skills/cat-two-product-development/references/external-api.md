@@ -28,6 +28,14 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 - 创建范围含首尾两天，按上海起日零点到末日的次日零点前计算。与单日 `displayTime` 互相替换，排序不影响范围。损坏的范围不返回笔记。
 - 保存链接时先用 `encodeURIComponent` 编码各值，拼成逗号分隔的 `factor:value` 后交给 `URLSearchParams`。例如标签 `a,b` 最终为 `/?filter=includeAny%3Aa%252Cb`。含作者条件的完整表达式上限是 8,192 个 Unicode 码点。
 
+## 正文历史
+
+只有持有效网页登录会话的作者能查看未回收笔记的历史。两个只读方法都接收 `parent`（如 `memos/draft`）。MCP 写入也保留旧版本，MCP 工具目录不增加历史读取方法。[协议](../../../../proto/api/memo_service.proto) · [服务](../../../../server/api/memo_history.go)
+
+- `MemoService.ListMemoVersions` 按历史修订倒序只返回修订号和快照时间，默认每页 30 条，最多 100 条。把非零 `nextBeforeRevision` 作为下一次的 `beforeRevision`。
+- `MemoService.GetMemoVersion` 按 `revision` 读取一版 Markdown。`canRestore` 表示当前绑定可满足该版本的内嵌图片要求。缺失时只允许复制文字。
+- 恢复用 `UpdateMemo` 提交名称、旧正文、当前笔记的 `expectedRevision` 和只含 `content` 的更新掩码。当前修订是完整的不透明字符串，不能用历史数字代替。提交时重新校验附件和修订，冲突后重新比较。创建时间、现有附件和手动关系保留。
+
 ## 今日回顾
 
 仅登录中的网页会话可调用 [ReviewService](../../../../proto/api/review_service.proto)。打开面板才由 `GetOrCreateDailyReview` 生成当日清单，返回上海日期、版本、有效条目、状态和计数。通过 `GetReviewItem` 逐条读取笔记正文、创建时间与允许访问的本地附件。请求使用 `memos/<uid>`，不提供关联摘要或自动外链预览。通过 `SetReviewState` 提交跳过或已读。已读优先，重放不会使进度倒退。同一日失效的条目不会重新加入。跨日需重新打开。

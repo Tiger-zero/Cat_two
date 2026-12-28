@@ -17,6 +17,10 @@ Cat_two 的唯一数据库是 SQLite。仓库开发流程、验证和镜像交�
 - 更新使用读取时的 `revision` 作为 `expectedRevision`。`updateMask` 明确选中的字段，更新 `content` 时提交完整 Markdown。版本冲突时保留草稿和待上传附件，重新取回服务端内容后核对。局部修改继续尊重其他字段已有状态。 [更新协议](../../../proto/api/memo_service.proto) · [MCP 示例](references/external-api.md#mcp-查找与共同创作)
 - 网页草稿首次成功保存时，由服务端记录笔记的 `createTime`。已有笔记在网页编辑器内的创建时间为只读，更新时间可调整。日期筛选、按日统计与 MCP 日期使用 `Asia/Shanghai`。日历和按日筛选只看笔记创建日期，切换到按更新时间排序仅改变列表顺序。首页再次点同一日期可取消日期筛选。标签路径用 `/` 分层，选父标签时纳入子路径。笔记列表使用稳定分页参数，支持关键词、CEL、日期范围、媒体、来源和标签分组。旧链接中多个标签仍须全部命中。 [网页组合筛选](references/external-api.md#网页组合筛选) [日期工具](../../../web/src/lib/calendar-utils.ts) · [统计和标签接口](references/external-api.md#统计和标签) · [CEL](../../../filter/README.md)
 
+## 正文历史
+
+SQLite [迁移](../../../store/migration/sqlite/26.12.28.sql) 在正文确实改变时，在原事务内保存旧 Markdown、作者、笔记 ID、修订及覆盖时刻。网页、MCP、覆盖导入和批量标签重写共用同一规则，快照失败则原提交回滚。只改附件、关联、置顶或时间不新增历史。按写入时刻保留 30 天，不依赖旧正文文件。查阅和恢复的边界见[版本接口](references/external-api.md#正文历史)与[备份和升级](references/deployment.md#备份和升级)。
+
 ## 批注
 
 批注复用普通笔记创建。网页以 `memo.annotationOf` 指定原笔记，服务端在同一次创建中写入来源关联，并把原笔记当前的标签补入批注正文。原笔记和批注分别编辑、回收和恢复。通过 `ListMemos.annotationOf` 按页读取直接批注，按标签回看则走现有笔记筛选。ZIP 1.1 记录来源关系。 [批注用法](references/product-guide.md#用批注持续记录一个目标) · [笔记协议](../../../proto/api/memo_service.proto)
