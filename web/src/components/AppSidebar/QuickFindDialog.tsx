@@ -1,9 +1,11 @@
-import { Button, Dialog, Input, Textarea, Toggle, ToggleGroup } from "@usememos/ui";
-import { HashIcon, SearchIcon, XIcon } from "lucide-react";
-import { type ChangeEvent, type FormEvent, type KeyboardEvent, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
+import { Button, Checkbox, Dialog, Input, Textarea, Toggle, ToggleGroup } from "@usememos/ui";
+import { ImageIcon, LinkIcon, PaperclipIcon, SearchIcon, XIcon } from "lucide-react";
+import { type ChangeEvent, type KeyboardEvent, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { SelectedTags, TagPathField, useTagPaths } from "@/components/TagPathField";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import {
+  type FilterFactor,
   getFilterSearch,
   isDateFilter,
   isSearchFilter,
@@ -22,7 +24,10 @@ import { useTranslate } from "@/utils/i18n";
 
 type QuickFindMode = "text" | "cel";
 
-export const buildQuickFindFilters = (query: string, currentFilters: MemoFilter[], mode: QuickFindMode, untagged = false): MemoFilter[] => {
+export const buildQuickFindFilters = (query: string, currentFilters: MemoFilter[], mode: QuickFindMode): MemoFilter[] => {
+  // A saved URL can contain phrases with spaces or multiple CEL terms.
+  const original = readQuickFindQuery(currentFilters);
+  if (original.query === query && original.mode === mode) return currentFilters;
   const filters = currentFilters.filter((filter) => !isSearchFilter(filter));
   const trimmed = query.trim();
   if (trimmed) {
@@ -34,7 +39,7 @@ export const buildQuickFindFilters = (query: string, currentFilters: MemoFilter[
       }
     }
   }
-  return untagged ? replaceFiltersByFactor(filters, "untagged", [{ factor: "untagged", value: "" }]) : filters;
+  return filters;
 };
 
 const readQuickFindQuery = (filters: MemoFilter[]): { query: string; mode: QuickFindMode } => {
@@ -49,31 +54,41 @@ const readQuickFindQuery = (filters: MemoFilter[]): { query: string; mode: Quick
   };
 };
 
+const mediaOptions = [
+  ["property.hasImage", "memo.filters.has-image", ImageIcon],
+  ["property.hasAttachments", "memo.filters.has-attachments", PaperclipIcon],
+  ["property.hasLink", "memo.filters.has-link", LinkIcon],
+] as const;
+
 function QuickFindForm({ fieldRef }: { fieldRef: RefObject<HTMLInputElement | HTMLTextAreaElement | null> }) {
   const t = useTranslate();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const user = useCurrentUser();
+  const tags = useTagPaths();
   const onHome = pathname === ROUTES.HOME;
   const { filters, setFilters } = useMemoFilterContext();
   const { setQuickFindOpen } = useAppSidebar();
   // The popup mounts a new draft each time. Nothing touches history until submit.
   const [draft, setDraft] = useState<MemoFilter[]>(() => (onHome ? filters : []));
-  const [initial] = useState(() => readQuickFindQuery(draft));
-  const [query, setQuery] = useState(initial.query);
-  const [mode, setMode] = useState(initial.mode);
+  const [{ query, mode }, setSearch] = useState(() => readQuickFindQuery(draft));
   const [autoFocusField, setAutoFocusField] = useState(true);
   const [error, setError] = useState("");
   const previousMode = useRef(mode);
   const hintId = useId();
+  const selected = (factor: FilterFactor) => draft.filter((f) => f.factor === factor).map((f) => f.value);
+  const replace = (factor: FilterFactor, values: string[]) => {
+    const next = values.map((value) => ({ factor, value }));
+    setDraft(replaceFiltersByFactor(draft, factor, next));
+    setError("");
+  };
+  const untagged = selected("untagged").length > 0;
+  const legacy = selected("tagSearch");
   const date = draft.find(isDateFilter);
   const [start, end] = date?.factor === "displayTime" ? [date.value, date.value] : (date?.value ?? "").split("..");
   const setRange = (from = "", to = "") => {
-    setDraft([
-      ...draft.filter((f) => !isDateFilter(f)),
-      ...(from || to ? [{ factor: "createdRange" as const, value: from + ".." + to }] : []),
-    ]);
-    setError("");
+    if (from || to) replace("createdRange", [from + ".." + to]);
+    else replace(date?.factor ?? "createdRange", []);
   };
   const selectMonth = (offset: number) => {
     const month = inAppTimeZone().add(offset, "month");
@@ -86,12 +101,13 @@ function QuickFindForm({ fieldRef }: { fieldRef: RefObject<HTMLInputElement | HT
     if (changedMode && autoFocusField) fieldRef.current?.focus();
   }, [autoFocusField, mode, fieldRef]);
 
-  const submitQuery = (untagged = false) => {
+  const submitQuery = (event: React.FormEvent) => {
+    event.preventDefault();
     if (date?.factor === "createdRange" && !parseCreatedRange(date.value)) {
       setError(t("search.invalid-range"));
       return;
     }
-    const nextFilters = buildQuickFindFilters(query, draft, mode, untagged);
+    const nextFilters = buildQuickFindFilters(query, draft, mode);
     const expression = buildMemoFilter({ filters: nextFilters, includePinned: true });
     if (isFilterTooLong(combineCELFilters(buildMemoCreatorFilter(user?.name ?? ""), expression))) {
       setError(t("search.too-long"));
@@ -102,18 +118,13 @@ function QuickFindForm({ fieldRef }: { fieldRef: RefObject<HTMLInputElement | HT
     setQuickFindOpen(false);
   };
 
-  const handleSubmit = (event: FormEvent) => {
-    event.preventDefault();
-    submitQuery();
-  };
-
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     // Shift+Enter inserts a newline in an expression; every other Enter submits.
     if (event.key !== "Enter" || (mode === "cel" && event.shiftKey)) return;
     // Enter that commits an IME composition must not also submit the search.
     if (event.nativeEvent.isComposing || event.keyCode === 229) return;
     event.preventDefault();
-    submitQuery();
+    event.currentTarget.form?.requestSubmit();
   };
 
   const fieldProps = {
@@ -122,7 +133,7 @@ function QuickFindForm({ fieldRef }: { fieldRef: RefObject<HTMLInputElement | HT
     },
     value: query,
     onChange: (event: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-      setQuery(event.target.value);
+      setSearch({ query: event.target.value, mode });
       setError("");
     },
     onKeyDown: handleKeyDown,
@@ -137,7 +148,7 @@ function QuickFindForm({ fieldRef }: { fieldRef: RefObject<HTMLInputElement | HT
           className="shrink-0"
           aria-label={t("search.mode")}
           value={[mode]}
-          onValueChange={([next]: string[]) => next && setMode(next as QuickFindMode)}
+          onValueChange={([next]: string[]) => next && setSearch({ query, mode: next as QuickFindMode })}
           // Keyboard choices keep focus on the switch; clicking a mode focuses its field.
           onKeyDownCapture={() => setAutoFocusField(false)}
           onClickCapture={() => setAutoFocusField(true)}
@@ -151,7 +162,7 @@ function QuickFindForm({ fieldRef }: { fieldRef: RefObject<HTMLInputElement | HT
         <Dialog.Close render={<Button variant="ghost" size="sm" icon={<XIcon />} aria-label={t("common.close")} />} />
       </header>
       <Dialog.Description className="mu-visually-hidden">{t("memo-feed.search")}</Dialog.Description>
-      <form noValidate onSubmit={handleSubmit}>
+      <form noValidate onSubmit={submitQuery}>
         {mode === "cel" ? (
           <div className="space-y-3 px-5 py-4 sm:px-6">
             <Textarea
@@ -201,9 +212,49 @@ function QuickFindForm({ fieldRef }: { fieldRef: RefObject<HTMLInputElement | HT
               <Input type="date" aria-label={t("search.end-date")} value={end ?? ""} onChange={(e) => setRange(start, e.target.value)} />
             </div>
           </div>
-          <Button type="button" variant="ghost" size="sm" icon={<HashIcon />} onClick={() => submitQuery(true)}>
-            {t("memo.filters.untagged")}
-          </Button>
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t("search.media")}>
+            {mediaOptions.map(([factor, label, Icon]) => (
+              <Toggle
+                key={factor}
+                icon={<Icon />}
+                pressed={selected(factor).length > 0}
+                onPressedChange={(on) => replace(factor, on ? [""] : [])}
+              >
+                {t(label)}
+              </Toggle>
+            ))}
+          </div>
+          <div className="space-y-3 border-t border-mu-line pt-4">
+            <div className="flex items-center justify-between gap-3">
+              <span className="mu-label">{t("search.tags")}</span>
+              <label className="flex items-center gap-2 mu-body">
+                <Checkbox checked={untagged} onCheckedChange={(on) => replace("untagged", on ? [""] : [])} />
+                {t("memo.filters.untagged")}
+              </label>
+            </div>
+            {legacy.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1 mu-caption">
+                {t("search.include-all")}
+                <SelectedTags selected={legacy} onChange={(values) => replace("tagSearch", values)} />
+              </div>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              {!untagged && (
+                <TagPathField
+                  label={t("search.include-any")}
+                  tags={tags}
+                  selected={selected("includeAny")}
+                  onChange={(values) => replace("includeAny", values)}
+                />
+              )}
+              <TagPathField
+                label={t("search.exclude-any")}
+                tags={tags}
+                selected={selected("excludeAny")}
+                onChange={(values) => replace("excludeAny", values)}
+              />
+            </div>
+          </div>
           {error && (
             <p role="alert" className="mu-body text-mu-danger">
               {error}
@@ -217,7 +268,7 @@ function QuickFindForm({ fieldRef }: { fieldRef: RefObject<HTMLInputElement | HT
             className="me-auto"
             onClick={() => {
               setDraft([]);
-              setQuery("");
+              setSearch({ query: "", mode });
               setError("");
               fieldRef.current?.focus();
             }}

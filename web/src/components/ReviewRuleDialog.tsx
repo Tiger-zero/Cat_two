@@ -1,66 +1,16 @@
 import { Code } from "@connectrpc/connect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button, Checkbox, Combobox, Dialog, Select, Spinner, Toggle, ToggleGroup } from "@usememos/ui";
+import { Button, Checkbox, Dialog, Select, Spinner, Toggle, ToggleGroup } from "@usememos/ui";
 import { isEqual } from "lodash-es";
-import { HashIcon, SlidersHorizontalIcon, XIcon } from "lucide-react";
+import { SlidersHorizontalIcon } from "lucide-react";
 import { useState } from "react";
+import { TagPathField, useTagPaths } from "@/components/TagPathField";
 import { reviewServiceClient } from "@/connect";
 import { dailyReviewKey } from "@/hooks/useDailyReview";
-import { useTagCounts } from "@/hooks/useUserQueries";
 import { hasConnectCode } from "@/lib/error";
 import { toast } from "@/lib/toast";
 import type { ReviewRule, ReviewSettings } from "@/types/proto/api/review_service_pb";
 import { useTranslate } from "@/utils/i18n";
-
-interface PathFieldProps {
-  label: string;
-  tags: string[];
-  selected: string[];
-  onChange: (tags: string[]) => void;
-}
-
-function PathField({ label, tags, selected, onChange }: PathFieldProps) {
-  const t = useTranslate();
-  return (
-    <div className="flex flex-col gap-2">
-      <span className="mu-label">{label}</span>
-      <Combobox.Root
-        items={tags.filter((tag) => !selected.includes(tag))}
-        value={null}
-        limit={60}
-        onValueChange={(tag: string | null) => tag && onChange([...selected, tag])}
-      >
-        <Combobox.Input icon={<HashIcon />} aria-label={label} triggerLabel={label} placeholder={t("review-rule.choose")} />
-        <Combobox.Popup>
-          <Combobox.Empty>{t("review-rule.empty")}</Combobox.Empty>
-          <Combobox.List aria-label={label}>
-            {(tag: string) => (
-              <Combobox.Item key={tag} value={tag}>
-                <span className="truncate">{tag}</span>
-              </Combobox.Item>
-            )}
-          </Combobox.List>
-        </Combobox.Popup>
-      </Combobox.Root>
-      {selected.length > 0 && (
-        <div className="flex flex-wrap gap-1">
-          {selected.map((tag) => (
-            <Button
-              key={tag}
-              size="sm"
-              className="max-w-full"
-              iconEnd={<XIcon />}
-              aria-label={t("review-rule.remove", { tag })}
-              onClick={() => onChange(selected.filter((item) => item !== tag))}
-            >
-              <span className="truncate">#{tag}</span>
-            </Button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
 
 function RulesForm({
   settings,
@@ -75,8 +25,7 @@ function RulesForm({
 }) {
   const t = useTranslate();
   const client = useQueryClient();
-  const { data } = useTagCounts();
-  const tags = Object.keys(data ?? {}).sort((a, b) => a.localeCompare(b));
+  const tags = useTagPaths();
   const initial = settings.pending ?? current;
   const [rule, setRule] = useState(initial);
   const [never, setNever] = useState(settings.never);
@@ -160,13 +109,13 @@ function RulesForm({
             <>
               <p className="mu-caption text-mu-text-secondary">{t("review-rule.match")}</p>
               <div className="grid gap-4 sm:grid-cols-2">
-                <PathField
+                <TagPathField
                   label={t("review-rule.include")}
                   tags={tags}
                   selected={rule.include}
                   onChange={(include) => setRule({ ...rule, include })}
                 />
-                <PathField
+                <TagPathField
                   label={t("review-rule.exclude")}
                   tags={tags}
                   selected={rule.exclude}
@@ -177,7 +126,7 @@ function RulesForm({
           )}
         </div>
         <div className="space-y-2 border-t border-mu-line pt-4">
-          <PathField label={t("review-rule.never")} tags={tags} selected={never} onChange={setNever} />
+          <TagPathField label={t("review-rule.never")} tags={tags} selected={never} onChange={setNever} />
           <p className="mu-caption text-mu-text-secondary">{t("review-rule.immediate")}</p>
         </div>
       </fieldset>

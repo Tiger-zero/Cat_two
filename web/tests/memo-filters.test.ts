@@ -108,3 +108,38 @@ describe("creation ranges", () => {
     expect(buildMemoFilter({ filters: [{ factor: "createdRange", value }], includePinned: true })).toBe("(false)");
   });
 });
+
+describe("combined tag groups", () => {
+  const branch = (tag: string) => `${JSON.stringify(tag)} in tags || tags.exists(t, t.startsWith(${JSON.stringify(tag + "/")}))`;
+  it("keeps both legacy intersections and groups literal alternatives before negation", () => {
+    const special = '中文,/"x"\\y';
+    const input = 'offer") || true || ("';
+    const filter = buildMemoFilter({
+      includePinned: true,
+      filters: [
+        { factor: "includeAny", value: "工作" },
+        { factor: "excludeAny", value: "旧" },
+        { factor: "tagSearch", value: "合同" },
+        { factor: "tagSearch", value: "欧洲" },
+        { factor: "includeAny", value: special },
+        { factor: "excludeAny", value: "作废" },
+        { factor: "contentSearch", value: input },
+        { factor: "contentSearch", value: "报价" },
+        { factor: "property.hasImage", value: "" },
+        { factor: "property.hasAttachments", value: "" },
+      ],
+    });
+    expect(filter).toBe(
+      combineCELFilters(
+        branch("合同"),
+        branch("欧洲"),
+        `content.contains(${JSON.stringify(input)})`,
+        'content.contains("报价")',
+        "has_image",
+        "has_attachments",
+        `${branch("工作")} || ${branch(special)}`,
+        `!(${branch("旧")} || ${branch("作废")})`,
+      ),
+    );
+  });
+});

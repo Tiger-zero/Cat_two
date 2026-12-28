@@ -26,6 +26,8 @@ vi.mock("@/contexts/MemoFilterContext", async (importOriginal) => {
 
 vi.mock("@/hooks/useCurrentUser", () => ({ default: () => ({ name: "users/test" }) }));
 
+vi.mock("@/hooks/useUserQueries", () => ({ useTagCounts: () => ({ data: { work: 3, "work/project": 2, old: 1 } }) }));
+
 vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string) => key,
 }));
@@ -134,11 +136,37 @@ describe("Quick Find navigation", () => {
     const router = renderSearch();
     openQuickFind();
     fireEvent.change(await screen.findByRole("textbox"), { target: { value: "roadmap" } });
-    fireEvent.click(screen.getByRole("button", { name: "memo.filters.untagged" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "memo.filters.untagged" }));
+    expect(state.setFilters).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "common.search" }));
 
     expect(router.state.location.pathname).toBe("/");
-    expect(state.setFilters).toHaveBeenCalledWith([date, { factor: "contentSearch", value: "roadmap" }, { factor: "untagged", value: "" }]);
+    expect(state.setFilters).toHaveBeenCalledWith([date, { factor: "untagged", value: "" }, { factor: "contentSearch", value: "roadmap" }]);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("only applies tag branches and media when submitted, and discards edits on cancel", async () => {
+    state.filters = [
+      { factor: "includeAny", value: "work" },
+      { factor: "excludeAny", value: "old" },
+    ];
+    renderSearch();
+    openQuickFind();
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.click(dialog.getByRole("button", { name: "memo.filters.has-image" }));
+    fireEvent.click(dialog.getByRole("button", { name: "memo.filters.has-attachments" }));
+    fireEvent.click(dialog.getByRole("checkbox", { name: "memo.filters.untagged" }));
+    expect(dialog.queryByRole("combobox", { name: "search.include-any" })).toBeNull();
+    fireEvent.click(dialog.getByRole("button", { name: "common.cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(state.setFilters).not.toHaveBeenCalled();
+    openQuickFind();
+    const reopened = within(await screen.findByRole("dialog"));
+    expect(reopened.getByRole("checkbox", { name: "memo.filters.untagged" })).not.toBeChecked();
+    expect(reopened.getByRole("button", { name: "memo.filters.has-image" })).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(reopened.getByRole("button", { name: "memo.filters.has-link" }));
+    fireEvent.click(reopened.getByRole("button", { name: "common.search" }));
+    expect(state.setFilters).toHaveBeenCalledWith([...state.filters, { factor: "property.hasLink", value: "" }]);
   });
 
   it("renders untagged as a removable facet", () => {

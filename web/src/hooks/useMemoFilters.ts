@@ -4,7 +4,7 @@ import { getLocalDayTimestampRange, parseCreatedRange } from "@/lib/calendar-uti
 import { combineCELFilters } from "@/lib/cel-filter";
 import { buildMemoCreatorFilter } from "@/lib/resource-names";
 
-const escapeFilterValue = (value: string): string => JSON.stringify(value);
+const tagBranch = (path: string) => `${JSON.stringify(path)} in tags || tags.exists(t, t.startsWith(${JSON.stringify(path + "/")}))`;
 
 export interface UseMemoFiltersOptions {
   creatorName?: string;
@@ -19,6 +19,7 @@ interface BuildMemoFilterOptions {
 
 export const buildMemoFilter = ({ creatorName, filters, includePinned }: BuildMemoFilterOptions): string | undefined => {
   const conditions: string[] = [];
+  const groups: Record<"includeAny" | "excludeAny", string[]> = { includeAny: [], excludeAny: [] };
 
   if (creatorName) {
     const creatorFilter = buildMemoCreatorFilter(creatorName);
@@ -29,17 +30,17 @@ export const buildMemoFilter = ({ creatorName, filters, includePinned }: BuildMe
 
   for (const filter of filters) {
     if (filter.factor === "contentSearch") {
-      conditions.push(`content.contains(${escapeFilterValue(filter.value)})`);
+      conditions.push(`content.contains(${JSON.stringify(filter.value)})`);
     } else if (filter.factor === "celSearch") {
       conditions.push(filter.value);
     } else if (filter.factor === "tagSearch") {
-      conditions.push(
-        `${escapeFilterValue(filter.value)} in tags || tags.exists(t, t.startsWith(${escapeFilterValue(`${filter.value}/`)}))`,
-      );
+      conditions.push(tagBranch(filter.value));
+    } else if (filter.factor === "includeAny" || filter.factor === "excludeAny") {
+      groups[filter.factor].push(tagBranch(filter.value));
     } else if (filter.factor === "untagged") {
       conditions.push("size(tags) == 0");
     } else if (filter.factor === "source" && (filter.value === "web" || filter.value === "unknown")) {
-      conditions.push(`creation_channel == ${escapeFilterValue(filter.value)}`);
+      conditions.push(`creation_channel == ${JSON.stringify(filter.value)}`);
     } else if (filter.factor === "pinned") {
       if (includePinned) {
         conditions.push(`pinned`);
@@ -63,6 +64,9 @@ export const buildMemoFilter = ({ creatorName, filters, includePinned }: BuildMe
     }
   }
 
+  // Legacy tagSearch terms stay independent. Negate the entire exclusion group.
+  if (groups.includeAny.length) conditions.push(groups.includeAny.join(" || "));
+  if (groups.excludeAny.length) conditions.push(`!(${groups.excludeAny.join(" || ")})`);
   return combineCELFilters(...conditions);
 };
 

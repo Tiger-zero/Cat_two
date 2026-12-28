@@ -49,6 +49,14 @@ describe("Quick Find", () => {
     ]);
   });
 
+  it("keeps legacy literal phrases intact when only facets change", () => {
+    const filters: MemoFilter[] = [
+      { factor: "contentSearch", value: "annual report" },
+      { factor: "property.hasImage", value: "" },
+    ];
+    expect(buildQuickFindFilters("annual report", filters, "text")).toEqual(filters);
+  });
+
   it("replaces only the selected date facet", () => {
     expect(replaceFiltersByFactor(scopedFilters, "displayTime", [{ factor: "displayTime", value: "2026-08-02" }])).toEqual([
       { factor: "tagSearch", value: "work" },
@@ -58,11 +66,12 @@ describe("Quick Find", () => {
   });
 
   it("replaces tag filters with untagged while keeping the date and new search terms", () => {
-    expect(buildQuickFindFilters("fresh plan", scopedFilters, "text", true)).toEqual([
+    const draft = replaceFiltersByFactor(scopedFilters, "untagged", [{ factor: "untagged", value: "" }]);
+    expect(buildQuickFindFilters("fresh plan", draft, "text")).toEqual([
       { factor: "displayTime", value: "2026-08-03" },
+      { factor: "untagged", value: "" },
       { factor: "contentSearch", value: "fresh" },
       { factor: "contentSearch", value: "plan" },
-      { factor: "untagged", value: "" },
     ]);
   });
 });

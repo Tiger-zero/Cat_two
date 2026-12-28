@@ -427,10 +427,10 @@
     "delete-confirm-description": "You can restore this note within 30 days, or delete it permanently from Trash.",
     "direction": "Direction",
     "filters": {
-      "has-attachments": "hasAttachments",
+      "has-attachments": "Has attachments",
       "has-code": "hasCode",
-      "has-image": "hasImage",
-      "has-link": "hasLink",
+      "has-image": "Has image",
+      "has-link": "Has link",
       "has-task-list": "hasTaskList",
       "remove": "Remove filter",
       "untagged": "Untagged"
@@ -476,6 +476,11 @@
     "add-reaction": "Add reaction",
     "remove-reaction": "Remove reaction"
   },
+  "tag-path": {
+    "choose": "Find a tag",
+    "empty": "No matching tags",
+    "remove": "Remove #{{tag}}"
+  },
   "review-rule": {
     "title": "Review settings",
     "schedule": "If you’ve already opened today’s list, changes apply tomorrow.",
@@ -491,9 +496,6 @@
     "untagged": "Only untagged notes",
     "never": "Never review",
     "immediate": "Hides matching notes and their annotations immediately. Removing a tag here won’t restore them today.",
-    "choose": "Find a tag",
-    "empty": "No matching tags",
-    "remove": "Remove #{{tag}}",
     "pending": "Scheduled for {{date}}",
     "restoring": "Save to cancel tomorrow's changes",
     "restore": "Use today's settings",
@@ -577,6 +579,11 @@
     "back-to-top": "Back to Top"
   },
   "search": {
+    "media": "Content type",
+    "tags": "Tags",
+    "include-all": "All of",
+    "include-any": "Any of",
+    "exclude-any": "Exclude any",
     "created": "Date created",
     "this-month": "This month",
     "last-month": "Last month",

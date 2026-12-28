@@ -8,6 +8,7 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/usememos/memos/filter"
 	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/store"
 )
@@ -838,6 +839,53 @@ func TestMemoFilterAllComparisonOperators(t *testing.T) {
 // Logical Operator Tests
 // Operators: && (AND), || (OR), ! (NOT)
 // =============================================================================
+
+func TestMemoFilterQuickFind(t *testing.T) {
+	t.Parallel()
+	tc := NewMemoFilterTestContext(t)
+	defer tc.Close()
+
+	// Shanghai's leap day. Older payloads can contain only the leaf tag.
+	start := time.Date(2024, 2, 28, 16, 0, 0, 0, time.UTC).Unix()
+	end := start + 86400
+	memo := func(uid string, ts int64, tags ...string) *MemoBuilder {
+		return NewMemoBuilder(uid, tc.User.ID).CreatedTs(ts).Content("客户 报价").Tags(tags...)
+	}
+	tc.CreateMemo(memo("inline", start, "工作/报价").Content("客户 报价 ![图](https://example.org/a.png)").
+		Property(func(p *storepb.MemoPayload_Property) { p.HasInlineImage = true }))
+	photo := tc.CreateMemo(memo("photo", end-1, "工作", "项目").Content("客户 报价 [附件](https://example.org)").
+		Property(func(p *storepb.MemoPayload_Property) { p.HasLink = true }))
+	pdf := tc.CreateMemo(memo("document", start, "项目", "作废/旧"))
+	for id, mime := range map[int32]string{photo.ID: "image/png", pdf.ID: "application/pdf"} {
+		_, err := tc.Store.CreateAttachment(tc.Ctx, NewAttachmentBuilder(tc.User.ID).MimeType(mime).MemoID(&id).Build())
+		require.NoError(t, err)
+	}
+	tc.CreateMemo(memo("similar", start, "工作室"))
+	tc.CreateMemo(memo("before", start-1, "工作"))
+	tc.CreateMemo(memo("after", end, "项目"))
+	tc.CreateMemo(memo("literal", start, "项目").Content("报价, \"A/B\"\\100%_"))
+
+	day := fmt.Sprintf("created_ts >= timestamp(%d) && created_ts < timestamp(%d)", start, end)
+	work, project := filter.TagBranchExpression("工作"), filter.TagBranchExpression("项目")
+	either := "(" + work + " || " + project + ")"
+	exclude := "!(" + filter.TagBranchExpression("作废") + " || " + filter.TagBranchExpression("工作/报价") + ")"
+	for _, test := range []struct {
+		expr string
+		want []string
+	}{
+		{work + " && " + project, []string{"photo"}},
+		{either, []string{"inline", "photo", "document", "literal"}},
+		{either + " && " + exclude, []string{"photo", "literal"}},
+		{either + " && " + exclude + ` && content.contains("客户") && content.contains("报价") && has_image`, []string{"photo"}},
+		{`content.contains("报价, \"A/B\"\\100%_")`, []string{"literal"}},
+		{"has_image", []string{"inline", "photo"}},
+		{"has_attachments", []string{"photo", "document"}},
+		{"has_image && has_attachments", []string{"photo"}},
+		{"has_image && has_link", []string{"photo"}},
+	} {
+		require.ElementsMatch(t, test.want, uids(tc.ListWithFilter("("+day+") && ("+test.expr+")")), test.expr)
+	}
+}
 
 func TestMemoFilterLogicalAnd(t *testing.T) {
 	t.Parallel()
