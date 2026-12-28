@@ -16,9 +16,11 @@ const (
 	// SQLiteApplicationID identifies databases initialized by Cat_two.
 	SQLiteApplicationID = 0x43543230
 	// SQLiteFileVersion matches the current schema's durable SQLite header.
-	SQLiteFileVersion = 261227
+	SQLiteFileVersion = 261228
 	// CurrentSchemaVersion identifies the supported fresh SQLite schema.
-	CurrentSchemaVersion    = "26.12.27"
+	CurrentSchemaVersion    = "26.12.28"
+	preHistoryFileVersion   = 261227
+	preHistorySchemaVersion = "26.12.27"
 	preReviewFileVersion    = 261114
 	preReviewSchemaVersion  = "26.11.14"
 	preCleanupFileVersion   = 261113
@@ -36,6 +38,9 @@ var cleanupMigration string
 
 //go:embed migration/sqlite/26.12.27.sql
 var reviewMigration string
+
+//go:embed migration/sqlite/26.12.28.sql
+var historyMigration string
 
 // ErrUnsupportedSchema indicates that the database requires a different version.
 var ErrUnsupportedSchema = errors.New("unsupported Cat_two SQLite schema; use a separate empty data directory")
@@ -83,8 +88,13 @@ func (s *Store) prepareSQLiteSchema(ctx context.Context, db *sql.DB) error {
 				return errors.Wrap(err, "install storage cleanup and Telegram retry queues")
 			}
 		}
-		if _, err := tx.ExecContext(ctx, reviewMigration); err != nil {
-			return errors.Wrap(err, "install daily review tables")
+		if fileVersion < preHistoryFileVersion {
+			if _, err := tx.ExecContext(ctx, reviewMigration); err != nil {
+				return errors.Wrap(err, "install daily review tables")
+			}
+		}
+		if _, err := tx.ExecContext(ctx, historyMigration); err != nil {
+			return errors.Wrap(err, "install memo history")
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE system_setting
 			SET value = json_set(json_remove(value, '$.schema_version'), '$.schemaVersion', ?) WHERE name = 'BASIC'`, CurrentSchemaVersion); err != nil {
@@ -160,6 +170,8 @@ func sqliteSchemaVersion(version uint32) string {
 	switch version {
 	case SQLiteFileVersion:
 		return CurrentSchemaVersion
+	case preHistoryFileVersion:
+		return preHistorySchemaVersion
 	case preReviewFileVersion:
 		return preReviewSchemaVersion
 	case preCleanupFileVersion:
@@ -189,6 +201,19 @@ func readSQLiteSchemaVersion(ctx context.Context, db schemaQueryer) (int, error)
 	setting := &storepb.InstanceBasicSetting{}
 	if err := protojson.Unmarshal([]byte(value), setting); err != nil || setting.SchemaVersion != expected {
 		return 0, ErrUnsupportedSchema
+	}
+	// Refuse a damaged current schema before an edit can bypass the snapshot.
+	if fileVersion == SQLiteFileVersion {
+		var objects int
+		err := db.QueryRowContext(ctx, `SELECT count(*) FROM sqlite_schema
+			WHERE (type='table' AND name='memo_version') OR
+			(type='trigger' AND tbl_name='memo' AND name IN ('snapshot_memo_content','delete_memo_versions'))`).Scan(&objects)
+		if err != nil {
+			return 0, errors.Wrap(err, "inspect memo history schema")
+		}
+		if objects != 3 {
+			return 0, errors.Wrap(ErrUnsupportedSchema, "incomplete memo history schema")
+		}
 	}
 	return fileVersion, nil
 }

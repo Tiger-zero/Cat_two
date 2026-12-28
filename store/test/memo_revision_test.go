@@ -126,4 +126,7 @@ func TestMemoRevisionTracksBindingsAndLifecycle(t *testing.T) {
 	_, err = ts.ApplyMemoTrash(ctx, &trash)
 	require.NoError(t, err)
 	require.EqualValues(t, 6, readRevision(store.MemoTrashExclude))
+	versions, err := ts.ListMemoVersions(ctx, owner.ID, memo.ID, 0, 1)
+	require.NoError(t, err)
+	require.Empty(t, versions, "attachment changes, pinning and trash never changed the text")
 }

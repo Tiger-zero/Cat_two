@@ -54,7 +54,12 @@ func TestInitializeSQLiteSchemaAndRestart(t *testing.T) {
 	require.Equal(t, created.BodyDigest, memo.BodyDigest)
 }
 
-const preReviewFixture = `
+const preHistoryFixture = `
+	DROP TRIGGER snapshot_memo_content;
+	DROP TRIGGER delete_memo_versions;
+	DROP TABLE memo_version;`
+
+const preReviewFixture = preHistoryFixture + `
 	DROP TABLE review_item;
 	DROP TABLE review_day;`
 
@@ -66,6 +71,47 @@ const preCleanupFixture = preReviewFixture + `
 	DROP INDEX idx_attachment_cleanup_uid;
 	ALTER TABLE attachment_storage_cleanup RENAME COLUMN job_id TO attachment_id;
 	DROP TABLE telegram_confirmation;`
+
+func TestSQLiteMemoHistoryUpgrade(t *testing.T) {
+	t.Parallel()
+	ctx := t.Context()
+	p := getTestingProfile(t)
+	before := openMemoBodyStore(t, p)
+	historySchema := func(st *store.Store) string {
+		t.Helper()
+		var ddl string
+		require.NoError(t, st.GetDriver().GetDB().QueryRowContext(ctx, `
+			SELECT group_concat(sql ORDER BY name) FROM sqlite_schema WHERE tbl_name='memo_version'
+			OR name IN ('snapshot_memo_content', 'delete_memo_versions')`).Scan(&ddl))
+		return ddl
+	}
+	fresh := historySchema(before)
+	db := before.GetDriver().GetDB()
+	_, err := db.ExecContext(ctx, preHistoryFixture+`
+		INSERT INTO review_day (user_id, day) VALUES (1, '2026-12-27');
+		UPDATE system_setting SET value = '{"schemaVersion":"26.12.27"}' WHERE name = 'BASIC';
+		PRAGMA user_version = 261227;
+		CREATE TRIGGER delete_memo_versions AFTER DELETE ON memo BEGIN SELECT 1; END;`)
+	require.NoError(t, err)
+	// A collision on the last trigger must roll back the entire upgrade.
+	require.ErrorContains(t, before.InitializeSchema(ctx), "install memo history")
+	require.ErrorContains(t, before.CheckSchemaCurrent(ctx), "upgrade")
+	_, err = db.ExecContext(ctx, "DROP TRIGGER delete_memo_versions")
+	require.NoError(t, err)
+	require.NoError(t, before.Close())
+
+	after := openMemoBodyStore(t, p)
+	require.NoError(t, after.CheckSchemaCurrent(ctx))
+	require.Equal(t, fresh, historySchema(after))
+	var day string
+	db = after.GetDriver().GetDB()
+	require.NoError(t, db.QueryRowContext(ctx, "SELECT day FROM review_day").Scan(&day))
+	require.Equal(t, "2026-12-27", day)
+	_, err = db.ExecContext(ctx, "DROP TRIGGER snapshot_memo_content")
+	require.NoError(t, err)
+	require.ErrorIs(t, after.CheckSchemaCurrent(ctx), store.ErrUnsupportedSchema)
+	require.ErrorIs(t, after.InitializeSchema(ctx), store.ErrUnsupportedSchema)
+}
 
 func TestSQLiteDailyReviewUpgrade(t *testing.T) {
 	for version, fixture := range map[string]string{

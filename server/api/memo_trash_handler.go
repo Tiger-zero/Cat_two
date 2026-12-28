@@ -200,10 +200,10 @@ func (s *APIService) cleanupQueuedAttachments(ctx context.Context, attachments [
 	}
 }
 
-// PurgeExpiredMemoTrash removes expired entries and retries attachment cleanup.
+// PurgeExpiredMemoTrash removes expired trash and body versions and retries file cleanup.
 func (s *APIService) PurgeExpiredMemoTrash(ctx context.Context, now time.Time) error {
 	purgeErr := s.purgeExpiredTrashMemos(ctx, now)
-	return stderrors.Join(purgeErr, s.retryPurgedMemoAttachments(ctx, now), s.Store.CleanRetiredMemoBodies(ctx))
+	return stderrors.Join(purgeErr, s.Store.PruneMemoVersions(ctx, now), s.retryPurgedMemoAttachments(ctx, now), s.Store.CleanRetiredMemoBodies(ctx))
 }
 
 func (s *APIService) retryPurgedMemoAttachments(ctx context.Context, now time.Time) error {
