@@ -87,3 +87,24 @@ describe("memo filters", () => {
     ).toBeUndefined();
   });
 });
+
+describe("creation ranges", () => {
+  it.each([
+    ["2024-02-29..2024-03-01", "2024-02-28T16:00:00Z", "2024-03-01T16:00:00Z"],
+    ["2025-12-31..2026-01-01", "2025-12-30T16:00:00Z", "2026-01-01T16:00:00Z"],
+    ["2026-01-01..2026-01-01", "2025-12-31T16:00:00Z", "2026-01-01T16:00:00Z"],
+  ])("includes both Shanghai dates in %s", (value, from, until) => {
+    const filter = buildMemoFilter({ filters: [{ factor: "createdRange", value }], includePinned: false });
+    expect(filter).toBe(`(created_ts >= timestamp(${Date.parse(from) / 1000}) && created_ts < timestamp(${Date.parse(until) / 1000}))`);
+  });
+
+  it.each([
+    "2025-02-29..2025-03-01",
+    "2025-02-05..2025-02-03",
+    "2026-01-01..",
+    "2026-01-01",
+    "2026-01-01..2026-01-02..",
+  ])("never broadens a malformed range %s to the full feed", (value) => {
+    expect(buildMemoFilter({ filters: [{ factor: "createdRange", value }], includePinned: true })).toBe("(false)");
+  });
+});

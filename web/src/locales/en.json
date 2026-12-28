@@ -577,6 +577,16 @@
     "back-to-top": "Back to Top"
   },
   "search": {
+    "created": "Date created",
+    "this-month": "This month",
+    "last-month": "Last month",
+    "any-time": "Any time",
+    "start-date": "Start date",
+    "end-date": "End date",
+    "invalid-range": "Enter two valid dates. The end date must be on or after the start date.",
+    "too-long": "This filter is too long. Shorten the query or remove some tags.",
+    "included-tag": "Any of · {{tag}}",
+    "excluded-tag": "Exclude · {{tag}}",
     "access-error": "You don’t have access to these memos.",
     "clear-query": "Clear query",
     "edit-query": "Edit query",

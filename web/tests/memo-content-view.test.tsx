@@ -13,8 +13,7 @@ const state = vi.hoisted(() => ({
   username: undefined as string | undefined,
   tagsSetting: undefined as unknown,
   filters: [] as { factor: string; value: string }[],
-  addFilter: vi.fn(),
-  removeFilter: vi.fn(),
+  setFilters: vi.fn(),
   navigateTo: vi.fn(),
 }));
 
@@ -29,9 +28,8 @@ vi.mock("@/contexts/AuthContext", () => ({
 vi.mock("@/contexts/MemoFilterContext", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/contexts/MemoFilterContext")>()),
   useMemoFilterContext: () => ({
-    getFiltersByFactor: (factor: string) => state.filters.filter((filter) => filter.factor === factor),
-    addFilter: state.addFilter,
-    removeFilter: state.removeFilter,
+    filters: state.filters,
+    setFilters: state.setFilters,
   }),
 }));
 
@@ -59,6 +57,7 @@ beforeEach(() => {
   state.username = undefined;
   state.tagsSetting = undefined;
   state.filters = [];
+  state.setFilters.mockClear();
 });
 
 describe("memo view", () => {
@@ -118,10 +117,12 @@ describe("memo view", () => {
 });
 
 describe("tags and mentions", () => {
-  it("toggles the tag filter from a list", () => {
+  it("replaces positive tag filters in a single navigation from a list", () => {
+    const excluded = { factor: "excludeAny", value: "closed" };
+    state.filters = [{ factor: "tagSearch", value: "old" }, excluded, { factor: "includeAny", value: "other" }];
     renderMemo("Plan #work today");
     fireEvent.click(screen.getByText("#work"));
-    expect(state.addFilter).toHaveBeenCalledWith({ factor: "tagSearch", value: "work" });
+    expect(state.setFilters).toHaveBeenCalledExactlyOnceWith([excluded, { factor: "tagSearch", value: "work" }]);
   });
 
   it.each(["Enter", " "])("activates a focusable tag with %j without scrolling or bubbling", (key) => {

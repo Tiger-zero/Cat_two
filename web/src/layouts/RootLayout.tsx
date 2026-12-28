@@ -1,7 +1,7 @@
 import { Button } from "@usememos/ui";
 import type { CSSProperties } from "react";
-import { useEffect, useRef } from "react";
-import { matchPath, Navigate, Outlet, useLocation, useSearchParams } from "react-router-dom";
+import { useRef } from "react";
+import { matchPath, Navigate, Outlet, useLocation } from "react-router-dom";
 import AppSidebar, {
   MobileAppHeader,
   MobileAppSidebar,
@@ -14,7 +14,7 @@ import SettingsDialog from "@/components/Settings/SettingsDialog";
 import { AppSidebarProvider } from "@/contexts/AppSidebarContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
-import { MemoFilterProvider, useMemoFilterContext } from "@/contexts/MemoFilterContext";
+import { MemoFilterProvider } from "@/contexts/MemoFilterContext";
 import { useView } from "@/contexts/ViewContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useHomeWallpaper } from "@/hooks/useHomeWallpaper";
@@ -70,11 +70,9 @@ const UserSettingsRecovery = () => {
 
 const RootLayoutContent = () => {
   const location = useLocation();
-  const [searchParams] = useSearchParams();
   const currentUser = useCurrentUser();
   const md = useMediaQuery("md");
   const { profile } = useInstance();
-  const { removeFilter } = useMemoFilterContext();
   const { fullWidth, maxColumns } = useView();
   const { pathname } = location;
   const home = pathname === ROUTES.HOME;
@@ -83,20 +81,8 @@ const RootLayoutContent = () => {
   const homeCollection = home || matchPath(ROUTES.TRASH, pathname) !== null;
   const wideHomeSidebar = useResolvedTheme() !== "paper" && homeCollection;
   const limitShell = !fullWidth && maxColumns !== 0;
-  const prevPathnameRef = useRef<string | undefined>(undefined);
   const shellRef = useRef<HTMLDivElement>(null);
   const { width: sidebarWidth, minWidth, maxWidth, defaultWidth, setWidth: setSidebarWidth } = useSidebarWidth(wideHomeSidebar);
-
-  useEffect(() => {
-    const prevPathname = prevPathnameRef.current;
-
-    // When the route changes and there is no filter in the search params, remove all filters.
-    if (prevPathname !== undefined && prevPathname !== pathname && !searchParams.has("filter")) {
-      removeFilter(() => true);
-    }
-
-    prevPathnameRef.current = pathname;
-  }, [pathname, searchParams, removeFilter]);
 
   // Treat an unspecified mode as private so a partial or older response cannot expose content.
   if (

@@ -44,6 +44,19 @@ describe("useDateFilterNavigation", () => {
     expect(params.get("sort")).toBe("displayTime");
   });
 
+  it("replaces a range with the selected day and keeps the query", () => {
+    render(
+      <MemoryRouter initialEntries={["/?filter=contentSearch:quote,createdRange:2024-02-01..2024-02-29"]}>
+        <MemoFilterProvider>
+          <Harness />
+        </MemoFilterProvider>
+      </MemoryRouter>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Select date" }));
+    const params = new URLSearchParams(screen.getByTestId("search").textContent ?? "");
+    expect(params.get("filter")).toBe("contentSearch:quote,displayTime:2026-08-02");
+  });
+
   it("removes the filter parameter when the only selected day is toggled off", () => {
     render(
       <MemoryRouter initialEntries={["/?sort=displayTime"]}>

@@ -1,6 +1,6 @@
 import { useLocation } from "react-router-dom";
 import { isMemoResourcePath, withMemoFilter } from "@/components/MemoView/navigation";
-import { type MemoFilter, stringifyFilters, useMemoFilterContext } from "@/contexts/MemoFilterContext";
+import { selectTagFilter, stringifyFilters, useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import useNavigateTo from "@/hooks/useNavigateTo";
 import { Routes } from "@/router";
 
@@ -11,7 +11,7 @@ import { Routes } from "@/router";
 export function useTagNavigation(parentPage: string | undefined): (tag: string) => void {
   const location = useLocation();
   const navigateTo = useNavigateTo();
-  const { getFiltersByFactor, removeFilter, addFilter } = useMemoFilterContext();
+  const { filters, setFilters } = useMemoFilterContext();
 
   return (tag: string) => {
     if (isMemoResourcePath(location.pathname)) {
@@ -19,13 +19,6 @@ export function useTagNavigation(parentPage: string | undefined): (tag: string) 
       return;
     }
 
-    const isActive = getFiltersByFactor("tagSearch").some((filter: MemoFilter) => filter.value === tag);
-    if (isActive) {
-      removeFilter((f: MemoFilter) => f.factor === "tagSearch" && f.value === tag);
-    } else {
-      // Remove all existing tag filters first, then add the new one
-      removeFilter((f: MemoFilter) => f.factor === "tagSearch");
-      addFilter({ factor: "tagSearch", value: tag });
-    }
+    setFilters(selectTagFilter(filters, tag));
   };
 }

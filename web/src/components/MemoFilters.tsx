@@ -1,5 +1,4 @@
 import { Button, Tooltip } from "@usememos/ui";
-import { isEqual } from "lodash-es";
 import {
   BookmarkIcon,
   CalendarIcon,
@@ -17,7 +16,7 @@ import {
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { type FilterFactor, getMemoFilterKey, type MemoFilter, useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import i18n from "@/i18n";
-import { parseLocalDate } from "@/lib/calendar-utils";
+import { parseCreatedRange, parseLocalDate } from "@/lib/calendar-utils";
 import { APP_TIME_ZONE } from "@/lib/time-zone";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "@/utils/i18n";
@@ -33,6 +32,18 @@ const FILTER_CONFIGS: Record<FilterFactor, FilterConfig> = {
   tagSearch: {
     icon: HashIcon,
     getLabel: (value) => value,
+  },
+  includeAny: {
+    icon: HashIcon,
+    getLabel: (value, t) => t("search.included-tag", { tag: value }),
+  },
+  excludeAny: {
+    icon: HashIcon,
+    getLabel: (value, t) => t("search.excluded-tag", { tag: value }),
+  },
+  createdRange: {
+    icon: CalendarIcon,
+    getLabel: (value, t) => (parseCreatedRange(value) ? value.replace("..", " – ") : t("search.invalid-range")),
   },
   untagged: {
     icon: HashIcon,
@@ -98,7 +109,9 @@ const FilterChip = ({ icon: Icon, label, onRemove, onEdit }: FilterChipProps) =>
   const body = (
     <>
       {Icon && <Icon className="mu-icon-sm text-mu-text-secondary shrink-0" />}
-      <span className={cn("text-mu-text/80 truncate", onEdit ? "font-mono mu-caption max-w-64" : "font-medium max-w-32")}>{label}</span>
+      <span title={label} className={cn("text-mu-text/80 truncate", onEdit ? "font-mono mu-caption max-w-64" : "font-medium max-w-56")}>
+        {label}
+      </span>
     </>
   );
   return (
@@ -139,7 +152,7 @@ const MemoFilters = ({ className }: { className?: string }) => {
   const { setQuickFindOpen } = useAppSidebar();
 
   const handleRemoveFilter = (filter: MemoFilter) => {
-    removeFilter((f: MemoFilter) => isEqual(f, filter));
+    removeFilter((f) => f === filter);
   };
 
   const getFilterDisplayText = (filter: MemoFilter): string => {

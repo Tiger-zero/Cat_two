@@ -24,6 +24,8 @@ vi.mock("@/contexts/MemoFilterContext", async (importOriginal) => {
   };
 });
 
+vi.mock("@/hooks/useCurrentUser", () => ({ default: () => ({ name: "users/test" }) }));
+
 vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string) => key,
 }));
@@ -93,6 +95,37 @@ describe("Quick Find navigation", () => {
 
     expect(state.setFilters).toHaveBeenCalledWith([{ factor: "contentSearch", value: "roadmap" }]);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("stages the creation range, rejects incomplete and reversed dates, and replaces a calendar day", async () => {
+    state.filters = [{ factor: "displayTime", value: "2024-01-02" }];
+    renderSearch();
+    openQuickFind();
+    const from = await screen.findByLabelText("search.start-date");
+    const to = screen.getByLabelText("search.end-date");
+    const submit = screen.getByRole("button", { name: "common.search" });
+    expect(from).toHaveValue("2024-01-02");
+    fireEvent.change(from, { target: { value: "2024-02-29" } });
+    fireEvent.click(submit);
+    expect(screen.getByRole("alert")).toHaveTextContent("search.invalid-range");
+    fireEvent.change(to, { target: { value: "" } });
+    fireEvent.click(submit);
+    expect(state.setFilters).not.toHaveBeenCalled();
+    fireEvent.change(to, { target: { value: "2024-03-01" } });
+    fireEvent.click(submit);
+    expect(state.setFilters).toHaveBeenCalledWith([{ factor: "createdRange", value: "2024-02-29..2024-03-01" }]);
+  });
+
+  it("checks the final CEL length including owner and date without committing the draft", async () => {
+    renderSearch();
+    openQuickFind();
+    fireEvent.click(screen.getByRole("button", { name: "search.expression-mode" }));
+    const expression = await screen.findByRole("textbox");
+    fireEvent.change(expression, { target: { value: "甲".repeat(8170) } });
+    fireEvent.click(screen.getByRole("button", { name: "common.search" }));
+    expect(screen.getByRole("alert")).toHaveTextContent("search.too-long");
+    expect(state.setFilters).not.toHaveBeenCalled();
+    expect(expression).toHaveValue("甲".repeat(8170));
   });
 
   it("applies untagged in the feed while preserving the date and typed search", async () => {

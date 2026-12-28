@@ -20,7 +20,7 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ userTagsSetting: un
 vi.mock("@/contexts/ViewContext", () => ({ useLinkPreviewEnabled: () => false }));
 vi.mock("@/contexts/MemoFilterContext", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/contexts/MemoFilterContext")>()),
-  useMemoFilterContext: () => ({ getFiltersByFactor: () => [], addFilter: vi.fn(), removeFilter: vi.fn() }),
+  useMemoFilterContext: () => ({ filters: [], setFilters: vi.fn() }),
 }));
 vi.mock("@/hooks/useNavigateTo", () => ({ default: () => vi.fn() }));
 

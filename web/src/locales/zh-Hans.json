@@ -871,6 +871,16 @@
     "title": "详情"
   },
   "search": {
+    "created": "创建日期",
+    "this-month": "本月",
+    "last-month": "上月",
+    "any-time": "不限",
+    "start-date": "开始日期",
+    "end-date": "结束日期",
+    "invalid-range": "请填写有效的起止日期，结束日期不能早于开始日期。",
+    "too-long": "组合条件过长，请减少关键词或标签。",
+    "included-tag": "包含任一 · {{tag}}",
+    "excluded-tag": "排除 · {{tag}}",
     "retry": "重试",
     "access-error": "您无权访问这些备忘录。",
     "clear-query": "清除查询",

@@ -1,3 +1,4 @@
+import { isFilterTooLong } from "@/lib/cel-filter";
 import type { UserSetting_TagMetadata, UserSetting_TagsSetting } from "@/types/proto/api/user_service_pb";
 
 // Cache compiled regexes to avoid re-compiling on every tag render.
@@ -51,8 +52,6 @@ export const findTagMetadata = (tag: string, tagsSetting: UserSetting_TagsSettin
   return undefined;
 };
 
-// Keep in sync with maxFilterExpressionSize in filter/engine.go (Unicode code points).
-const MAX_FILTER_LENGTH = 8192;
 const regexSyntax = /[.*+?^${}()|[\]\\]/;
 
 interface TagRuleUsage {
@@ -84,7 +83,7 @@ export const getTagRuleUsage = (rule: string, tagCounts: Record<string, number>)
     }
     filter = groups.join(" || ");
   }
-  return Array.from(filter).length <= MAX_FILTER_LENGTH ? { filter } : {};
+  return isFilterTooLong(filter) ? {} : { filter };
 };
 
 /**

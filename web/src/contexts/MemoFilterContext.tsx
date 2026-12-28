@@ -1,14 +1,17 @@
 import { uniqBy } from "lodash-es";
-import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { createContext, type ReactNode, useCallback, useContext, useMemo } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 
 export type FilterFactor =
   | "tagSearch"
+  | "includeAny"
+  | "excludeAny"
   | "untagged"
   | "source"
   | "contentSearch"
   | "celSearch"
   | "displayTime"
+  | "createdRange"
   | "pinned"
   | "property.hasLink"
   | "property.hasTaskList"
@@ -23,14 +26,28 @@ export interface MemoFilter {
 
 export const getMemoFilterKey = (filter: MemoFilter): string => `${filter.factor}:${filter.value}`;
 
-/** The most recently applied tag mode wins when a URL or filter change contains both kinds. */
-const normalizeTagFilters = (filters: MemoFilter[]): MemoFilter[] => {
-  const last = filters.findLastIndex((filter) => filter.factor === "tagSearch" || filter.factor === "untagged");
-  if (last === -1) return filters;
-  if (filters[last].factor === "untagged") {
-    return filters.filter((filter, index) => (filter.factor !== "untagged" && filter.factor !== "tagSearch") || index === last);
-  }
-  return filters.filter((filter) => filter.factor !== "untagged");
+export const isPositiveTagFilter = ({ factor }: MemoFilter) => factor === "tagSearch" || factor === "includeAny";
+export const isTagFilter = (filter: MemoFilter) => isPositiveTagFilter(filter) || filter.factor === "excludeAny";
+export const isDateFilter = ({ factor }: MemoFilter) => factor === "displayTime" || factor === "createdRange";
+
+export function selectTagFilter(filters: MemoFilter[], tag: string, toggle = true): MemoFilter[] {
+  const active = filters.filter(isPositiveTagFilter);
+  const next = filters.filter((f) => !isPositiveTagFilter(f) && f.factor !== "untagged");
+  if (!toggle || active.length !== 1 || active[0].value !== tag) next.push({ factor: "tagSearch", value: tag });
+  return next;
+}
+
+// A URL can contain old and new facets. Only mutually exclusive modes replace one another.
+const normalizeFilters = (filters: MemoFilter[]): MemoFilter[] => {
+  const date = filters.findLast(isDateFilter);
+  const untagged = filters.findLast((f) => isPositiveTagFilter(f) || f.factor === "untagged")?.factor === "untagged";
+  return uniqBy(
+    filters.filter((f) => {
+      if (isDateFilter(f)) return f === date;
+      return untagged ? !isPositiveTagFilter(f) : f.factor !== "untagged";
+    }),
+    getMemoFilterKey,
+  );
 };
 
 export const parseFilterQuery = (query: string | null): MemoFilter[] => {
@@ -48,7 +65,7 @@ export const parseFilterQuery = (query: string | null): MemoFilter[] => {
         },
       ];
     });
-    return normalizeTagFilters(filters);
+    return normalizeFilters(filters);
   } catch {
     return [];
   }
@@ -68,13 +85,13 @@ export const getFilterSearch = (filters: MemoFilter[]): string => {
 export const isSearchFilter = (filter: MemoFilter): boolean => filter.factor === "contentSearch" || filter.factor === "celSearch";
 
 export const replaceFiltersByFactor = (filters: MemoFilter[], factor: FilterFactor, replacements: MemoFilter[]): MemoFilter[] =>
-  normalizeTagFilters([...filters.filter((filter) => filter.factor !== factor), ...replacements]);
+  normalizeFilters([...filters.filter((filter) => filter.factor !== factor), ...replacements]);
 
 interface MemoFilterContextValue {
   filters: MemoFilter[];
   hasActiveFilters: boolean;
   getFiltersByFactor: (factor: FilterFactor) => MemoFilter[];
-  setFilters: (filters: MemoFilter[]) => void;
+  setFilters: (filters: MemoFilter[], options?: { replace?: boolean }) => void;
   addFilter: (filter: MemoFilter) => void;
   removeFilter: (predicate: (f: MemoFilter) => boolean) => void;
   removeFiltersByFactor: (factor: FilterFactor) => void;
@@ -86,71 +103,30 @@ const MemoFilterContext = createContext<MemoFilterContextValue | null>(null);
 
 export function MemoFilterProvider({ children }: { children: ReactNode }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const locationStateRef = useRef(useLocation().state);
-  const skipStoreSyncRef = useRef(false);
-  const lastSyncedUrlRef = useRef("");
-  const lastSyncedStoreRef = useRef("");
-
-  // Initialize from URL
-  const [filters, setFiltersState] = useState<MemoFilter[]>(() => {
-    return parseFilterQuery(searchParams.get("filter"));
-  });
-
-  // Sync URL to state when URL changes externally
-  useEffect(() => {
-    const filterParam = searchParams.get("filter") || "";
-    if (filterParam !== lastSyncedUrlRef.current) {
-      // The store still contains the previous page’s filters in this commit.
-      // Do not write them back over the destination URL before state catches up.
-      skipStoreSyncRef.current = true;
-      lastSyncedUrlRef.current = filterParam;
-      const newFilters = parseFilterQuery(filterParam);
-      setFiltersState(newFilters);
-      lastSyncedStoreRef.current = stringifyFilters(newFilters);
-    }
-  }, [searchParams]);
-
-  // Sync state to URL when state changes
-  useEffect(() => {
-    if (skipStoreSyncRef.current) {
-      skipStoreSyncRef.current = false;
-      return;
-    }
-    const storeString = stringifyFilters(filters);
-    if (storeString !== lastSyncedStoreRef.current && storeString !== lastSyncedUrlRef.current) {
-      lastSyncedStoreRef.current = storeString;
-      const newParams = new URLSearchParams(searchParams);
-      if (filters.length > 0) {
-        newParams.set("filter", storeString);
-      } else {
-        newParams.delete("filter");
-      }
-      setSearchParams(newParams, { replace: true, state: locationStateRef.current });
-      lastSyncedUrlRef.current = filters.length > 0 ? storeString : "";
-    }
-  }, [filters, searchParams, setSearchParams]);
-
+  const { state } = useLocation();
+  // Navigation, reloads and browser history all read the same source of truth.
+  const query = searchParams.get("filter");
+  const filters = useMemo(() => parseFilterQuery(query), [query]);
   const getFiltersByFactor = useCallback((factor: FilterFactor) => filters.filter((f) => f.factor === factor), [filters]);
 
-  const setFilters = useCallback((newFilters: MemoFilter[]) => {
-    setFiltersState(normalizeTagFilters(newFilters));
-  }, []);
-
-  const addFilter = useCallback((filter: MemoFilter) => {
-    setFiltersState((prev) => uniqBy(normalizeTagFilters([...prev, filter]), getMemoFilterKey));
-  }, []);
-
-  const removeFilter = useCallback((predicate: (f: MemoFilter) => boolean) => {
-    setFiltersState((prev) => prev.filter((f) => !predicate(f)));
-  }, []);
-
-  const removeFiltersByFactor = useCallback((factor: FilterFactor) => {
-    setFiltersState((prev) => prev.filter((f) => f.factor !== factor));
-  }, []);
-
-  const clearAllFilters = useCallback(() => {
-    setFiltersState([]);
-  }, []);
+  const setFilters = useCallback(
+    (next: MemoFilter[], { replace = false } = {}) => {
+      const value = stringifyFilters(normalizeFilters(next));
+      if (value === (query ?? "")) return;
+      const params = new URLSearchParams(searchParams);
+      if (value) params.set("filter", value);
+      else params.delete("filter");
+      setSearchParams(params, { replace, state });
+    },
+    [query, searchParams, setSearchParams, state],
+  );
+  const addFilter = useCallback((filter: MemoFilter) => setFilters([...filters, filter]), [filters, setFilters]);
+  const removeFilter = useCallback(
+    (predicate: (f: MemoFilter) => boolean) => setFilters(filters.filter((f) => !predicate(f))),
+    [filters, setFilters],
+  );
+  const removeFiltersByFactor = useCallback((factor: FilterFactor) => removeFilter((f) => f.factor === factor), [removeFilter]);
+  const clearAllFilters = useCallback(() => setFilters([]), [setFilters]);
 
   const hasFilter = useCallback((filter: MemoFilter) => filters.some((f) => getMemoFilterKey(f) === getMemoFilterKey(filter)), [filters]);
 
