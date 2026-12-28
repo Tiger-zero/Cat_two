@@ -16,9 +16,11 @@ const (
 	// SQLiteApplicationID identifies databases initialized by Cat_two.
 	SQLiteApplicationID = 0x43543230
 	// SQLiteFileVersion matches the current schema's durable SQLite header.
-	SQLiteFileVersion = 261114
+	SQLiteFileVersion = 261227
 	// CurrentSchemaVersion identifies the supported fresh SQLite schema.
-	CurrentSchemaVersion    = "26.11.14"
+	CurrentSchemaVersion    = "26.12.27"
+	preReviewFileVersion    = 261114
+	preReviewSchemaVersion  = "26.11.14"
 	preCleanupFileVersion   = 261113
 	preCleanupSchemaVersion = "26.11.13"
 	// The preceding single-account schema used a separate archive flag on memos.
@@ -32,11 +34,14 @@ var sqliteSchema string
 //go:embed migration/sqlite/26.11.14.sql
 var cleanupMigration string
 
+//go:embed migration/sqlite/26.12.27.sql
+var reviewMigration string
+
 // ErrUnsupportedSchema indicates that the database requires a different version.
 var ErrUnsupportedSchema = errors.New("unsupported Cat_two SQLite schema; use a separate empty data directory")
 
 // InitializeSchema creates the database schema and settings on a fresh install.
-// The preceding single-account schema is upgraded in place.
+// Supported single-account schemas are upgraded in one transaction.
 func (s *Store) InitializeSchema(ctx context.Context) error {
 	db := s.driver.GetDB()
 	if err := s.prepareSQLiteSchema(ctx, db); err != nil {
@@ -73,8 +78,13 @@ func (s *Store) prepareSQLiteSchema(ctx context.Context, db *sql.DB) error {
 				return errors.Wrap(err, "remove memo archive state")
 			}
 		}
-		if _, err := tx.ExecContext(ctx, cleanupMigration); err != nil {
-			return errors.Wrap(err, "install storage cleanup and Telegram retry queues")
+		if fileVersion < preReviewFileVersion {
+			if _, err := tx.ExecContext(ctx, cleanupMigration); err != nil {
+				return errors.Wrap(err, "install storage cleanup and Telegram retry queues")
+			}
+		}
+		if _, err := tx.ExecContext(ctx, reviewMigration); err != nil {
+			return errors.Wrap(err, "install daily review tables")
 		}
 		if _, err := tx.ExecContext(ctx, `UPDATE system_setting
 			SET value = json_set(json_remove(value, '$.schema_version'), '$.schemaVersion', ?) WHERE name = 'BASIC'`, CurrentSchemaVersion); err != nil {
@@ -142,7 +152,23 @@ func (s *Store) CheckSchemaCurrent(ctx context.Context) error {
 
 // SupportsSQLiteFileVersion is shared with the pre-open SQLite header guard.
 func SupportsSQLiteFileVersion(version uint32) bool {
-	return version == SQLiteFileVersion || version == preCleanupFileVersion || version == archiveFileVersion
+	return sqliteSchemaVersion(version) != ""
+}
+
+// Keep the pre-open file guard and the BASIC setting check in sync.
+func sqliteSchemaVersion(version uint32) string {
+	switch version {
+	case SQLiteFileVersion:
+		return CurrentSchemaVersion
+	case preReviewFileVersion:
+		return preReviewSchemaVersion
+	case preCleanupFileVersion:
+		return preCleanupSchemaVersion
+	case archiveFileVersion:
+		return archiveSchemaVersion
+	default:
+		return ""
+	}
 }
 
 func readSQLiteSchemaVersion(ctx context.Context, db schemaQueryer) (int, error) {
@@ -151,7 +177,8 @@ func readSQLiteSchemaVersion(ctx context.Context, db schemaQueryer) (int, error)
 	if err != nil {
 		return 0, errors.Wrap(err, "read SQLite schema marker")
 	}
-	if applicationID != SQLiteApplicationID || !SupportsSQLiteFileVersion(uint32(fileVersion)) {
+	expected := sqliteSchemaVersion(uint32(fileVersion))
+	if applicationID != SQLiteApplicationID || expected == "" {
 		return 0, ErrUnsupportedSchema
 	}
 
@@ -160,13 +187,6 @@ func readSQLiteSchemaVersion(ctx context.Context, db schemaQueryer) (int, error)
 		return 0, errors.Wrap(ErrUnsupportedSchema, "schema version setting unavailable")
 	}
 	setting := &storepb.InstanceBasicSetting{}
-	expected := CurrentSchemaVersion
-	if fileVersion == preCleanupFileVersion {
-		expected = preCleanupSchemaVersion
-	}
-	if fileVersion == archiveFileVersion {
-		expected = archiveSchemaVersion
-	}
 	if err := protojson.Unmarshal([]byte(value), setting); err != nil || setting.SchemaVersion != expected {
 		return 0, ErrUnsupportedSchema
 	}

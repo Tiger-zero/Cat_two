@@ -416,3 +416,24 @@ func (s *ConnectServiceHandler) BatchDeleteAttachments(ctx context.Context, req 
 	}
 	return connect.NewResponse(resp), nil
 }
+
+// ReviewService
+
+func (s *ConnectServiceHandler) GetOrCreateDailyReview(ctx context.Context, req *connect.Request[apipb.GetOrCreateDailyReviewRequest]) (*connect.Response[apipb.ReviewDay], error) {
+	return reviewResponse(s.APIService.GetOrCreateDailyReview(ctx, req.Msg))
+}
+
+func (s *ConnectServiceHandler) GetReviewItem(ctx context.Context, req *connect.Request[apipb.GetReviewItemRequest]) (*connect.Response[apipb.ReviewItem], error) {
+	return reviewResponse(s.APIService.GetReviewItem(ctx, req.Msg))
+}
+
+func (s *ConnectServiceHandler) SetReviewState(ctx context.Context, req *connect.Request[apipb.SetReviewStateRequest]) (*connect.Response[apipb.ReviewDay], error) {
+	return reviewResponse(s.APIService.SetReviewState(ctx, req.Msg))
+}
+
+func reviewResponse[T any](msg *T, err error) (*connect.Response[T], error) {
+	if err != nil {
+		return nil, convertGRPCError(err)
+	}
+	return connect.NewResponse(msg), nil
+}

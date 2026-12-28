@@ -310,14 +310,6 @@ func (d *DB) QueryActiveMemoTags(ctx context.Context, creatorID int32) (*sql.Row
 	return d.db.QueryContext(ctx, `SELECT memo.payload -> '$.tags' FROM memo WHERE `+where, args...)
 }
 
-// QueryReviewMemos preserves the annotation edge even if its source is unreadable.
-func (d *DB) QueryReviewMemos(ctx context.Context, creatorID int32) (*sql.Rows, error) {
-	where, args := activeTopLevelMemos(creatorID)
-	return d.db.QueryContext(ctx, `SELECT memo.id, memo.uid, memo.created_ts, memo.payload -> '$.tags', a.related_memo_id
-		FROM memo LEFT JOIN memo_relation AS a ON a.memo_id = memo.id AND a.type = 'ANNOTATION'
-		WHERE `+where, args...)
-}
-
 // CountUserMemos counts all memos owned by the user, including comments and trashed notes.
 func (d *DB) CountUserMemos(ctx context.Context, creatorID int32) (int64, error) {
 	stmt := `SELECT COUNT(*) FROM memo WHERE creator_id = ?`
@@ -329,42 +321,20 @@ func (d *DB) CountUserMemos(ctx context.Context, creatorID int32) (int64, error)
 }
 
 func (d *DB) UpdateMemo(ctx context.Context, update *store.UpdateMemo) error {
-	if update.Policy == nil {
-		return applyMemoUpdate(ctx, d.db, update, false)
-	}
 	tx, err := d.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
-	if _, err := validateSQLiteMemoWritePolicy(ctx, tx, update.ID, update.Policy, update); err != nil {
-		return err
+	if update.Policy != nil {
+		if _, err := validateSQLiteMemoWritePolicy(ctx, tx, update.ID, update.Policy, update); err != nil {
+			return err
+		}
 	}
 	if err := applyMemoUpdate(ctx, tx, update, false); err != nil {
 		return err
 	}
 	return tx.Commit()
-}
-
-func (d *DB) DeleteMemo(ctx context.Context, delete *store.DeleteMemo) error {
-	tx, err := d.db.BeginTx(ctx, nil)
-	if err != nil {
-		return errors.Wrap(err, "failed to start memo delete transaction")
-	}
-	defer func() {
-		_ = tx.Rollback()
-	}()
-
-	if _, err := tx.ExecContext(ctx, "DELETE FROM `memo` WHERE `id` = ?", delete.ID); err != nil {
-		return errors.Wrap(err, "failed to delete memo")
-	}
-	if _, err := tx.ExecContext(ctx, "DELETE FROM `reaction` WHERE `memo_id` = ?", delete.ID); err != nil {
-		return errors.Wrap(err, "failed to delete memo reactions")
-	}
-	if err := tx.Commit(); err != nil {
-		return errors.Wrap(err, "failed to commit memo delete transaction")
-	}
-	return nil
 }
 
 // RefreshMemoDerivedPayload sets the payload's tags and property while the
@@ -374,11 +344,19 @@ func (d *DB) RefreshMemoDerivedPayload(ctx context.Context, refresh *store.Refre
 	if err != nil {
 		return err
 	}
-	if _, err := d.db.ExecContext(ctx,
+	tx, err := d.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx,
 		"UPDATE `memo` SET `payload` = JSON_SET(COALESCE(NULLIF(`payload`, ''), '{}'), '$.tags', JSON(?), '$.property', JSON(?)) WHERE `id` = ? AND `content` = ?",
 		tags, property, refresh.ID, refresh.Content,
 	); err != nil {
 		return errors.Wrap(err, "failed to refresh memo payload")
 	}
-	return nil
+	if err := invalidateReview(ctx, tx, 0, refresh.ID); err != nil {
+		return err
+	}
+	return tx.Commit()
 }

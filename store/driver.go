@@ -3,6 +3,7 @@ package store
 import (
 	"context"
 	"database/sql"
+	"time"
 )
 
 // Driver is an interface for store driver.
@@ -37,10 +38,11 @@ type Driver interface {
 	ListMemos(ctx context.Context, find *FindMemo) ([]*Memo, error)
 	// QueryActiveMemoTags returns one JSON tags column per active top-level memo of the active owner.
 	QueryActiveMemoTags(ctx context.Context, creatorID int32) (*sql.Rows, error)
-	QueryReviewMemos(ctx context.Context, creatorID int32) (*sql.Rows, error)
+	ListReviewMemos(ctx context.Context, creatorID int32) (map[int32]ReviewMemo, error)
+	ReviewHistory(ctx context.Context, owner int32, today time.Time) (map[string]time.Time, error)
+	ApplyReviewTx(ctx context.Context, tx *sql.Tx, req *ReviewMutation) (*ReviewDay, error)
 	UpdateMemo(ctx context.Context, update *UpdateMemo) error
 	RefreshMemoDerivedPayload(ctx context.Context, refresh *RefreshMemoDerivedPayload) error
-	DeleteMemo(ctx context.Context, delete *DeleteMemo) error
 	DeleteMemoWithPolicy(ctx context.Context, delete *DeleteMemoWithPolicy) (*DeleteMemoWithPolicyResult, error)
 	ApplyMemoTrash(ctx context.Context, mutation *MemoTrashMutation) ([]*Attachment, error)
 	// CountUserMemos counts the memos a user created, comments included, in every row status and Space.

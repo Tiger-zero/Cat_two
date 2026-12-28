@@ -1,0 +1,160 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"regexp"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/pkg/errors"
+
+	storepb "github.com/usememos/memos/proto/gen/store"
+)
+
+var reviewZone = sync.OnceValue(func() *time.Location {
+	loc, err := time.LoadLocation("Asia/Shanghai")
+	if err != nil {
+		// A minimal installation without zoneinfo should still allow note writes.
+		return time.FixedZone("Asia/Shanghai", 8*60*60)
+	}
+	return loc
+})
+
+// ReviewMidnight is the common boundary for selection and transactional invalidation.
+func ReviewMidnight(now time.Time) time.Time {
+	loc := reviewZone()
+	y, m, d := now.In(loc).Date()
+	return time.Date(y, m, d, 0, 0, 0, 0, loc)
+}
+
+// ReviewDay contains only the still-visible entries, in their original order.
+type ReviewDay struct {
+	Day     string
+	Version int64
+	Items   []ReviewEntry
+	Changed bool
+}
+
+// ReviewEntry identifies one card without copying the memo body.
+type ReviewEntry struct {
+	UID   string
+	State int32
+}
+
+// ReviewMutation combines a day lookup with optional forward-only progress.
+// A non-nil Candidates slice allows initial creation, even when empty.
+type ReviewMutation struct {
+	UserID     int32
+	Today      time.Time
+	NowTs      int64
+	UID        string
+	State      int32
+	Candidates []string
+}
+
+// ApplyReview serializes authorization, invalidation, and progress.
+func (s *Store) ApplyReview(ctx context.Context, req *ReviewMutation) (*ReviewDay, error) {
+	var result *ReviewDay
+	err := s.runSerializable(ctx, func(tx *sql.Tx) error {
+		if err := context.Cause(ctx); err != nil {
+			return err
+		}
+		var err error
+		result, err = s.driver.ApplyReviewTx(ctx, tx, req)
+		return err
+	})
+	if err != nil {
+		if cause := context.Cause(ctx); cause != nil {
+			return nil, cause
+		}
+		return nil, err
+	}
+	return result, nil
+}
+
+// ReviewInputs bypasses cached settings and reads the previous seven Shanghai days.
+func (s *Store) ReviewInputs(ctx context.Context, owner int32, today time.Time) (*storepb.TagsUserSetting, map[string]time.Time, error) {
+	settings, err := s.ListUserSettings(ctx, &FindUserSetting{UserID: &owner, Key: storepb.UserSetting_TAGS})
+	if err != nil {
+		return nil, nil, err
+	}
+	var tags *storepb.TagsUserSetting
+	if len(settings) > 0 {
+		tags = settings[0].GetTags()
+	}
+	history, err := s.driver.ReviewHistory(ctx, owner, today)
+	return tags, history, err
+}
+
+// ErrReviewPrivacy indicates a blur rule whose browser semantics are uncertain.
+var ErrReviewPrivacy = errors.New("unsupported review blur pattern")
+
+// ReviewEligibility checks the same source chains and privacy rules during
+// selection and inside SQLite transactions that can hide a card.
+func ReviewEligibility(tags *storepb.TagsUserSetting, memos map[int32]ReviewMemo, cutoff int64, scope func([]string) bool) (func(int32) bool, error) {
+	blur, err := blurPatterns(tags)
+	if err != nil {
+		return nil, err
+	}
+	// Mark a visit as ineligible until the entire source chain is verified.
+	// This rejects cycles and checks shared sources only once.
+	checked := make(map[int32]bool, len(memos))
+	var eligible func(int32) bool
+	eligible = func(id int32) bool {
+		if ok, seen := checked[id]; seen {
+			return ok
+		}
+		checked[id] = false
+		m, found := memos[id]
+		if !found || m.UID == "" || m.CreatedTs >= cutoff || reviewHidden(m.Tags, tags, blur) || (scope != nil && !scope(m.Tags)) {
+			return false
+		}
+		checked[id] = m.SourceID == nil || eligible(*m.SourceID)
+		return checked[id]
+	}
+
+	return eligible, nil
+}
+
+func reviewHidden(tags []string, settings *storepb.TagsUserSetting, blur []*regexp.Regexp) bool {
+	for _, tag := range tags {
+		if settings.GetTags()[tag].GetBlurContent() {
+			return true
+		}
+		// JavaScript counts UTF-16 units. A supplementary rune can match
+		// two dots there but only one in Go.
+		if len(blur) > 0 && strings.IndexFunc(tag, outsideBMP) >= 0 {
+			return true
+		}
+		for _, pattern := range blur {
+			if pattern.MatchString(tag) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func outsideBMP(r rune) bool { return r > 0xffff }
+
+// Unlike the web's first-match display preference, any blur match vetoes a
+// review. Reject dialect-specific syntax instead of guessing at JS semantics.
+func blurPatterns(settings *storepb.TagsUserSetting) ([]*regexp.Regexp, error) {
+	var patterns []*regexp.Regexp
+	for key, meta := range settings.GetTags() {
+		if !meta.GetBlurContent() || key == regexp.QuoteMeta(key) {
+			continue
+		}
+		if strings.ContainsAny(key, "\\[]{}") || strings.Contains(key, "(?") || strings.IndexFunc(key, outsideBMP) >= 0 {
+			return nil, ErrReviewPrivacy
+		}
+		pattern, err := regexp.Compile("^(?:" + key + ")$")
+		if err != nil {
+			return nil, ErrReviewPrivacy
+		}
+		patterns = append(patterns, pattern)
+	}
+	return patterns, nil
+}

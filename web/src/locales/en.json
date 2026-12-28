@@ -476,6 +476,22 @@
     "add-reaction": "Add reaction",
     "remove-reaction": "Remove reaction"
   },
+  "daily-review": {
+    "title": "Daily review",
+    "progress": "{{processed}} of {{total}} reviewed",
+    "empty": "No earlier notes are available today.",
+    "complete": "You’ve finished today’s review.",
+    "again": "Review again",
+    "mark-read": "Mark as read",
+    "skip": "Skip",
+    "skipped": "Skipped",
+    "read": "Read",
+    "next": "Next note",
+    "expired": "A new day has started. Reopen daily review.",
+    "error": "Couldn’t sync daily review. Try again.",
+    "offline": "Reconnect to continue reading.",
+    "loading": "Loading daily review…"
+  },
   "trash": {
     "title": "Trash",
     "move": "Move to Trash",

@@ -37,7 +37,7 @@ func (d *DB) DeleteMemoWithPolicy(ctx context.Context, delete *store.DeleteMemoW
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to collect comment memos")
 	}
-	attachments, err := deleteSQLiteMemoSetTx(ctx, tx, deleteIDs)
+	attachments, err := deleteSQLiteMemoSetTx(ctx, tx, creatorID, deleteIDs)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to delete memo set")
 	}

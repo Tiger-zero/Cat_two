@@ -440,6 +440,22 @@
     "full-width": "全宽显示",
     "full-width-hint": "使用笔记列表的全部宽度。"
   },
+  "daily-review": {
+    "title": "今日回顾",
+    "progress": "已处理 {{processed}} / {{total}}",
+    "empty": "今天没有符合条件的旧笔记",
+    "complete": "今天的回顾已完成",
+    "again": "再看一遍",
+    "mark-read": "已读",
+    "skip": "跳过",
+    "skipped": "已跳过",
+    "read": "已读",
+    "next": "下一条",
+    "expired": "新的一天已开始，请重新打开今日回顾。",
+    "error": "回顾同步失败，请重试。",
+    "offline": "重新连接后可继续回顾。",
+    "loading": "正在加载回顾…"
+  },
   "trash": {
     "title": "回收站",
     "move": "移入回收站",

@@ -84,6 +84,7 @@ type APIService struct {
 	apipb.UnimplementedAuthServiceServer
 	apipb.UnimplementedUserServiceServer
 	apipb.UnimplementedMemoServiceServer
+	apipb.UnimplementedReviewServiceServer
 	apipb.UnimplementedAttachmentServiceServer
 
 	Secret               string

@@ -1,0 +1,54 @@
+syntax = "proto3";
+
+package memos.api;
+
+import "api/memo_service.proto";
+
+option go_package = "gen/api";
+
+// ReviewService is available only to signed-in browser sessions.
+service ReviewService {
+  rpc GetOrCreateDailyReview(GetOrCreateDailyReviewRequest) returns (ReviewDay) {}
+  rpc GetReviewItem(GetReviewItemRequest) returns (ReviewItem) {}
+  rpc SetReviewState(SetReviewStateRequest) returns (ReviewDay) {}
+}
+
+message GetOrCreateDailyReviewRequest {}
+
+message GetReviewItemRequest {
+  string day = 1;
+  string memo = 2;
+}
+
+message SetReviewStateRequest {
+  string day = 1;
+  string memo = 2;
+  ReviewState state = 3;
+}
+
+enum ReviewState {
+  REVIEW_STATE_UNSPECIFIED = 0;
+  REVIEW_STATE_SKIPPED = 1;
+  REVIEW_STATE_READ = 2;
+}
+
+message ReviewEntry {
+  // Resource name in the form memos/{uid}.
+  string memo = 1;
+  ReviewState state = 2;
+}
+
+message ReviewDay {
+  // Shanghai calendar date in YYYY-MM-DD format.
+  string day = 1;
+  int64 version = 2;
+  repeated ReviewEntry items = 3;
+  int32 processed_count = 4;
+  int32 total_count = 5;
+}
+
+message ReviewItem {
+  ReviewDay review = 1;
+  // Omitted when the requested card is no longer eligible.
+  Memo memo = 2;
+}

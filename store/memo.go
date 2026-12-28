@@ -293,7 +293,7 @@ func (s *Store) VisitActiveMemoTags(ctx context.Context, creatorID int32, visit 
 		if err := rows.Scan(&encoded); err != nil {
 			return err
 		}
-		tags, err := decodeMemoTags(encoded)
+		tags, err := DecodeMemoTags(encoded)
 		if err != nil {
 			return err
 		}
@@ -304,7 +304,8 @@ func (s *Store) VisitActiveMemoTags(ctx context.Context, creatorID int32, visit 
 	return rows.Err()
 }
 
-func decodeMemoTags(encoded []byte) ([]string, error) {
+// DecodeMemoTags decodes the tags projection shared by statistics and reviews.
+func DecodeMemoTags(encoded []byte) ([]string, error) {
 	if len(encoded) == 0 {
 		return nil, nil
 	}
@@ -326,32 +327,7 @@ type ReviewMemo struct {
 // ListReviewMemos indexes the active owner's readable top-level notes by internal ID.
 // A missing source in the index must disqualify its annotation.
 func (s *Store) ListReviewMemos(ctx context.Context, creatorID int32) (map[int32]ReviewMemo, error) {
-	rows, err := s.driver.QueryReviewMemos(ctx, creatorID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	memos := make(map[int32]ReviewMemo)
-	for rows.Next() {
-		var id int32
-		var memo ReviewMemo
-		var encoded []byte
-		if err := rows.Scan(&id, &memo.UID, &memo.CreatedTs, &encoded, &memo.SourceID); err != nil {
-			return nil, err
-		}
-		if _, duplicate := memos[id]; duplicate {
-			return nil, errors.New("ambiguous annotation source")
-		}
-		memo.Tags, err = decodeMemoTags(encoded)
-		if err != nil {
-			return nil, err
-		}
-		memos[id] = memo
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return memos, nil
+	return s.driver.ListReviewMemos(ctx, creatorID)
 }
 
 // CountUserMemos counts the memos a user created, comments included, in every

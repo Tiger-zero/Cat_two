@@ -291,7 +291,9 @@ describe("App sidebar", () => {
     const counts = within(statistics).getAllByRole("definition");
     expect(counts.map((count) => count.textContent)).toEqual(["3", "2", "1"]);
     expect(statistics.compareDocumentPosition(calendar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(calendar.compareDocumentPosition(tags) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const review = screen.getByRole("button", { name: "daily-review.title" });
+    expect(calendar.compareDocumentPosition(review) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(review.compareDocumentPosition(tags) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const viewOptions = screen.getByRole("button", { name: "memo.view-options" });
     expect(viewOptions.closest("nav")).toBe(screen.getByRole("navigation", { name: "common.primary-navigation" }));
     expect(screen.getByRole("link", { name: "common.calendar" }).nextElementSibling).toBe(viewOptions);

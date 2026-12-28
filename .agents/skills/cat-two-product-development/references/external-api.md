@@ -12,6 +12,12 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 
 网页在编辑时向 `POST /internal/session/activity` 上报活动。请求使用当前站点的浏览器 `Origin` 和网页访问令牌的 Bearer 请求头，无需请求体。成功时返回 `idleExpiresAt`。服务端以最近一次登录或编辑活动后的 45 分钟作为空闲期限，刷新 Cookie 或访问令牌不会顺延此期限。过期后原会话无法再次上报活动。 [接口检查](../../../../server/api/auth_session_activity.go) · [会话持久化](../../../../store/user_session.go)
 
+## 今日回顾
+
+仅登录中的网页会话可调用 [ReviewService](../../../../proto/api/review_service.proto)。打开面板才由 `GetOrCreateDailyReview` 生成当日清单，返回上海日期、版本、有效条目、状态和计数。通过 `GetReviewItem` 逐条读取笔记正文、创建时间与允许访问的本地附件。请求使用 `memos/<uid>`，不提供关联摘要或自动外链预览。通过 `SetReviewState` 提交跳过或已读。已读优先，重放不会使进度倒退。同一日失效的条目不会重新加入。跨日需重新打开。
+
+`review.changed` 通知仅含事件类型，客户端重新核验。阅读与更新进度不会延长 45 分钟的无编辑期限。MCP 无回顾工具。 [实现](../../../../server/api/review_service.go)
+
 ## MCP 查找与共同创作
 
 用 `tools/list` 发现实际工具及 JSON Schema，以 `auth_get_current_user` 核对账号。只读连接可发现并调用 7 个查询工具。读写连接另提供 `memo_create_memo` 和 `memo_update_memo`。这 9 个工具由服务端显式注册，内置 OpenAPI 文档为部分工具提供参数和返回值定义。工具返回 `isError` 时按失败处理，成功时读取 `structuredContent`。 [服务实现](../../../../server/mcp/service.go) · [工具说明](../../../../server/mcp/README.md#tool-surface)

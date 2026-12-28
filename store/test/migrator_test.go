@@ -54,6 +54,71 @@ func TestInitializeSQLiteSchemaAndRestart(t *testing.T) {
 	require.Equal(t, created.BodyDigest, memo.BodyDigest)
 }
 
+const preReviewFixture = `
+	DROP TABLE review_item;
+	DROP TABLE review_day;`
+
+const preCleanupFixture = preReviewFixture + `
+	DROP TRIGGER queue_deleted_memo_body;
+	DROP TRIGGER queue_changed_memo_body;
+	DROP TABLE memo_body_cleanup;
+	DROP TRIGGER queue_replaced_attachment;
+	DROP INDEX idx_attachment_cleanup_uid;
+	ALTER TABLE attachment_storage_cleanup RENAME COLUMN job_id TO attachment_id;
+	DROP TABLE telegram_confirmation;`
+
+func TestSQLiteDailyReviewUpgrade(t *testing.T) {
+	for version, fixture := range map[string]string{
+		"26.11.13": preCleanupFixture + "PRAGMA user_version = 261113;",
+		"26.11.14": preReviewFixture + "PRAGMA user_version = 261114;",
+	} {
+		t.Run(version, func(t *testing.T) {
+			t.Parallel()
+			ctx := t.Context()
+			p := getTestingProfile(t)
+			reviewSchema := func(st *store.Store) string {
+				t.Helper()
+				var ddl string
+				require.NoError(t, st.GetDriver().GetDB().QueryRowContext(ctx, `
+					SELECT group_concat(sql ORDER BY name) FROM sqlite_schema WHERE tbl_name IN ('review_day', 'review_item')`).Scan(&ddl))
+				return ddl
+			}
+			before := openMemoBodyStore(t, p)
+			fresh := reviewSchema(before)
+			// Fail on the second table, then retry. A partial upgrade would
+			// leave review_day or the earlier cleanup migration installed.
+			db := before.GetDriver().GetDB()
+			_, err := db.ExecContext(ctx, fixture+`
+				CREATE TABLE review_item (conflict INTEGER);
+				UPDATE system_setting SET value = json_object('schemaVersion', ?) WHERE name = 'BASIC'`, version)
+			require.NoError(t, err)
+			require.ErrorContains(t, before.InitializeSchema(ctx), "install daily review tables")
+			require.ErrorContains(t, before.CheckSchemaCurrent(ctx), "upgrade")
+			_, err = db.ExecContext(ctx, "DROP TABLE review_item")
+			require.NoError(t, err)
+			require.NoError(t, before.Close())
+
+			after := openMemoBodyStore(t, p)
+			require.NoError(t, after.CheckSchemaCurrent(ctx))
+			require.Equal(t, fresh, reviewSchema(after))
+			conn := after.GetDriver().GetDB()
+			_, err = conn.ExecContext(ctx, `INSERT INTO review_day (user_id, day) VALUES (1, '2026-12-27');
+				INSERT INTO review_item (user_id, day, memo_id, position) VALUES (1, '2026-12-27', 1, 0);`)
+			require.NoError(t, err)
+			for _, invalid := range []string{
+				"INSERT INTO review_day (user_id, day) VALUES (1, '2026-12-27')",
+				"INSERT INTO review_day (user_id, day) VALUES (1, '2026-02-29')",
+				"INSERT INTO review_item (user_id, day, memo_id, position) VALUES (1, '2026-12-27', 1, 1)",
+				"INSERT INTO review_item (user_id, day, memo_id, position) VALUES (1, '2026-12-27', 2, 0)",
+				"UPDATE review_item SET state = 4",
+			} {
+				_, err := conn.ExecContext(ctx, invalid)
+				require.Error(t, err, invalid)
+			}
+		})
+	}
+}
+
 func TestSQLiteRemovesMemoArchiveStateOnUpgrade(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
@@ -72,15 +137,9 @@ func TestSQLiteRemovesMemoArchiveStateOnUpgrade(t *testing.T) {
 	_, err = before.ApplyMemoTrash(ctx, &store.MemoTrashMutation{MemoID: trashed.ID, ActorUserID: owner.ID, Action: store.MemoTrashMove, NowTs: 123})
 	require.NoError(t, err)
 
-	// Recreate the previous release's memo column, partial index and version stamps.
-	_, err = before.GetDriver().GetDB().ExecContext(ctx, `DROP TRIGGER queue_deleted_memo_body;
-        DROP TRIGGER queue_changed_memo_body;
-        DROP TABLE memo_body_cleanup;
-        DROP TRIGGER queue_replaced_attachment;
-        DROP INDEX idx_attachment_cleanup_uid;
-        ALTER TABLE attachment_storage_cleanup RENAME COLUMN job_id TO attachment_id;
-        DROP TABLE telegram_confirmation;
-        ALTER TABLE memo ADD COLUMN row_status TEXT NOT NULL
+	// Recreate the archived-memo schema and version stamps.
+	_, err = before.GetDriver().GetDB().ExecContext(ctx, preCleanupFixture+`
+		ALTER TABLE memo ADD COLUMN row_status TEXT NOT NULL
 		CHECK (row_status IN ('NORMAL', 'ARCHIVED')) DEFAULT 'NORMAL';
 		UPDATE memo SET row_status = 'ARCHIVED' WHERE uid IN ('archived', 'trashed');
 		DROP INDEX idx_memo_owner_pinned_created;

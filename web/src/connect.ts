@@ -16,6 +16,7 @@ import { AttachmentService } from "./types/proto/api/attachment_service_pb";
 import { AuthService } from "./types/proto/api/auth_service_pb";
 import { InstanceService } from "./types/proto/api/instance_service_pb";
 import { MemoService } from "./types/proto/api/memo_service_pb";
+import { ReviewService } from "./types/proto/api/review_service_pb";
 import { UserService } from "./types/proto/api/user_service_pb";
 import { redirectOnAuthFailure } from "./utils/auth-redirect";
 import { AUTH_REASON_IDLE_SESSION } from "./utils/redirect-safety";
@@ -295,3 +296,4 @@ export const userServiceClient = createClient(UserService, transport);
 // Content service clients
 export const memoServiceClient = createClient(MemoService, transport);
 export const attachmentServiceClient = createClient(AttachmentService, transport);
+export const reviewServiceClient = createClient(ReviewService, transport);

@@ -221,11 +221,21 @@ describe("useLiveMemoRefresh", () => {
     const secondClient = createQueryClient();
     const firstInvalidate = vi.spyOn(firstClient, "invalidateQueries");
     const secondInvalidate = vi.spyOn(secondClient, "invalidateQueries");
+    const firstReset = vi.spyOn(firstClient, "resetQueries");
+    const secondReset = vi.spyOn(secondClient, "resetQueries");
 
     const first = renderHook(() => useLiveMemoRefresh(), { wrapper: createWrapper(firstClient) });
     const second = renderHook(() => useLiveMemoRefresh(), { wrapper: createWrapper(secondClient) });
 
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
+
+    act(() => {
+      streamControllers[0].enqueue(new TextEncoder().encode('data: {"type":"review.changed"}\n\n'));
+    });
+    await waitFor(() => expect(secondReset).toHaveBeenCalledWith({ queryKey: ["daily-review"] }));
+    expect(firstReset).toHaveBeenCalledWith({ queryKey: ["daily-review"] });
+    expect(firstInvalidate).not.toHaveBeenCalled();
+    expect(secondInvalidate).not.toHaveBeenCalled();
 
     act(() => {
       streamControllers[0].enqueue(new TextEncoder().encode('data: {"type":"memo.changed"}\n\n'));
@@ -242,6 +252,13 @@ describe("useLiveMemoRefresh", () => {
     expect(firstInvalidate).not.toHaveBeenCalledWith({ queryKey: ["spaces"], refetchType: "active" });
     expect(secondInvalidate).not.toHaveBeenCalledWith({ queryKey: ["spaces"], refetchType: "active" });
 
+    expect(firstReset).toHaveBeenCalledTimes(2);
+    expect(secondReset).toHaveBeenCalledTimes(2);
+    // A revoked session closes the stream without sending a final event.
+    act(() => streamControllers[0].close());
+    await flushAsyncWork();
+    expect(secondReset).toHaveBeenCalledTimes(3);
+    expect(firstReset).toHaveBeenCalledTimes(3);
     first.unmount();
     second.unmount();
   });

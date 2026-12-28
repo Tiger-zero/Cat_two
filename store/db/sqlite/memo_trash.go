@@ -77,10 +77,13 @@ func (d *DB) ApplyMemoTrash(ctx context.Context, mutation *store.MemoTrashMutati
 				return nil, errors.Wrap(err, "failed to move memo to the recycle bin")
 			}
 		}
+		if err := invalidateReview(ctx, tx, creatorID, 0); err != nil {
+			return nil, err
+		}
 		return nil, errors.Wrap(tx.Commit(), "failed to commit memo trash")
 	}
 
-	attachments, err := deleteSQLiteMemoSetTx(ctx, tx, ids)
+	attachments, err := deleteSQLiteMemoSetTx(ctx, tx, creatorID, ids)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to permanently delete memo")
 	}

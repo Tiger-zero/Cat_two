@@ -222,7 +222,7 @@ type memoUpdateExecer interface {
 	ExecContext(context.Context, string, ...any) (sql.Result, error)
 }
 
-func applyMemoUpdate(ctx context.Context, executor memoUpdateExecer, update *store.UpdateMemo, forceRevision bool) error {
+func applyMemoUpdate(ctx context.Context, executor dbExecutor, update *store.UpdateMemo, forceRevision bool) error {
 	set, args := []string{}, []any{}
 	if v := update.UID; v != nil {
 		set, args = append(set, "`uid` = ?"), append(args, *v)
@@ -271,6 +271,9 @@ func applyMemoUpdate(ctx context.Context, executor memoUpdateExecer, update *sto
 		if count != 1 {
 			return store.ErrMemoRevisionConflict
 		}
+	}
+	if update.Payload != nil || update.CreatedTs != nil {
+		return invalidateReview(ctx, executor, 0, update.ID)
 	}
 	return nil
 }

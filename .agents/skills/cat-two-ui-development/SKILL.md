@@ -16,6 +16,10 @@ Cat_two 是单账户自托管笔记。以桌面浏览器里的记录、检索和
 - 使用 `@/` 绝对导入。Biome 使用 2 空格缩进、双引号、分号和 140 字符行宽。服务端数据放在 React Query 并复用查询 hooks，界面状态放在组件或 Context。生成的 `web/src/types/proto/` 通过 Proto 流程更新，保持在 Biome 改写范围之外。 [查询 hooks](../../../web/src/hooks/) · [仓库规范](../../../AGENTS.md)
 - 用 `useTranslate` 引用文案。新增英文键时补齐所有已配置语言的译文，当前为简体中文 `zh-Hans`。复数资源用 `key_one`、`key_other` 等形式，调用时传基础键和 `count`。有意义的状态要能被键盘和辅助技术访问。为仅图标的按钮提供可读名称，分清选中、焦点、禁用和加载状态。 [翻译工具](../../../web/src/utils/i18n.ts) · [资源测试](../../../web/tests/locale-resources.test.ts)
 
+## 今日回顾
+
+入口放在首页日历和标签之间。沿用侧栏选中样式和 Dialog 的焦点管理，关闭后保留原输入与筛选。只在打开时逐条加载，显示纯文本与本站附件。进度更改、笔记变化、重连和恢复前台时，先隐藏旧内容再校验。 [弹窗](../../../web/src/components/DailyReviewDialog.tsx) · [查询](../../../web/src/hooks/useDailyReview.ts)
+
 ## 桌面骨架、主题与侧栏
 
 - `RootLayout` 管理居中的桌面工作区、侧栏、路由内容及全局弹窗。浅色和深色桌面首页的侧栏默认 360px，其他页面和主题默认 320px。拖动分隔手柄调整，最窄 272px，双击复位。键盘聚焦手柄后可用方向键调整，Home 和 End 可到达宽度边界。宽度偏好保存在当前浏览器，渲染会按窗口限宽。浅色和深色桌面首页的单列工作区上限为 1104px，其他常规单列为 1064px，多列为 1280px，自动列或全宽由显示设置决定。 [页面骨架](../../../web/src/layouts/RootLayout.tsx) · [侧栏宽度](../../../web/src/components/AppSidebar/useSidebarWidth.ts) · [调整手柄](../../../web/src/components/AppSidebar/SidebarResizeHandle.tsx)

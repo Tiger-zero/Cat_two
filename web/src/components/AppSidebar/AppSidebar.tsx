@@ -2,6 +2,7 @@ import { Button, Drawer, Tooltip } from "@usememos/ui";
 import { ArrowRightIcon, CalendarDaysIcon, type LucideIcon, MenuIcon, SearchIcon, Trash2Icon, UserRoundIcon } from "lucide-react";
 import { useRef } from "react";
 import { Link, useLocation } from "react-router-dom";
+import DailyReviewDialog from "@/components/DailyReviewDialog";
 import { MemoDetailSidebar } from "@/components/MemoDetailSidebar";
 import MemoDisplaySettingMenu from "@/components/MemoDisplaySettingMenu";
 import StatisticsView from "@/components/StatisticsView";
@@ -69,6 +70,7 @@ const CollectionSidebarContent = ({ desktop, unframedHome, destination }: Collec
         className={cn("contents", desktop && !unframedHome && "[--sidebar-list-gap:0.375rem]")}
         data-sidebar-collection-list={desktop || undefined}
       >
+        {currentUser && !destination && <DailyReviewDialog key={currentUser.name} account={currentUser.name} />}
         <TagsSection
           tagCount={tags}
           scope={`${currentUser?.name ?? "anonymous"}:home`}

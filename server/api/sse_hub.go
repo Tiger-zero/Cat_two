@@ -5,6 +5,7 @@ import "sync"
 const (
 	sseClientEventBufferSize = 32
 	memoChangedSSEFrame      = "data: {\"type\":\"memo.changed\"}\n\n"
+	reviewChangedSSEFrame    = "data: {\"type\":\"review.changed\"}\n\n"
 )
 
 // SSEClient represents a single SSE connection.
@@ -79,6 +80,10 @@ func (h *SSEHub) Close() {
 // resynchronize instead of silently missing an event.
 func (h *SSEHub) publishMemoChanged() {
 	h.publish([]byte(memoChangedSSEFrame))
+}
+
+func (h *SSEHub) publishReviewChanged() {
+	h.publish([]byte(reviewChangedSSEFrame))
 }
 
 func (h *SSEHub) publish(frame []byte) {

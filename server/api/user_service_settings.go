@@ -176,6 +176,10 @@ func (s *APIService) UpdateUserSetting(ctx context.Context, request *apipb.Updat
 		return nil, status.Errorf(codes.Internal, "failed to upsert user setting: %v", err)
 	}
 
+	if storeKey == storepb.UserSetting_TAGS {
+		s.SSEHub.publishReviewChanged()
+	}
+
 	return s.GetUserSetting(ctx, &apipb.GetUserSettingRequest{Name: request.UserSetting.Name})
 }
 

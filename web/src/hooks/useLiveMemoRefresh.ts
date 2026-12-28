@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { getRequestToken, refreshAccessToken } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
 import { attachmentKeys } from "@/hooks/useAttachmentQueries";
+import { dailyReviewKey } from "@/hooks/useDailyReview";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { userKeys } from "@/hooks/useUserQueries";
 import { trashQueryKey } from "@/lib/trash";
@@ -57,7 +58,7 @@ export function useSSEConnectionStatus(): SSEConnectionStatus {
 }
 
 interface SSEChangeEvent {
-  type: typeof MEMO_CHANGED_SSE_EVENT_TYPE;
+  type: typeof MEMO_CHANGED_SSE_EVENT_TYPE | "review.changed";
 }
 
 type SSESyncMessage =
@@ -172,6 +173,9 @@ export function useLiveMemoRefresh() {
           return;
         }
 
+        // Revocation closes the stream silently. Recheck open cards in every
+        // tab now, even if this session can never reconnect.
+        if (connectedAt !== undefined) publishEvent({ type: "review.changed" });
         publishStatus("disconnected");
         const retryDelay = retryDelayRef.current;
         retryDelayRef.current = Math.min(retryDelay * RETRY_BACKOFF_MULTIPLIER, MAX_RETRY_DELAY_MS);
@@ -460,9 +464,11 @@ async function consumeSSEStream(body: ReadableStream<Uint8Array>, signal: AbortS
 
 function handleSSEEvent(event: SSEChangeEvent, queryClient: ReturnType<typeof useQueryClient>) {
   if (event.type === MEMO_CHANGED_SSE_EVENT_TYPE) invalidateLiveMemoQueries(queryClient);
+  if (event.type === "review.changed") void queryClient.resetQueries({ queryKey: dailyReviewKey });
 }
 
 function invalidateLiveMemoQueries(queryClient: ReturnType<typeof useQueryClient>) {
+  void queryClient.resetQueries({ queryKey: dailyReviewKey });
   queryClient.invalidateQueries({ queryKey: memoKeys.all, refetchType: "active" });
   queryClient.invalidateQueries({ queryKey: trashQueryKey, refetchType: "active" });
   queryClient.invalidateQueries({ queryKey: userKeys.stats(), refetchType: "active" });

@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { CalendarGrid, useCalendarDays } from "@/components/ActivityCalendar";
 import { useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { useDateFilterNavigation } from "@/hooks";
-import { getLocalDayTimestampRange, getToday, parseLocalDate } from "@/lib/calendar-utils";
+import { useToday } from "@/hooks/useToday";
+import { parseLocalDate } from "@/lib/calendar-utils";
 import type { StatisticsData } from "@/types/statistics";
 import { MonthNavigator } from "./MonthNavigator";
 
@@ -10,21 +11,6 @@ interface Props {
   statisticsData: StatisticsData;
   destination?: string;
   onDateSelect?: () => void;
-}
-
-function useToday() {
-  const [today, setToday] = useState(getToday);
-  useEffect(() => {
-    const refresh = () => setToday(getToday());
-    const midnight = getLocalDayTimestampRange(today)!.endTimestamp * 1000;
-    const timer = window.setTimeout(refresh, midnight - Date.now());
-    window.addEventListener("focus", refresh);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("focus", refresh);
-    };
-  }, [today]);
-  return today;
 }
 
 const StatisticsView = ({ statisticsData, destination, onDateSelect }: Props) => {
