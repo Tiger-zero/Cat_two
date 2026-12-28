@@ -29,7 +29,8 @@ Cat_two 是单账户自托管笔记。以桌面浏览器里的记录、检索和
 - 左侧看板使用内收的独立滚动面板，与右侧工作区留出 24px 至 32px 间隔。账户、统计、日历、标签与回收站处于同一滚动区域。浅色和深色桌面首页的统计和日历间距为 16px，日历下方预留一行提示，标签行间距为 8px，其余桌面样式使用 28px 和 6px。桌面标签行高 38px，展开的标签树用引导线标出层级。默认头像使用 Cat_two 小猫图标，自定义头像优先显示。 [侧栏](../../../web/src/components/AppSidebar/AppSidebar.tsx) · [侧栏间距](../../../web/src/components/AppSidebar/sidebar-layout.ts) · [头像](../../../web/src/components/UserAvatar.tsx)
 - 侧栏统计显示当前账户的回收站以外的主笔记数、不同标签路径数和记录天数。复用侧栏的统计查询，随笔记变更更新，并独立于列表筛选和排序。日期展示、日历方格、按日筛选和记录天数都以 `Asia/Shanghai` 为准。 [统计组件](../../../web/src/components/AppSidebar/CollectionStats.tsx) · [统计查询](../../../web/src/hooks/useFilteredMemoStats.ts) · [时区逻辑](../../../web/src/lib/time-zone.ts)
 - 浅色与深色中，标签的置顶、树形和列表选中行使用 `#397354` 背景和白字，回收站选中使用同一行样式。纸张模式使用自身的强调色。标签计数在鼠标进入标签区或键盘焦点进入区内时可见，辅助技术仍可读取。打开回收站时右侧切换为已删除的笔记，左侧保留主页日历和标签。点日期或标签返回主页筛选。 [标签](../../../web/src/components/AppSidebar/TagsSection.tsx) · [统一行状态](../../../web/src/components/AppSidebar/SidebarRow.tsx) · [回收站](../../../web/src/pages/Trash.tsx)
-- 普通标签按名称排序，保留置顶顺序。标签行菜单用确认弹窗区分仅移除标签和把笔记移入回收站。搜索弹窗提供可移除的「无标签」筛选，使用它时清除具体标签选择。 [标签菜单](../../../web/src/components/AppSidebar/TagsSection.tsx) · [搜索弹窗](../../../web/src/components/AppSidebar/QuickFindDialog.tsx)
+- 普通标签按名称排序，保留置顶顺序。标签行菜单用确认弹窗区分仅移除标签和把笔记移入回收站。点击侧栏标签替换正向标签，保留日期、排除组和查询。改名或合并同步更新筛选中的标签路径，删除只移除对应分支。 [标签菜单](../../../web/src/components/AppSidebar/TagsSection.tsx)
+- [搜索弹窗](../../../web/src/components/AppSidebar/QuickFindDialog.tsx) 与回顾规则共用 [标签选择器](../../../web/src/components/TagPathField.tsx)。日期、媒体和标签先暂存，提交后更新 URL，取消不改变列表。无标签只清除正向标签。旧链接的多个标签保留交集，选择「包含任一」时组内取并集。前进、后退和刷新从 URL 恢复，条件可单独移除。
 
 ## 笔记列表与编辑器
 

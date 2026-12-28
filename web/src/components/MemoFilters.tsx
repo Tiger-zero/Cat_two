@@ -137,7 +137,16 @@ const FilterChip = ({ icon: Icon, label, onRemove, onEdit }: FilterChipProps) =>
       <span className="ml-0.5 -mr-1">
         <Tooltip.Root>
           <Tooltip.Trigger
-            render={<Button variant="ghost" size="xs" onClick={onRemove} aria-label={t("memo.filters.remove")} icon={<XIcon />} />}
+            render={
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={onRemove}
+                aria-label={t("memo.filters.remove")}
+                aria-description={label}
+                icon={<XIcon />}
+              />
+            }
           />
           <Tooltip.Popup>{t("memo.filters.remove")}</Tooltip.Popup>
         </Tooltip.Root>
@@ -150,10 +159,6 @@ const MemoFilters = ({ className }: { className?: string }) => {
   const t = useTranslate();
   const { filters, removeFilter } = useMemoFilterContext();
   const { setQuickFindOpen } = useAppSidebar();
-
-  const handleRemoveFilter = (filter: MemoFilter) => {
-    removeFilter((f) => f === filter);
-  };
 
   const getFilterDisplayText = (filter: MemoFilter): string => {
     const config = FILTER_CONFIGS[filter.factor];
@@ -174,7 +179,7 @@ const MemoFilters = ({ className }: { className?: string }) => {
           key={getMemoFilterKey(filter)}
           icon={FILTER_CONFIGS[filter.factor]?.icon}
           label={getFilterDisplayText(filter)}
-          onRemove={() => handleRemoveFilter(filter)}
+          onRemove={() => removeFilter((f) => f === filter)}
           onEdit={
             FILTER_CONFIGS[filter.factor]?.editableQuery
               ? { label: t("search.edit-query"), onClick: () => setQuickFindOpen(true) }

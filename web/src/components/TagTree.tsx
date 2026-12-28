@@ -29,7 +29,7 @@ interface TagTreeNode {
 
 interface Props {
   tagAmounts: [tag: string, amount: number][];
-  activeTag?: string;
+  activeTags?: ReadonlySet<string>;
   /** Identifies whose tags these are, so expansion persists per tenant rather than per browser. */
   scope: string;
   onTagClick: (tag: string) => void;
@@ -133,7 +133,7 @@ const Chevron = ({ open, className }: { open: boolean; className?: string }) => 
 interface TagItemProps {
   tag: TagTreeNode;
   depth: number;
-  activeTag?: string;
+  activeTags?: ReadonlySet<string>;
   expanded: ReadonlySet<string>;
   onTagClick: (tag: string) => void;
   onToggle: (path: string) => void;
@@ -141,9 +141,9 @@ interface TagItemProps {
   renderActions?: (tag: string) => ReactNode;
 }
 
-const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle, pinned, renderActions }: TagItemProps) => {
+const TagItem = ({ tag, depth, activeTags, expanded, onTagClick, onToggle, pinned, renderActions }: TagItemProps) => {
   const t = useTranslate();
-  const isActive = activeTag === tag.text;
+  const isActive = activeTags?.has(tag.text);
   const hasSubTags = tag.subTags.length > 0;
   const open = hasSubTags && expanded.has(tag.text);
   const { ref: labelRef, title } = useOverflowTitle<HTMLSpanElement>(`#${tag.text}`);
@@ -210,7 +210,7 @@ const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle, pinned
               key={subTag.text}
               tag={subTag}
               depth={depth + 1}
-              activeTag={activeTag}
+              activeTags={activeTags}
               expanded={expanded}
               onTagClick={onTagClick}
               onToggle={onToggle}
@@ -225,7 +225,7 @@ const TagItem = ({ tag, depth, activeTag, expanded, onTagClick, onToggle, pinned
 
 const NO_PINS: readonly string[] = [];
 
-const TagTree = ({ tagAmounts, activeTag, scope, onTagClick, pinnedPaths = NO_PINS, renderActions }: Props) => {
+const TagTree = ({ tagAmounts, activeTags, scope, onTagClick, pinnedPaths = NO_PINS, renderActions }: Props) => {
   const t = useTranslate();
   const tags = useMemo(() => buildTagTree(tagAmounts), [tagAmounts]);
   const { pinned, unpinned } = useMemo(() => partitionPinnedTags(tags, pinnedPaths), [tags, pinnedPaths]);
@@ -242,20 +242,17 @@ const TagTree = ({ tagAmounts, activeTag, scope, onTagClick, pinnedPaths = NO_PI
     });
   };
 
-  // Reveal the active tag when a filter arrives from elsewhere (URL, memo content). `revealedFor`
-  // is persisted so this happens once per selection: collapsing afterwards sticks even though the
-  // effect runs again on every mount, and re-picking the same tag later reveals it again.
+  // Reveal each selection once. A deliberate collapse survives a sidebar remount.
+  // Newlines cannot occur in tags, so single selections retain their stored key.
   useEffect(() => {
     setState((current) => {
-      if (!activeTag) return current?.revealedFor === undefined ? current : { ...current, revealedFor: undefined };
-      if (current?.revealedFor === activeTag) return current;
-
-      const parents = parentPathsOf(activeTag);
+      const selected = activeTags ? [...activeTags] : [];
+      const revealedFor = selected.join("\n") || undefined;
+      if (current?.revealedFor === revealedFor) return current;
       const paths = current?.expanded ?? [];
-      const missing = parents.some((path) => !paths.includes(path));
-      return { expanded: missing ? [...new Set([...paths, ...parents])] : paths, revealedFor: activeTag };
+      return { expanded: [...new Set([...paths, ...selected.flatMap(parentPathsOf)])], revealedFor };
     });
-  }, [activeTag, setState]);
+  }, [activeTags, setState]);
 
   const renderTree = (nodes: TagTreeNode[], isPinned: boolean, label: string) =>
     nodes.length > 0 && (
@@ -266,6 +263,7 @@ const TagTree = ({ tagAmounts, activeTag, scope, onTagClick, pinnedPaths = NO_PI
           isPinned && unpinned.length > 0 && SIDEBAR_PINNED_TAGS_DIVIDER_CLASSES,
         )}
         role="tree"
+        aria-multiselectable={activeTags && activeTags.size > 1}
         aria-label={label}
       >
         {nodes.map((tag) => (
@@ -273,7 +271,7 @@ const TagTree = ({ tagAmounts, activeTag, scope, onTagClick, pinnedPaths = NO_PI
             key={tag.text}
             tag={tag}
             depth={0}
-            activeTag={activeTag}
+            activeTags={activeTags}
             expanded={expanded}
             onTagClick={onTagClick}
             onToggle={handleToggle}

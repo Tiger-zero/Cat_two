@@ -1,9 +1,8 @@
 import { Button, Menu, Tooltip } from "@usememos/ui";
-import { uniqBy } from "lodash-es";
 import { HashIcon, ListTreeIcon, MoreHorizontalIcon, PencilIcon, PinIcon, PinOffIcon, Trash2Icon } from "lucide-react";
 import { forwardRef, type ReactNode, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getFilterSearch, getMemoFilterKey, replaceFiltersByFactor, useMemoFilterContext } from "@/contexts/MemoFilterContext";
+import { getFilterSearch, isPositiveTagFilter, isTagFilter, selectTagFilter, useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { useLocalStorage, useOverflowTitle } from "@/hooks";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { cn } from "@/lib/utils";
@@ -88,14 +87,13 @@ const isInTagBranch = (path: string, root: string) => path === root || path.star
 const TagsSectionForAccount = ({ tagCount, onSelect, destination, scope, account }: Props & { account?: string }) => {
   const t = useTranslate();
   const navigate = useNavigate();
-  const { filters, removeFilter, setFilters } = useMemoFilterContext();
+  const { filters, setFilters } = useMemoFilterContext();
   const [treeMode, setTreeMode] = useLocalStorage<boolean>("tag-view-as-tree", true);
   const [pinnedPaths, setPinnedPaths] = useLocalStorage<string[]>(`memos-pinned-tags:${account ?? "guest"}`, NO_PINS);
   const pins = account && Array.isArray(pinnedPaths) ? pinnedPaths : NO_PINS;
   const pinnedSet = new Set(pins);
   const [tagAction, setTagAction] = useState<{ tag: string; action: "rename" | "delete" }>();
-  const activeTags = new Set(filters.filter((filter) => filter.factor === "tagSearch").map((filter) => filter.value));
-  const activeTag = activeTags.values().next().value as string | undefined;
+  const activeTags = useMemo(() => new Set(filters.filter(isPositiveTagFilter).map((filter) => filter.value)), [filters]);
   const tags = useMemo(() => {
     const entries = Object.entries(tagCount);
     return treeMode ? entries : entries.sort(([left], [right]) => compareTagNames(left, right));
@@ -106,10 +104,7 @@ const TagsSectionForAccount = ({ tagCount, onSelect, destination, scope, account
   }
 
   const handleTagClick = (tag: string) => {
-    const nextFilters =
-      !destination && activeTags.has(tag)
-        ? filters.filter((filter) => filter.factor !== "tagSearch" || filter.value !== tag)
-        : replaceFiltersByFactor(filters, "tagSearch", [{ factor: "tagSearch", value: tag }]);
+    const nextFilters = selectTagFilter(filters, tag, !destination);
     if (destination) void navigate({ pathname: destination, search: getFilterSearch(nextFilters) });
     else setFilters(nextFilters);
     onSelect?.();
@@ -126,16 +121,17 @@ const TagsSectionForAccount = ({ tagCount, onSelect, destination, scope, account
     const renamePath = (path: string) => (isInTagBranch(path, oldName) ? `${newName}${path.slice(oldName.length)}` : path);
     setPinnedPaths((saved) => (Array.isArray(saved) ? Array.from(new Set(saved.map(renamePath))) : NO_PINS));
     setFilters(
-      uniqBy(
-        filters.map((filter) => (filter.factor === "tagSearch" ? { ...filter, value: renamePath(filter.value) } : filter)),
-        getMemoFilterKey,
-      ),
+      filters.map((filter) => (isTagFilter(filter) ? { ...filter, value: renamePath(filter.value) } : filter)),
+      { replace: true },
     );
   };
 
   const handleDeleted = (tag: string) => {
     setPinnedPaths((saved) => (Array.isArray(saved) ? saved.filter((path) => !isInTagBranch(path, tag)) : NO_PINS));
-    removeFilter((filter) => filter.factor === "tagSearch" && isInTagBranch(filter.value, tag));
+    setFilters(
+      filters.filter((filter) => !isTagFilter(filter) || !isInTagBranch(filter.value, tag)),
+      { replace: true },
+    );
   };
 
   const renderActions = (tag: string) => {
@@ -218,7 +214,7 @@ const TagsSectionForAccount = ({ tagCount, onSelect, destination, scope, account
         <TagTree
           key={scope}
           tagAmounts={tags}
-          activeTag={activeTag}
+          activeTags={activeTags}
           scope={scope}
           onTagClick={handleTagClick}
           pinnedPaths={pins}

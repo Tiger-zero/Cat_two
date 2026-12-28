@@ -46,6 +46,20 @@ describe("memo search requests", () => {
     expect(listMemos).toHaveBeenCalledOnce();
   });
 
+  it("checks copied and expanded filters before sending, using the server's code point limit", async () => {
+    listMemos.mockResolvedValue({ memos: [], nextPageToken: "" });
+    const limit = "📝".repeat(8192);
+    const { result, rerender } = renderHook(({ filter }) => useInfiniteMemos({ filter }), {
+      wrapper: createWrapper(),
+      initialProps: { filter: limit + "a" },
+    });
+    await waitFor(() => expect(result.current.error).toMatchObject({ code: Code.InvalidArgument }));
+    expect(listMemos).not.toHaveBeenCalled();
+    rerender({ filter: limit });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(listMemos).toHaveBeenCalledOnce();
+  });
+
   it("recovers when the invalid query is edited", async () => {
     listMemos
       .mockRejectedValueOnce(new ConnectError("invalid expression", Code.InvalidArgument))

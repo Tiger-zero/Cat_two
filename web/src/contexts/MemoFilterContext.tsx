@@ -52,23 +52,20 @@ const normalizeFilters = (filters: MemoFilter[]): MemoFilter[] => {
 
 export const parseFilterQuery = (query: string | null): MemoFilter[] => {
   if (!query) return [];
-  try {
-    const filters = query.split(",").flatMap((filterStr) => {
-      const separatorIndex = filterStr.indexOf(":");
-      const factor = separatorIndex === -1 ? filterStr : filterStr.slice(0, separatorIndex);
-      if (factor === "property.hasLocation" || factor === "visibility") return [];
-      const value = separatorIndex === -1 ? "" : filterStr.slice(separatorIndex + 1);
-      return [
-        {
-          factor: factor as FilterFactor,
-          value: factor === "untagged" ? "" : decodeURIComponent(value || ""),
-        },
-      ];
-    });
-    return normalizeFilters(filters);
-  } catch {
-    return [];
+  const filters: MemoFilter[] = [];
+  for (const entry of query.split(",")) {
+    const separator = entry.indexOf(":");
+    const factor = separator === -1 ? entry : entry.slice(0, separator);
+    if (!factor || factor === "property.hasLocation" || factor === "visibility") continue;
+    let value = separator === -1 || factor === "untagged" ? "" : entry.slice(separator + 1);
+    try {
+      value = decodeURIComponent(value);
+    } catch {
+      // A literal percent in an older link must not discard the other conditions.
+    }
+    filters.push({ factor: factor as FilterFactor, value });
   }
+  return normalizeFilters(filters);
 };
 
 export const stringifyFilters = (filters: MemoFilter[]): string => {
@@ -89,14 +86,8 @@ export const replaceFiltersByFactor = (filters: MemoFilter[], factor: FilterFact
 
 interface MemoFilterContextValue {
   filters: MemoFilter[];
-  hasActiveFilters: boolean;
-  getFiltersByFactor: (factor: FilterFactor) => MemoFilter[];
   setFilters: (filters: MemoFilter[], options?: { replace?: boolean }) => void;
-  addFilter: (filter: MemoFilter) => void;
   removeFilter: (predicate: (f: MemoFilter) => boolean) => void;
-  removeFiltersByFactor: (factor: FilterFactor) => void;
-  clearAllFilters: () => void;
-  hasFilter: (filter: MemoFilter) => boolean;
 }
 
 const MemoFilterContext = createContext<MemoFilterContextValue | null>(null);
@@ -107,7 +98,6 @@ export function MemoFilterProvider({ children }: { children: ReactNode }) {
   // Navigation, reloads and browser history all read the same source of truth.
   const query = searchParams.get("filter");
   const filters = useMemo(() => parseFilterQuery(query), [query]);
-  const getFiltersByFactor = useCallback((factor: FilterFactor) => filters.filter((f) => f.factor === factor), [filters]);
 
   const setFilters = useCallback(
     (next: MemoFilter[], { replace = false } = {}) => {
@@ -120,31 +110,11 @@ export function MemoFilterProvider({ children }: { children: ReactNode }) {
     },
     [query, searchParams, setSearchParams, state],
   );
-  const addFilter = useCallback((filter: MemoFilter) => setFilters([...filters, filter]), [filters, setFilters]);
   const removeFilter = useCallback(
     (predicate: (f: MemoFilter) => boolean) => setFilters(filters.filter((f) => !predicate(f))),
     [filters, setFilters],
   );
-  const removeFiltersByFactor = useCallback((factor: FilterFactor) => removeFilter((f) => f.factor === factor), [removeFilter]);
-  const clearAllFilters = useCallback(() => setFilters([]), [setFilters]);
-
-  const hasFilter = useCallback((filter: MemoFilter) => filters.some((f) => getMemoFilterKey(f) === getMemoFilterKey(filter)), [filters]);
-
-  const hasActiveFilters = filters.length > 0;
-  const value = useMemo(
-    () => ({
-      filters,
-      hasActiveFilters,
-      getFiltersByFactor,
-      setFilters,
-      addFilter,
-      removeFilter,
-      removeFiltersByFactor,
-      clearAllFilters,
-      hasFilter,
-    }),
-    [filters, hasActiveFilters, getFiltersByFactor, setFilters, addFilter, removeFilter, removeFiltersByFactor, clearAllFilters, hasFilter],
-  );
+  const value = useMemo(() => ({ filters, setFilters, removeFilter }), [filters, setFilters, removeFilter]);
 
   return <MemoFilterContext.Provider value={value}>{children}</MemoFilterContext.Provider>;
 }
@@ -156,9 +126,6 @@ export function useMemoFilterContext() {
   }
   return context;
 }
-
-// Alias for backwards compatibility during migration
-export const useMemoFilter = useMemoFilterContext;
 
 const NO_TERMS: string[] = [];
 

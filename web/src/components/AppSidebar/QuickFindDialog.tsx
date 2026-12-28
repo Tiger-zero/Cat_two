@@ -286,6 +286,7 @@ function QuickFindForm({ fieldRef }: { fieldRef: RefObject<HTMLInputElement | HT
 }
 
 export default function QuickFindDialog() {
+  const location = useLocation();
   const { quickFindOpen, setQuickFindOpen } = useAppSidebar();
   const fieldRef = useRef<HTMLInputElement | HTMLTextAreaElement>(null);
   return (
@@ -297,7 +298,7 @@ export default function QuickFindDialog() {
         initialFocus={fieldRef}
         className="w-xl self-start bg-mu-surface max-h-[88dvh] overflow-y-auto mt-[max(0px,calc(10dvh-var(--mu-space-6)))]"
       >
-        <QuickFindForm fieldRef={fieldRef} />
+        <QuickFindForm key={location.key} fieldRef={fieldRef} />
       </Dialog.Popup>
     </Dialog.Root>
   );

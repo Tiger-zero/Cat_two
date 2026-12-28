@@ -12,6 +12,22 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 
 网页在编辑时向 `POST /internal/session/activity` 上报活动。请求使用当前站点的浏览器 `Origin` 和网页访问令牌的 Bearer 请求头，无需请求体。成功时返回 `idleExpiresAt`。服务端以最近一次登录或编辑活动后的 45 分钟作为空闲期限，刷新 Cookie 或访问令牌不会顺延此期限。过期后原会话无法再次上报活动。 [接口检查](../../../../server/api/auth_session_activity.go) · [会话持久化](../../../../store/user_session.go)
 
+## 网页组合筛选
+
+网页把条件保存在首页 URL 的 `filter` 参数中，经 [MemoFilterContext](../../../../web/src/contexts/MemoFilterContext.tsx) 还原为条件列表。[查询构造器](../../../../web/src/hooks/useMemoFilters.ts) 生成 CEL，沿用 `ListMemos` 和现有作者权限。
+
+| 首页链接 | 命中规则 |
+| --- | --- |
+| `/?filter=tagSearch%3Awork%2CtagSearch%3Aquote` | 旧链接须同时匹配 work 和 quote |
+| `/?filter=includeAny%3Awork%2CincludeAny%3Aquote` | 匹配 work 或 quote |
+| `/?filter=includeAny%3Awork%2CexcludeAny%3Avoid` | 匹配 work，剔除匹配 void 的笔记 |
+| `/?filter=createdRange%3A2026-11-01..2026-11-30%2Cproperty.hasImage%3A` | 上海时间 11 月创建且带图 |
+| `/?filter=property.hasImage%3A%2Cproperty.hasAttachments%3A` | 同时带图和已绑定附件 |
+
+- 标签匹配完整路径或其下级。每个分组内部取并集，排除组整体取反。组间、多个关键词和多个媒体条件取交集。无标签与正向标签互斥。图片包括正文内嵌图和图片附件，附件只统计已绑定的文件。
+- 创建范围含首尾两天，按上海起日零点到末日的次日零点前计算。与单日 `displayTime` 互相替换，排序不影响范围。损坏的范围不返回笔记。
+- 保存链接时先用 `encodeURIComponent` 编码各值，拼成逗号分隔的 `factor:value` 后交给 `URLSearchParams`。例如标签 `a,b` 最终为 `/?filter=includeAny%3Aa%252Cb`。含作者条件的完整表达式上限是 8,192 个 Unicode 码点。
+
 ## 今日回顾
 
 仅登录中的网页会话可调用 [ReviewService](../../../../proto/api/review_service.proto)。打开面板才由 `GetOrCreateDailyReview` 生成当日清单，返回上海日期、版本、有效条目、状态和计数。通过 `GetReviewItem` 逐条读取笔记正文、创建时间与允许访问的本地附件。请求使用 `memos/<uid>`，不提供关联摘要或自动外链预览。通过 `SetReviewState` 提交跳过或已读。已读优先，重放不会使进度倒退。同一日失效的条目不会重新加入。跨日需重新打开。

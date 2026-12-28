@@ -78,7 +78,7 @@ describe("sidebar row grammar", () => {
           ["a/b", 1],
         ]}
         // The active tag keeps the nested row expanded into view.
-        activeTag="a/b"
+        activeTags={new Set(["a/b"])}
         scope="home"
         onTagClick={vi.fn()}
       />,

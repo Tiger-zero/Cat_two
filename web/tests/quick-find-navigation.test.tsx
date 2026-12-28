@@ -99,6 +99,18 @@ describe("Quick Find navigation", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
+  it("resets an open draft when the user goes back to an earlier search", async () => {
+    const router = renderSearch();
+    await act(() => router.navigate("/?filter=contentSearch%3Awork"));
+    state.filters = [{ factor: "contentSearch", value: "work" }];
+    openQuickFind();
+    fireEvent.change(await screen.findByRole("textbox"), { target: { value: "draft" } });
+    state.filters = [];
+    await act(() => router.navigate(-1));
+    expect(screen.getByRole("textbox")).toHaveValue("");
+    expect(state.setFilters).not.toHaveBeenCalled();
+  });
+
   it("stages the creation range, rejects incomplete and reversed dates, and replaces a calendar day", async () => {
     state.filters = [{ factor: "displayTime", value: "2024-01-02" }];
     renderSearch();

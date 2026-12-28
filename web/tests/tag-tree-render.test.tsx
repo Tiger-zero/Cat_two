@@ -145,7 +145,7 @@ describe("TagTree rendering", () => {
           ["a", 1],
           ["a/b/c", 1],
         ]}
-        activeTag="a/b/c"
+        activeTags={new Set(["a/b/c"])}
         scope="home"
         onTagClick={vi.fn()}
       />,
@@ -162,7 +162,7 @@ describe("TagTree rendering", () => {
           ["a", 1],
           ["a/b", 1],
         ]}
-        activeTag="a/b"
+        activeTags={new Set(["a/b"])}
         scope="home"
         onTagClick={vi.fn()}
       />
@@ -185,7 +185,7 @@ describe("TagTree rendering", () => {
           ["a", 1],
           ["a/b", 1],
         ]}
-        activeTag="a/b"
+        activeTags={new Set(["a/b"])}
         scope="home"
         onTagClick={vi.fn()}
       />,
@@ -208,7 +208,7 @@ describe("TagTree rendering", () => {
           ["a", 1],
           ["a/b", 1],
         ]}
-        activeTag="a/b"
+        activeTags={new Set(["a/b"])}
         scope="home"
         onTagClick={vi.fn()}
       />,

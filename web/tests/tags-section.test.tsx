@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter, useLocation } from "react-router-dom";
+import { MemoryRouter, useLocation, useNavigationType } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { SIDEBAR_ROW_BOX_CLASSES, SIDEBAR_ROW_COUNT_RAIL_CLASSES, SIDEBAR_ROW_SLOT_CLASSES } from "@/components/AppSidebar/SidebarRow";
 import TagsSection from "@/components/AppSidebar/TagsSection";
-import { getFilterSearch, MemoFilterProvider, parseFilterQuery } from "@/contexts/MemoFilterContext";
+import { getFilterSearch, type MemoFilter, MemoFilterProvider, parseFilterQuery } from "@/contexts/MemoFilterContext";
 import { trashQueryKey } from "@/lib/trash";
 
 const mocks = vi.hoisted(() => ({ account: "users/alice", authenticatedFetch: vi.fn(), toast: vi.fn() }));
@@ -15,7 +15,11 @@ vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string, options?: { tag?: string }) => (options?.tag ? `${key} ${options.tag}` : key),
 }));
 
-const FilterQuery = () => <output data-testid="search">{useLocation().search}</output>;
+const FilterQuery = () => (
+  <output data-testid="search" data-navigation={useNavigationType()}>
+    {useLocation().search}
+  </output>
+);
 const selectedFilters = () => parseFilterQuery(new URLSearchParams(screen.getByTestId("search").textContent ?? "").get("filter"));
 
 describe("TagsSection", () => {
@@ -190,12 +194,54 @@ describe("TagsSection", () => {
     );
   });
 
+  it.each([true, false])("replaces the positive group in one click and keeps other conditions (tree=%s)", (tree) => {
+    localStorage.setItem("tag-view-as-tree", String(tree));
+    const retained: MemoFilter[] = [
+      { factor: "displayTime", value: "2027-08-01" },
+      { factor: "contentSearch", value: "报价" },
+      { factor: "excludeAny", value: "作废" },
+    ];
+    const search = getFilterSearch([
+      ...retained,
+      { factor: "includeAny", value: "工作/报价" },
+      { factor: "includeAny", value: "采购/申请" },
+      { factor: "tagSearch", value: "月报" },
+    ]);
+    render(
+      <MemoryRouter initialEntries={[`/${search}`]}>
+        <MemoFilterProvider>
+          <TagsSection tagCount={{ "工作/报价": 2, "采购/申请": 3, 月报: 1, 作废: 4 }} scope="home" />
+          <FilterQuery />
+        </MemoFilterProvider>
+      </MemoryRouter>,
+    );
+    const row = (tag: string) => screen.getByRole("button", { name: `#${tag}, setting.tags.used-count` });
+    expect(row("工作/报价")).toHaveAttribute("aria-pressed", "true");
+    expect(row("采购/申请")).toHaveAttribute("aria-pressed", "true");
+    expect(row("月报")).toHaveAttribute("aria-pressed", "true");
+    expect(row("作废")).not.toHaveAttribute("aria-pressed");
+    fireEvent.click(row("工作/报价"));
+    expect(screen.getByTestId("search")).toHaveAttribute("data-navigation", "PUSH");
+    expect(selectedFilters()).toEqual([...retained, { factor: "tagSearch", value: "工作/报价" }]);
+    fireEvent.click(row("工作/报价"));
+    expect(selectedFilters()).toEqual(retained);
+  });
+
   it("merges through the authenticated rename endpoint and follows the new path and pin", async () => {
     localStorage.setItem("memos-pinned-tags:users/alice", '["2027/08","2027/09"]');
     mocks.authenticatedFetch.mockResolvedValue(Response.json({ updatedCount: 2 }));
+    const search = getFilterSearch([
+      { factor: "tagSearch", value: "2027/08" },
+      { factor: "includeAny", value: "2027/08" },
+      { factor: "includeAny", value: "2027/09" },
+      { factor: "excludeAny", value: "2027/08/作废" },
+      { factor: "excludeAny", value: "2027/09/作废" },
+      { factor: "includeAny", value: "2027/080" },
+      { factor: "contentSearch", value: "2027/08" },
+    ]);
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <MemoryRouter initialEntries={["/?filter=tagSearch%3A2027%2F08"]}>
+        <MemoryRouter initialEntries={[`/${search}`]}>
           <MemoFilterProvider>
             <TagsSection tagCount={{ 2027: 3, "2027/08": 2, "2027/09": 1 }} scope="home" />
             <FilterQuery />
@@ -214,7 +260,15 @@ describe("TagsSection", () => {
     fireEvent.change(input, { target: { value: "#2027/09" } });
     fireEvent.click(save);
 
-    await waitFor(() => expect(selectedFilters()).toEqual([{ factor: "tagSearch", value: "2027/09" }]));
+    const merged = getFilterSearch([
+      { factor: "tagSearch", value: "2027/09" },
+      { factor: "includeAny", value: "2027/09" },
+      { factor: "excludeAny", value: "2027/09/作废" },
+      { factor: "includeAny", value: "2027/080" },
+      { factor: "contentSearch", value: "2027/08" },
+    ]);
+    await waitFor(() => expect(screen.getByTestId("search").textContent).toBe(merged));
+    expect(screen.getByTestId("search")).toHaveAttribute("data-navigation", "REPLACE");
     expect(mocks.authenticatedFetch).toHaveBeenCalledWith("/internal/tags/rename", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -233,6 +287,9 @@ describe("TagsSection", () => {
       { factor: "displayTime", value: "2027-08-01" },
       { factor: "tagSearch", value: "work/daily" },
       { factor: "tagSearch", value: "work-old" },
+      { factor: "includeAny", value: "work" },
+      { factor: "excludeAny", value: "work/daily" },
+      { factor: "excludeAny", value: "work-old" },
     ] as const;
     render(
       <QueryClientProvider client={queryClient}>
@@ -254,7 +311,8 @@ describe("TagsSection", () => {
     if (mode === "trash") fireEvent.click(dialog.getByRole("radio", { name: "setting.tags.delete-trash" }));
     fireEvent.click(dialog.getByRole("button", { name: mode === "trash" ? "setting.tags.delete-trash" : "setting.tags.delete-remove" }));
 
-    await waitFor(() => expect(selectedFilters()).toEqual([filters[0], filters[2]]));
+    await waitFor(() => expect(selectedFilters()).toEqual([filters[0], filters[2], filters[5]]));
+    expect(screen.getByTestId("search")).toHaveAttribute("data-navigation", "REPLACE");
     expect(mocks.authenticatedFetch).toHaveBeenCalledWith("/internal/tags/delete", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
