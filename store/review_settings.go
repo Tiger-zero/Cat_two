@@ -169,6 +169,11 @@ func (s *ReviewSettings) moveBranch(from, to string) bool {
 			if inBranch(path, from) {
 				affected = true
 				if to != "" {
+					// Trash and Markdown history can restore the original tag.
+					// Only the owner may lift its privacy exclusion.
+					if paths == &s.Never {
+						*paths = append(*paths, path)
+					}
 					(*paths)[i] = to + strings.TrimPrefix(path, from)
 				}
 			} else if inBranch(from, path) && !inBranch(to, path) {

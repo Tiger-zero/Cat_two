@@ -120,7 +120,7 @@ func TestMemoTagEditsThroughWeb(t *testing.T) {
 	requireCount(request(http.MethodPost, "/internal/tags/rename", ownerToken, rename), 2)
 	settings, err = ts.Service.Store.GetReviewSettings(ctx, owner.ID, time.Now())
 	require.NoError(t, err)
-	require.Equal(t, []string{"2027/09/project"}, settings.Never)
+	require.Equal(t, []string{"2027/08/project", "2027/09/project"}, settings.Never)
 	require.False(t, settings.NeedsReview)
 	merged := requireMemo(ownerToken, source, "Keep this #2027/09 note.\n\n`#2027/08` is code.")
 	require.ElementsMatch(t, []string{"2027", "2027/09"}, merged.GetTags())

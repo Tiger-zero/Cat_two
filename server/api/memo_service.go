@@ -444,7 +444,7 @@ func (s *APIService) UpdateMemo(ctx context.Context, request *apipb.UpdateMemoRe
 				return nil, status.Errorf(codes.Internal, "failed to list attachments")
 			}
 		}
-		requiredAttachmentIDs, err = s.resolveMemoAttachmentReferences(nextMemo.Content, finalAttachments)
+		requiredAttachmentIDs, err = s.resolveMemoAttachmentReferences(nextMemo.Content, finalAttachments, nextMemo.Content != memo.Content)
 		if err != nil {
 			return nil, err
 		}

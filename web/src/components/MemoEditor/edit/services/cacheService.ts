@@ -10,7 +10,7 @@ import type { StagedDraftFiles } from "./stagedDraftFiles";
 // A selection's shape depends on the editor mode it was taken in, so each one keeps its mode.
 const cursors = new Map<string, { selection: EditorSelection; mode: EditorMode }>();
 /** A sibling tab owns the shared draft. Keep this tab's branch separate until save or discard. */
-const recoveredDrafts = new Map<string, { raw: string; files: StagedDraftFiles; reopened: boolean }>();
+const recoveredDrafts = new Map<string, { raw: string; files: StagedDraftFiles; reopened: boolean; expected: string | null }>();
 const STRUCTURED_CACHE_ENTRY_KIND = "memos.editor-cache";
 const STRUCTURED_CACHE_ENTRY_VERSION = 4;
 
@@ -176,8 +176,11 @@ export const cacheService = {
 
   recoveredFiles: (key: string): StagedDraftFiles | undefined => recoveredDrafts.get(key)?.files,
 
-  preserveRecovery(key: string, draft: EditorDraft, files: StagedDraftFiles): void {
-    recoveredDrafts.set(key, { raw: serializeDraft(draft), files, reopened: false });
+  // A recovered editor must still compare against the shared draft it originally read.
+  recoveryBase: (key: string) => recoveredDrafts.get(key)?.expected,
+
+  preserveRecovery(key: string, draft: EditorDraft, files: StagedDraftFiles, expected: string | null): void {
+    recoveredDrafts.set(key, { raw: serializeDraft(draft), files, reopened: false, expected });
     window.addEventListener("beforeunload", warnAboutRecoveredDraft);
   },
 

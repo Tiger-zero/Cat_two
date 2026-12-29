@@ -1,6 +1,7 @@
 package api
 
 import (
+	"os"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -79,6 +80,37 @@ func TestMemoHistory(t *testing.T) {
 	require.Len(t, last.Versions, 1)
 	require.Equal(t, old.Revision, last.Versions[0].Revision)
 	require.Zero(t, last.NextBeforeRevision)
+
+	// A partial volume restore can leave a valid binding but no file. Even a
+	// preview loaded before the loss must not authorize the subsequent write.
+	ready, err := s.GetMemoVersion(ctx, get)
+	require.NoError(t, err)
+	require.True(t, ready.CanRestore)
+	image, err := s.Store.GetAttachment(ctx, &store.FindAttachment{UID: new("history-photo")})
+	require.NoError(t, err)
+	require.NotNil(t, image)
+	path := localAttachmentPath(s.Profile.Data, image.Reference)
+	require.NoError(t, os.Rename(path, path+".offline"))
+	restore.ExpectedRevision, restore.Memo.Content = current.Revision, ready.Content
+	_, err = s.UpdateMemo(ctx, restore)
+	require.Equal(t, codes.FailedPrecondition, status.Code(err))
+	missing, err := s.GetMemoVersion(ctx, get)
+	require.NoError(t, err)
+	require.Equal(t, second.Content, missing.Content)
+	require.False(t, missing.CanRestore)
+	// A bound file missing on disk does not affect versions without that image.
+	text, err := s.GetMemoVersion(ctx, &apipb.GetMemoVersionRequest{Parent: current.Name, Revision: old.Revision})
+	require.NoError(t, err)
+	require.True(t, text.CanRestore)
+	unchanged, err := s.GetMemo(ctx, &apipb.GetMemoRequest{Name: current.Name})
+	require.NoError(t, err)
+	require.Equal(t, current.Revision, unchanged.Revision)
+	require.Equal(t, current.Content, unchanged.Content)
+	requireMemoCreateRelation(t, unchanged, apipb.MemoRelation_REFERENCE, target.Name)
+	require.NoError(t, os.Rename(path+".offline", path))
+	ready, err = s.GetMemoVersion(ctx, get)
+	require.NoError(t, err)
+	require.True(t, ready.CanRestore)
 
 	// The old image is no longer bound. Only the original text can be copied.
 	detached, err := s.UpdateMemo(ctx, &apipb.UpdateMemoRequest{

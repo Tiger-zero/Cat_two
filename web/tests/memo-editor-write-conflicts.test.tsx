@@ -63,6 +63,88 @@ describe("editor retries and concurrent writes", () => {
     vi.resetAllMocks();
   });
 
+  it("waits for durable storage before submitting a review, including after reopening a recovered draft", async () => {
+    const reviewAnnotation = { day: "2026-12-24", expectedRevision: "r1", onConflict: vi.fn(), onConfirmed: vi.fn() };
+    cacheService.saveNow(draftKey, { content: "original", attachments: [] });
+    const first = mountEditor({ state: initialEditorState({ draftKey }), reviewAnnotation });
+    const { editor } = first.result.current;
+    act(() => editor.dispatch(editor.actions.updateContent("edited")));
+    const unavailable = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    try {
+      await act(() => first.result.current.save());
+      expect(clients.createReviewAnnotation).not.toHaveBeenCalled();
+      expect(first.result.current.getCreateAttempt()).toBeUndefined();
+    } finally {
+      unavailable.mockRestore();
+      first.unmount();
+    }
+    clients.createReviewAnnotation.mockImplementationOnce(({ create }) => {
+      expect(cacheService.loadDraft(draftKey).createAttempt?.id).toBe(create.memoId);
+      return { memoName: "memos/" + create.memoId };
+    });
+    const next = mountEditor({ state: initialEditorState({ draftKey }), reviewAnnotation });
+    expect(next.result.current.editor.getState().content).toBe("edited");
+    await act(() => next.result.current.save());
+    expect(reviewAnnotation.onConfirmed).toHaveBeenCalledOnce();
+    expect(cacheService.readForEditor(draftKey)).toBeNull();
+  });
+
+  it("never lets retries from a stale review tab bypass the other tab's submission", async () => {
+    const reviewAnnotation = { day: "2026-12-24", expectedRevision: "r1", onConflict: vi.fn(), onConfirmed: vi.fn() };
+    cacheService.saveNow(draftKey, { content: "shared", attachments: [] });
+    clients.createReviewAnnotation.mockRejectedValue(new ConnectError("timeout", Code.Unavailable));
+    const open = () => mountEditor({ state: initialEditorState({ draftKey }), reviewAnnotation });
+    const a = open();
+    const b = open();
+    await act(() => a.result.current.save());
+    const pending = cacheService.readRaw(draftKey);
+    await act(() => b.result.current.save());
+    await act(() => b.result.current.save());
+    b.unmount();
+    const reopened = open();
+    await act(() => reopened.result.current.save());
+    expect(clients.createReviewAnnotation).toHaveBeenCalledOnce();
+    expect(reopened.result.current.reviewConflict).toBe(true);
+    act(() => reopened.result.current.discardDraft());
+    expect(cacheService.readForEditor(draftKey)).toBe(pending);
+  });
+
+  it("lets the author end an already-edited submission without marking it read or losing the new text", async () => {
+    const reviewAnnotation = { day: "2026-12-24", expectedRevision: "r1", onConflict: vi.fn(), onConfirmed: vi.fn(), onPending: vi.fn() };
+    cacheService.saveNow(draftKey, { content: "original", attachments: [] });
+    clients.createReviewAnnotation.mockRejectedValueOnce(new ConnectError("lost", Code.Unavailable));
+    clients.createReviewAnnotation.mockRejectedValueOnce(new ConnectError("edited", Code.AlreadyExists));
+    const { result } = mountEditor({ state: initialEditorState({ draftKey }), reviewAnnotation });
+    await act(() => result.current.save());
+    const { editor } = result.current;
+    act(() => editor.dispatch(editor.actions.updateContent("my new text")));
+    await act(() => result.current.save());
+    const conflict = reviewAnnotation.onPending.mock.lastCall?.[0];
+    expect(conflict?.id).toBe(clients.createReviewAnnotation.mock.calls[0][0].create.memoId);
+    expect(cacheService.loadDraft(draftKey).createAttempt?.id).toBe(conflict.id);
+    act(() => editor.dispatch(editor.actions.setPendingInlineImageInsertions(1)));
+    expect(conflict.release()).toBe(false);
+    act(() => editor.dispatch(editor.actions.setPendingInlineImageInsertions(0)));
+    const unavailable = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new DOMException("full", "QuotaExceededError");
+    });
+    try {
+      expect(conflict.release()).toBe(false);
+      expect(result.current.getCreateAttempt()?.id).toBe(conflict.id);
+    } finally {
+      unavailable.mockRestore();
+    }
+    act(() => {
+      expect(conflict.release()).toBe(true);
+    });
+    expect(cacheService.loadDraft(draftKey).createAttempt).toBeUndefined();
+    expect(cacheService.load(draftKey)).toBe("my new text");
+    expect(clients.createReviewAnnotation).toHaveBeenCalledTimes(2);
+    expect(reviewAnnotation.onConfirmed).not.toHaveBeenCalled();
+  });
+
   it.each([true, false])("checks a lost review creation with its original snapshot after reload (changed: %s)", async (changed) => {
     const attachment = create(AttachmentSchema, { name: "attachments/photo", filename: "photo.png" });
     cacheService.saveNow(draftKey, { content: "first draft", attachments: [attachment] });
@@ -95,13 +177,22 @@ describe("editor retries and concurrent writes", () => {
     });
     if (changed) {
       const { editor } = second.result.current;
-      act(() => editor.dispatch(editor.actions.updateContent("second draft")));
+      act(() => {
+        const added = create(AttachmentSchema, { name: "attachments/new" });
+        editor.dispatch(editor.actions.updateContent("second draft\n![photo](/file/attachments/photo)"));
+        editor.dispatch(editor.actions.setMetadata({ attachments: [attachment, added] }));
+        editor.dispatch(editor.actions.setAttachmentOrder([added.name, attachment.name]));
+      });
     }
     await act(() => second.result.current.save());
     expect(clients.createReviewAnnotation.mock.calls[1][0]).toEqual(request);
     expect(clients.createMemo).not.toHaveBeenCalled();
     expect(reviewAnnotation.onConfirmed).toHaveBeenCalledWith(memoName, reviewAnnotation.day);
-    expect(cacheService.load(draftKey)).toBe(changed ? "second draft" : "");
+    expect(cacheService.load(draftKey).trim()).toBe(changed ? "second draft" : "");
+    if (changed) {
+      expect(cacheService.loadDraft(draftKey).attachments.map((a) => a.name)).toEqual(["attachments/new"]);
+      expect(cacheService.loadDraft(draftKey).attachmentOrder).toEqual(["attachments/new"]);
+    }
     expect(cacheService.loadDraft(draftKey).createAttempt).toBeUndefined();
   });
 

@@ -1,3 +1,4 @@
+import { Button } from "@usememos/ui";
 import copy from "copy-to-clipboard";
 import { type FocusEvent, Suspense, useCallback, useContext, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { DrawingSheet } from "@/components/DrawingSheet";
@@ -26,7 +27,7 @@ import {
   useMemoSave,
 } from "./hooks";
 import { useStagedDraftFiles } from "./hooks/useStagedDraftFiles";
-import { cacheService } from "./services";
+import { cacheService, validationService } from "./services";
 import { useEditorContext, useEditorSelector } from "./state";
 import { EditorToolbar } from "./Toolbar";
 import type { EditSessionProps } from "./types";
@@ -98,6 +99,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
   const reportDraftStorageError = useCallback(() => showErrorToast(t("editor.draft.storage-failed")), [t]);
   const {
     discardDraft: discardText,
+    reviewConflict,
     flushDraft,
     getBaseRevision,
     getFilesRevision,
@@ -106,6 +108,7 @@ export const EditSession: React.FC<EditSessionProps> = ({
     rebaseDraft,
     preserveDraft,
   } = useAutoSave(draftKey, isInitialized, memo, reportDraftStorageError, initialDraftRaw, reviewDraftRevision);
+  const canDiscardCopy = useEditorSelector((state) => reviewConflict && validationService.canSave(state, true).valid);
   const hasEditConflict = useRef(false);
   const staleDraftToast = useRef<string | undefined>(undefined);
   const warnedAboutStaleDraft = useRef(false);
@@ -384,6 +387,21 @@ export const EditSession: React.FC<EditSessionProps> = ({
           </div>
         )}
 
+        {reviewConflict && (
+          <div role="alert" className="flex flex-wrap items-center gap-2 mu-body">
+            {t("review-annotation.other-tab")}
+            <Button
+              variant="neutral"
+              disabled={!canDiscardCopy}
+              onClick={async () => {
+                await discardDraft();
+                onCancel?.();
+              }}
+            >
+              {t("review-annotation.discard-copy")}
+            </Button>
+          </div>
+        )}
         {/* Editor content grows to fill available space in focus mode */}
         <EditorContent
           ref={editorRef}

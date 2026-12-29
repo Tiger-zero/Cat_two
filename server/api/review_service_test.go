@@ -2,7 +2,9 @@ package api
 
 import (
 	"fmt"
+	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -234,4 +236,49 @@ func TestReviewRuleChanges(t *testing.T) {
 	hidden, err = s.GetReviewItem(ctx, request)
 	require.NoError(t, err)
 	require.Nil(t, hidden.Memo)
+}
+
+func TestReviewPrivacyAfterTagRenameAndRestore(t *testing.T) {
+	s := newIntegrationService(t)
+	owner := createSpaceTestUser(t.Context(), t, s, "review-owner", store.RoleUser)
+	ctx := auth.ApplyToContext(t.Context(), &auth.AuthResult{Claims: &auth.UserClaims{UserID: owner.ID, SessionID: "browser"}})
+	add := func(id, tag string) *apipb.Memo {
+		t.Helper()
+		memo, err := s.CreateMemo(ctx, &apipb.CreateMemoRequest{MemoId: id, Memo: &apipb.Memo{
+			Content: "#" + tag + " #shared", CreateTime: timestamppb.New(time.Unix(1, 0)),
+		}})
+		require.NoError(t, err)
+		return memo
+	}
+	add("moved", "private")
+	add("archived", "private/a")
+	history := add("history", "private/b")
+	sibling := add("sibling", "privateExtra")
+	_, err := s.SaveReviewRule(ctx, &apipb.SaveReviewRuleRequest{ExpectedVersion: 1, Rule: &apipb.ReviewRule{Count: 8}, Never: []string{"private"}})
+	require.NoError(t, err)
+	_, err = s.DeleteMemo(ctx, &apipb.DeleteMemoRequest{Name: "memos/archived"})
+	require.NoError(t, err)
+
+	w := httptest.NewRecorder()
+	s.renameMemoTag(w, httptest.NewRequestWithContext(ctx, http.MethodPost, "/internal/tags/rename", strings.NewReader(`{"oldName":"private","newName":"secret"}`)))
+	require.Equal(t, http.StatusOK, w.Code, "%s", w.Body)
+	require.Equal(t, http.StatusNoContent, runMemoTrashRequest(t, s, owner, http.MethodPost, "/internal/trash/archived/restore").Code)
+	previous, err := s.GetMemoVersion(ctx, &apipb.GetMemoVersionRequest{Parent: history.Name, Revision: 1})
+	require.NoError(t, err)
+	require.Equal(t, history.Content, previous.Content)
+	current, err := s.GetMemo(ctx, &apipb.GetMemoRequest{Name: history.Name})
+	require.NoError(t, err)
+	_, err = s.UpdateMemo(ctx, &apipb.UpdateMemoRequest{
+		ExpectedRevision: current.Revision, Memo: &apipb.Memo{Name: history.Name, Content: previous.Content},
+		UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"content"}},
+	})
+	require.NoError(t, err)
+
+	day, err := s.GetOrCreateDailyReview(ctx, &apipb.GetOrCreateDailyReviewRequest{})
+	require.NoError(t, err)
+	require.Len(t, day.Items, 1)
+	require.Equal(t, sibling.Name, day.Items[0].Memo)
+	related, err := s.ListRelatedMemos(ctx, &apipb.ListRelatedMemosRequest{Parent: sibling.Name})
+	require.NoError(t, err)
+	require.Empty(t, related.Memos)
 }

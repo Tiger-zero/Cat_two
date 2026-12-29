@@ -4,7 +4,11 @@ import { MemoEditor } from "@/components/MemoEditor";
 import { draftKeyFor } from "@/components/MemoEditor/edit/draftKey";
 import { cacheService } from "@/components/MemoEditor/edit/services/cacheService";
 import { findFirstStagedDraftKey } from "@/components/MemoEditor/edit/services/stagedDraftFiles";
-import { type ReviewAnnotation, ReviewAnnotationContext } from "@/components/MemoEditor/ReviewAnnotationContext";
+import {
+  type ReviewAnnotation,
+  ReviewAnnotationContext,
+  type ReviewSubmissionConflict,
+} from "@/components/MemoEditor/ReviewAnnotationContext";
 import { toast } from "@/lib/toast";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -62,15 +66,15 @@ export default function AnnotationEditorDialog({ memo, hideSourcePreview, trigge
     const raw = cacheService.readForEditor(key);
     if (raw) return cacheService.loadDraft(key, raw).createAttempt?.review ? "pending" : "draft";
   });
-  const [pending, setPending] = useState(restored === "pending");
+  const [pending, setPending] = useState<boolean | ReviewSubmissionConflict>(restored === "pending");
   const [approved, approve] = useState(restored ? undefined : memo.revision);
   const checked = memo.revision && memo.revision === approved;
   const submission = review && {
     // Recovery has no active day or approved revision. It can only verify a stored request.
     day: review.day ?? "",
     expectedRevision: review.day && checked ? memo.revision : undefined,
-    pending,
-    onPending: () => setPending(true),
+    pending: !!pending,
+    onPending: (conflict?: ReviewSubmissionConflict) => setPending(conflict ?? true),
     onConfirmed:
       review.day !== undefined
         ? review.onConfirmed
@@ -122,7 +126,27 @@ export default function AnnotationEditorDialog({ memo, hideSourcePreview, trigge
                 {t(review.expired ? "daily-review.expired" : "review-annotation.unavailable")}
               </Dialog.Description>
             )}
-            {pending ? (
+            {typeof pending === "object" ? (
+              <div role="alert" className="space-y-2 mu-body">
+                <p>{t("review-annotation.resolve")}</p>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="neutral"
+                    onClick={() => window.open(`/memos/${encodeURIComponent(pending.id)}`, "_blank", "noopener,noreferrer")}
+                  >
+                    {t("editor.draft.open-saved-memo")}
+                  </Button>
+                  <Button
+                    variant="neutral"
+                    onClick={() => {
+                      if (pending.release()) onClose();
+                    }}
+                  >
+                    {t("review-annotation.release")}
+                  </Button>
+                </div>
+              </div>
+            ) : pending ? (
               <p role="status" className="mu-body">
                 {t("review-annotation.unconfirmed")}
               </p>

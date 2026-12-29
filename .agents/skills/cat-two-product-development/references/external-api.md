@@ -37,7 +37,7 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 只有持有效网页登录会话的作者能查看未回收笔记的历史。两个只读方法都接收 `parent`（如 `memos/draft`）。MCP 写入也保留旧版本，MCP 工具目录不增加历史读取方法。[协议](../../../../proto/api/memo_service.proto) · [服务](../../../../server/api/memo_history.go)
 
 - `MemoService.ListMemoVersions` 按历史修订倒序只返回修订号和快照时间，默认每页 30 条，最多 100 条。把非零 `nextBeforeRevision` 作为下一次的 `beforeRevision`。
-- `MemoService.GetMemoVersion` 按 `revision` 读取一版 Markdown。`canRestore` 表示当前绑定可满足该版本的内嵌图片要求。缺失时只允许复制文字。
+- `MemoService.GetMemoVersion` 按 `revision` 读取一版 Markdown。`canRestore` 表示当前绑定可满足该版本的内嵌图片要求。本地文件还须存在、为普通文件且大小匹配。预览和正文变更时均检查，缺失时只允许复制文字。
 - 恢复用 `UpdateMemo` 提交名称、旧正文、当前笔记的 `expectedRevision` 和只含 `content` 的更新掩码。当前修订是完整的不透明字符串，不能用历史数字代替。提交时重新校验附件和修订，冲突后重新比较。创建时间、现有附件和手动关系保留。
 
 ## 今日回顾

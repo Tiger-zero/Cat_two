@@ -1,5 +1,5 @@
 import { equals } from "@bufbuild/protobuf";
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 import { type Memo, MemoRelationSchema } from "@/types/proto/api/memo_service_pb";
 import { matchesMemoDraftRevision, memoDraftRevision } from "../draftRevision";
@@ -80,9 +80,11 @@ export const useAutoSave = (
       createAttempt: attemptRef.current,
     };
   }, [getFilesRevision, store]);
+  const [reviewConflict, setReviewConflict] = useState(false);
+  const expected = useRef<string | null>(null);
   const preserveDraft = useCallback(() => {
     const { localFiles, attachmentOrder } = store.getState();
-    cacheService.preserveRecovery(key, readDraft(), snapshotDraftFiles(localFiles, attachmentOrder, getFilesRevision()));
+    cacheService.preserveRecovery(key, readDraft(), snapshotDraftFiles(localFiles, attachmentOrder, getFilesRevision()), expected.current);
   }, [getFilesRevision, key, readDraft, store]);
   const onDiscard = useRef<(() => void) | undefined>(undefined);
   const onFlush = useRef<(() => boolean) | undefined>(undefined);
@@ -90,12 +92,13 @@ export const useAutoSave = (
 
   useEffect(() => {
     if (!enabled) return;
-    let expected = initialDraftRaw === undefined ? cacheService.readRaw(key) : initialDraftRaw;
-    const storedBase = cacheService.loadDraft(key, expected).baseRevision;
+    const base = cacheService.recoveryBase(key);
+    expected.current = base !== undefined ? base : initialDraftRaw === undefined ? cacheService.readRaw(key) : initialDraftRaw;
+    const storedBase = cacheService.loadDraft(key, expected.current).baseRevision;
     let latest = readDraft();
     let timer: ReturnType<typeof setTimeout> | undefined;
     let hasDraft =
-      expected !== null &&
+      expected.current !== null &&
       (Boolean(reviewDraftRevision) || baselineRef.current === null || storedBase === baselineRef.current?.baseRevision);
     let changed = false;
     let discarded = false;
@@ -107,7 +110,7 @@ export const useAutoSave = (
         storageFailed = true;
         return false;
       }
-      expected = stored;
+      expected.current = stored;
       hasDraft = stored !== null;
       changed = false;
       storageFailed = false;
@@ -123,10 +126,10 @@ export const useAutoSave = (
       }
       const baseline = baselineRef.current;
       if (!baseline || !sameDraft(latest, baseline)) {
-        if (!reportWrite(cacheService.saveNow(key, latest, expected))) preserveDraft();
+        if (!reportWrite(cacheService.saveNow(key, latest, expected.current))) preserveDraft();
         return true;
       }
-      return hasDraft ? reportWrite(cacheService.clear(key, expected)) : true;
+      return hasDraft ? reportWrite(cacheService.clear(key, expected.current)) : true;
     };
     const unsubscribe = store.subscribe(() => {
       const state = store.getState();
@@ -153,18 +156,14 @@ export const useAutoSave = (
 
     onDiscard.current = () => {
       discarded = true;
+      const submittedReview = attemptRef.current?.review;
       attemptRef.current = undefined;
       clearTimeout(timer);
       if (cacheService.recoveredFiles(key)) {
         cacheService.discardRecovery(key);
-        hasDraft = false;
-      } else if (hasDraft) {
-        const removed = cacheService.clear(key, expected);
-        if (removed === null) {
-          expected = null;
-          hasDraft = false;
-        }
+        if (!submittedReview) return;
       }
+      if (hasDraft && cacheService.clear(key, expected.current) === null) reportWrite(null);
     };
     onFlush.current = flushDraft;
     onRecordAttempt.current = (attempt) => {
@@ -174,21 +173,31 @@ export const useAutoSave = (
       discarded = false;
       changed = true;
       clearTimeout(timer);
-      if (cacheService.recoveredFiles(key)) {
+      const review = attempt?.review || previous?.review;
+      if (!review && cacheService.recoveredFiles(key)) {
         preserveDraft();
         changed = false;
         return true;
       }
-      const result = cacheService.saveSubmission(key, latest, expected);
-      if (result.kind === "saved") return reportWrite(result.raw);
-      reportWrite(undefined);
-      // Storage failure leaves retries safe in this tab. An observed newer draft belongs to another tab.
-      if (result.kind === "conflict") {
+      const result = cacheService.saveSubmission(key, latest, expected.current);
+      if (result.kind === "saved") {
+        reportWrite(result.raw);
+        if (review && cacheService.recoveredFiles(key)) {
+          setReviewConflict(false);
+          if (store.getState().localFiles.length) preserveDraft();
+          else cacheService.discardRecovery(key);
+        }
+        return true;
+      }
+      if (!attempt?.review) reportWrite(undefined);
+      // Never allow an uncommitted review ID to become a replayable request.
+      if (review && result.kind === "conflict") setReviewConflict(true);
+      if (review || result.kind === "conflict") {
         attemptRef.current = previous;
         latest = readDraft();
       }
       preserveDraft();
-      return result.kind === "unavailable";
+      return !review && result.kind === "unavailable";
     };
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") flushDraft();
@@ -225,5 +234,15 @@ export const useAutoSave = (
     baselineRef.current = baselineFor(updated);
   }, []);
 
-  return { discardDraft, flushDraft, getBaseRevision, getFilesRevision, getCreateAttempt, recordCreateAttempt, rebaseDraft, preserveDraft };
+  return {
+    discardDraft,
+    reviewConflict,
+    flushDraft,
+    getBaseRevision,
+    getFilesRevision,
+    getCreateAttempt,
+    recordCreateAttempt,
+    rebaseDraft,
+    preserveDraft,
+  };
 };

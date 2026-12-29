@@ -122,7 +122,7 @@ func TestReviewTagEdit(t *testing.T) {
 	db, owner, _ := dailyFixture(t)
 	ctx, now := t.Context(), time.Now()
 	rule := store.ReviewRule{Count: 8, Include: []string{"工作/项目", "工作室"}}
-	first, err := db.SaveReviewSettings(ctx, owner, now, 1, rule, []string{"工作/保密"})
+	first, err := db.SaveReviewSettings(ctx, owner, now, 1, rule, []string{"工作/保密", "新/工作/保密"})
 	require.NoError(t, err)
 	batch, err := Daily(ctx, db, owner, now, "", "", 0)
 	require.NoError(t, err)
@@ -145,7 +145,7 @@ func TestReviewTagEdit(t *testing.T) {
 	require.False(t, moved.NeedsReview)
 	require.ElementsMatch(t, []string{"新/工作/项目", "工作室"}, moved.Current.Include)
 	require.Equal(t, []string{"新/工作"}, moved.Pending.Exclude)
-	require.Equal(t, []string{"新/工作/保密"}, moved.Never)
+	require.Equal(t, []string{"工作/保密", "新/工作/保密"}, moved.Never)
 	_, err = db.WithReviewTagEdit(ctx, owner, "新/工作", "", edit)
 	require.NoError(t, err)
 	paused, err := db.GetReviewSettings(ctx, owner, now)

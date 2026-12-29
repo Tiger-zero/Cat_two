@@ -96,6 +96,9 @@ func (s *Store) prepareSQLiteSchema(ctx context.Context, db *sql.DB) error {
 		if _, err := tx.ExecContext(ctx, historyMigration); err != nil {
 			return errors.Wrap(err, "install memo history")
 		}
+		if err := checkSQLiteObjects(ctx, tx, SQLiteFileVersion); err != nil {
+			return err
+		}
 		if _, err := tx.ExecContext(ctx, `UPDATE system_setting
 			SET value = json_set(json_remove(value, '$.schema_version'), '$.schemaVersion', ?) WHERE name = 'BASIC'`, CurrentSchemaVersion); err != nil {
 			return errors.Wrap(err, "update SQLite schema setting")
@@ -108,6 +111,9 @@ func (s *Store) prepareSQLiteSchema(ctx context.Context, db *sql.DB) error {
 
 	if _, err := tx.ExecContext(ctx, sqliteSchema); err != nil {
 		return errors.Wrap(err, "initialize Cat_two SQLite schema")
+	}
+	if err := checkSQLiteObjects(ctx, tx, SQLiteFileVersion); err != nil {
+		return err
 	}
 	if _, err := tx.ExecContext(ctx, fmt.Sprintf("PRAGMA application_id = %d; PRAGMA user_version = %d", SQLiteApplicationID, SQLiteFileVersion)); err != nil {
 		return errors.Wrap(err, "stamp SQLite schema")
@@ -202,6 +208,32 @@ func readSQLiteSchemaVersion(ctx context.Context, db schemaQueryer) (int, error)
 	if err := protojson.Unmarshal([]byte(value), setting); err != nil || setting.SchemaVersion != expected {
 		return 0, ErrUnsupportedSchema
 	}
+	if err := checkSQLiteObjects(ctx, db, fileVersion); err != nil {
+		return 0, err
+	}
+	return fileVersion, nil
+}
+
+// Check the source before migration and the result before stamping the version.
+func checkSQLiteObjects(ctx context.Context, db schemaQueryer, fileVersion int) error {
+	if fileVersion >= preHistoryFileVersion {
+		// Both the memo and its position must be unique within one user's day.
+		var valid bool
+		err := db.QueryRowContext(ctx, `SELECT
+			(SELECT json_group_array(name ORDER BY pk) FILTER (WHERE pk > 0) = json_array('user_id','day')
+				AND count(*) FILTER (WHERE name = 'version') = 1 FROM pragma_table_info('review_day'))
+			AND (SELECT json_group_array(name ORDER BY pk) FILTER (WHERE pk > 0) = json_array('user_id','day','memo_id')
+				AND count(*) FILTER (WHERE name IN ('position','state','processed_ts')) = 3 FROM pragma_table_info('review_item'))
+			AND EXISTS (SELECT 1 FROM pragma_index_list('review_item') AS i
+				WHERE i."unique" AND NOT i.partial AND (SELECT json_group_array(name ORDER BY seqno)
+					FROM pragma_index_info(i.name)) = json_array('user_id','day','position'))`).Scan(&valid)
+		if err != nil {
+			return errors.Wrap(err, "inspect daily review schema")
+		}
+		if !valid {
+			return errors.Wrap(ErrUnsupportedSchema, "incomplete daily review schema")
+		}
+	}
 	// Refuse a damaged current schema before an edit can bypass the snapshot.
 	if fileVersion == SQLiteFileVersion {
 		var objects int
@@ -209,11 +241,11 @@ func readSQLiteSchemaVersion(ctx context.Context, db schemaQueryer) (int, error)
 			WHERE (type='table' AND name='memo_version') OR
 			(type='trigger' AND tbl_name='memo' AND name IN ('snapshot_memo_content','delete_memo_versions'))`).Scan(&objects)
 		if err != nil {
-			return 0, errors.Wrap(err, "inspect memo history schema")
+			return errors.Wrap(err, "inspect memo history schema")
 		}
 		if objects != 3 {
-			return 0, errors.Wrap(ErrUnsupportedSchema, "incomplete memo history schema")
+			return errors.Wrap(ErrUnsupportedSchema, "incomplete memo history schema")
 		}
 	}
-	return fileVersion, nil
+	return nil
 }

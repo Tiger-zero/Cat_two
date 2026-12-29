@@ -64,7 +64,7 @@ Markdown submitted through the API or MCP uses the same rendering as notes writt
 
 The editor stores the creation ID and submitted snapshot before sending a new note or comment. A retry after a reload uses the same request and reuses the original creation time if the server already saved the note. When browser storage is unavailable, the editor keeps that ID in memory for retries in the same tab. An edit carries the memo's server revision. If the server rejects a stale revision, the draft and pending files can be opened again through **Review saved draft**, which fetches the current memo before restoring the draft for review.
 
-Review annotations reuse the editor with a separate draft per account and source. The draft keeps the original creation request until the server confirms its resource name. A changed source requires confirmation. After midnight the source menu can recover the draft or reconcile a lost response. Only a confirmed creation in the same review day can trigger a separate progress update. While the review is open, the underlying feed also suspends external images and link cards.
+Review annotations reuse the editor with a separate draft per account and source. A review annotation requires a durable request ID before submission. Recovery keeps the last observed shared draft for conflict detection. A verified submission keeps its attachments, so a follow-up draft only retains new files. A changed source requires confirmation. After midnight the source menu can recover the draft or reconcile a lost response. Only a confirmed creation in the same review day can trigger a separate progress update. While the review is open, the underlying feed also suspends external images and link cards.
 
 ### Attachments and links
 

@@ -64,7 +64,7 @@ func (s *APIService) ListMemoVersions(ctx context.Context, req *apipb.ListMemoVe
 }
 
 // GetMemoVersion reads Markdown only. UpdateMemo rechecks the revision and
-// actual attachment bindings when the author confirms a content-only restore.
+// attachment bindings and local files when the author confirms a content-only restore.
 func (s *APIService) GetMemoVersion(ctx context.Context, req *apipb.GetMemoVersionRequest) (*apipb.MemoVersion, error) {
 	memo, err := s.historyParent(ctx, req.GetParent())
 	if err != nil {
@@ -86,7 +86,10 @@ func (s *APIService) GetMemoVersion(ctx context.Context, req *apipb.GetMemoVersi
 	}
 	resp := memoVersionInfo(v)
 	resp.Content = v.Content
-	_, err = s.resolveMemoAttachmentReferences(v.Content, files)
+	_, err = s.resolveMemoAttachmentReferences(v.Content, files, true)
+	if err != nil && status.Code(err) != codes.InvalidArgument && status.Code(err) != codes.FailedPrecondition {
+		return nil, err
+	}
 	resp.CanRestore = err == nil
 	return resp, nil
 }

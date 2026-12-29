@@ -200,7 +200,7 @@ func (s *APIService) prepareMemoCreate(ctx context.Context, user *store.User, in
 	if err != nil {
 		return nil, err
 	}
-	requiredAttachmentIDs, err := s.resolveMemoAttachmentReferences(memo.Content, attachments.normalized)
+	requiredAttachmentIDs, err := s.resolveMemoAttachmentReferences(memo.Content, attachments.normalized, false)
 	if err != nil {
 		return nil, err
 	}

@@ -13,6 +13,7 @@ import { showErrorToast, toast } from "@/lib/toast";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import { type Memo, MemoSchema } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
+import { extractAttachmentUIDFromName, removeManagedAttachmentReferences } from "@/utils/managed-attachment";
 import type { ReviewAnnotation } from "../../ReviewAnnotationContext";
 import { matchesMemoDraftRevision } from "../draftRevision";
 import { errorService, memoService, validationService } from "../services";
@@ -142,7 +143,10 @@ export function useMemoSave({
             memo,
             review: { day: reviewAnnotation.day, expectedRevision: reviewAnnotation.expectedRevision },
           };
-          if (!recordCreateAttempt?.(attempt)) throw new DraftSubmissionStorageError();
+          // Serialize the compare-and-write across tabs where Web Locks are available.
+          const reserve = () => recordCreateAttempt?.(attempt);
+          const saved = navigator.locks ? await navigator.locks.request("memos.review-annotation", reserve) : reserve();
+          if (!saved) throw new DraftSubmissionStorageError();
           return createMemo(attempt);
         }
         const previous = pendingCreate?.memo;
@@ -163,6 +167,31 @@ export function useMemoSave({
         }
         return createMemo({ memo, parent, id: createID });
       },
+    };
+
+    const openSavedAction = (id: string) => ({
+      children: t("editor.draft.open-saved-memo"),
+      onClick: () => window.open(`/memos/${encodeURIComponent(id)}`, "_blank", "noopener,noreferrer"),
+    });
+
+    // A follow-up draft cannot bind files from the original submission again.
+    const finishReviewAttempt = (submitted: Memo) => {
+      const current = getState();
+      if (submitted.attachments.length) {
+        const bound = new Set(submitted.attachments.map((file) => file.name));
+        const uids = new Set([...bound].flatMap((name) => extractAttachmentUIDFromName(name) ?? []));
+        dispatch(actions.updateContent(removeManagedAttachmentReferences(current.content, uids)));
+        dispatch(actions.setMetadata({ attachments: current.metadata.attachments.filter((file) => !bound.has(file.name)) }));
+        dispatch(actions.setAttachmentOrder(current.attachmentOrder.filter((name) => !bound.has(name))));
+        if (current.localFiles.length) {
+          // An edited drawing now needs a new upload rather than replacing a saved attachment.
+          const files = current.localFiles.map((file) =>
+            file.replaces && bound.has(file.replaces) ? { ...file, replaces: undefined } : file,
+          );
+          dispatch(actions.setLocalFiles(files));
+        }
+      }
+      return recordCreateAttempt?.(undefined) ?? false;
     };
 
     try {
@@ -192,8 +221,12 @@ export function useMemoSave({
 
       const current = getState();
       if (replay && (current.localFiles.length || !equals(MemoSchema, replay.memo, createMemoPayload(current, annotationOf)))) {
-        recordCreateAttempt?.(undefined);
-        toast.add({ title: t("review-annotation.edits-kept"), type: "warning" });
+        if (!finishReviewAttempt(replay.memo)) return;
+        toast.add({
+          title: t("review-annotation.edits-kept"),
+          type: "warning",
+          actionProps: openSavedAction(replay.id),
+        });
       } else {
         // Prevent the autosave unmount flush from restoring the saved draft.
         await discardDraft();
@@ -217,15 +250,30 @@ export function useMemoSave({
         void queryClient.invalidateQueries({ queryKey: attachmentKeys.lists() });
         void queryClient.invalidateQueries({ queryKey: userKeys.stats() });
       }
-      if (reviewAnnotation && getCreateAttempt?.()?.review && !(error instanceof DraftSubmissionStorageError)) {
+      const attempt = getCreateAttempt?.();
+      if (reviewAnnotation && attempt?.review && !(error instanceof DraftSubmissionStorageError)) {
         const code = ConnectError.from(error).code;
+        if (code === Code.AlreadyExists) {
+          reviewAnnotation.onPending?.({
+            id: attempt.id,
+            release: () => {
+              if (getCreateAttempt?.()?.id !== attempt.id) return false;
+              const check = validationService.canSave(getState(), true);
+              if (!check.valid) {
+                showErrorToast(t(check.reason ?? "editor.validation.cannot-save"));
+                return false;
+              }
+              return finishReviewAttempt(attempt.memo);
+            },
+          });
+          return;
+        }
         if ([Code.Aborted, Code.FailedPrecondition, Code.PermissionDenied, Code.NotFound, Code.InvalidArgument].includes(code)) {
-          recordCreateAttempt?.(undefined);
-          reviewAnnotation.onConflict();
+          if (recordCreateAttempt?.(undefined)) reviewAnnotation.onConflict();
           return;
         }
         reviewAnnotation.onPending?.();
-        showErrorToast(t(code === Code.AlreadyExists ? "review-annotation.conflict" : "review-annotation.unconfirmed"));
+        showErrorToast(t("review-annotation.unconfirmed"));
         return;
       }
       if (error instanceof MemoChangedError || (error instanceof ConnectError && error.code === Code.Aborted)) {
@@ -234,19 +282,15 @@ export function useMemoSave({
         return;
       }
       if (error instanceof DraftSubmissionStorageError) {
-        showErrorToast(t("editor.draft.submission-storage-failed"));
+        showErrorToast(t(reviewAnnotation ? "review-annotation.storage-failed" : "editor.draft.submission-storage-failed"));
         return;
       }
       if (createID && error instanceof ConnectError && error.code === Code.AlreadyExists) {
-        const memoPath = `/memos/${encodeURIComponent(createID)}`;
         toast.add({
           title: t("editor.draft.create-conflict"),
           type: "warning",
           timeout: 0,
-          actionProps: {
-            children: t("editor.draft.open-saved-memo"),
-            onClick: () => window.open(memoPath, "_blank", "noopener,noreferrer"),
-          },
+          actionProps: openSavedAction(createID),
         });
         return;
       }

@@ -312,7 +312,7 @@ func (i *memoImporter) bindAttachments(memo *store.Memo, content string, names [
 		if err != nil {
 			return err
 		}
-		required, err := i.service.resolveMemoAttachmentReferences(content, prepared.normalized)
+		required, err := i.service.resolveMemoAttachmentReferences(content, prepared.normalized, false)
 		if err != nil {
 			return err
 		}

@@ -59,6 +59,10 @@ const preHistoryFixture = `
 	DROP TRIGGER delete_memo_versions;
 	DROP TABLE memo_version;`
 
+const reviewOnlyFixture = preHistoryFixture + `
+	UPDATE system_setting SET value = '{"schemaVersion":"26.12.27"}' WHERE name = 'BASIC';
+	PRAGMA user_version = 261227;`
+
 const preReviewFixture = preHistoryFixture + `
 	DROP TABLE review_item;
 	DROP TABLE review_day;`
@@ -87,10 +91,8 @@ func TestSQLiteMemoHistoryUpgrade(t *testing.T) {
 	}
 	fresh := historySchema(before)
 	db := before.GetDriver().GetDB()
-	_, err := db.ExecContext(ctx, preHistoryFixture+`
+	_, err := db.ExecContext(ctx, reviewOnlyFixture+`
 		INSERT INTO review_day (user_id, day) VALUES (1, '2026-12-27');
-		UPDATE system_setting SET value = '{"schemaVersion":"26.12.27"}' WHERE name = 'BASIC';
-		PRAGMA user_version = 261227;
 		CREATE TRIGGER delete_memo_versions AFTER DELETE ON memo BEGIN SELECT 1; END;`)
 	require.NoError(t, err)
 	// A collision on the last trigger must roll back the entire upgrade.
@@ -111,6 +113,43 @@ func TestSQLiteMemoHistoryUpgrade(t *testing.T) {
 	require.NoError(t, err)
 	require.ErrorIs(t, after.CheckSchemaCurrent(ctx), store.ErrUnsupportedSchema)
 	require.ErrorIs(t, after.InitializeSchema(ctx), store.ErrUnsupportedSchema)
+}
+
+func TestSQLiteRejectsIncompleteReviewSchema(t *testing.T) {
+	const itemColumns = `DROP TABLE review_item;
+		CREATE TABLE review_item(user_id INTEGER NOT NULL, day TEXT NOT NULL, memo_id INTEGER NOT NULL,
+			position INTEGER NOT NULL, state INTEGER NOT NULL DEFAULT 0, processed_ts INTEGER, `
+	for name, damage := range map[string]string{
+		"before history upgrade": reviewOnlyFixture + "DROP TABLE review_item",
+		"missing item table":     "DROP TABLE review_item",
+		"missing day table":      "DROP TABLE review_day",
+		"missing item column":    "ALTER TABLE review_item DROP COLUMN processed_ts",
+		"missing day key": `DROP TABLE review_day;
+			CREATE TABLE review_day(user_id INTEGER NOT NULL, day TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1)`,
+		"missing memo key":     itemColumns + "UNIQUE(user_id, day, position))",
+		"missing position key": itemColumns + "PRIMARY KEY(user_id, day, memo_id))",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			ctx := t.Context()
+			st := openMemoBodyStore(t, getTestingProfile(t))
+			db := st.GetDriver().GetDB()
+			_, err := db.ExecContext(ctx, damage)
+			require.NoError(t, err)
+			// Both version markers and the schema must survive a rejected upgrade.
+			snapshot := func() string {
+				t.Helper()
+				var result string
+				require.NoError(t, db.QueryRowContext(ctx, `SELECT json_array(user_version, value, schema_version)
+					FROM pragma_user_version(), system_setting, pragma_schema_version() WHERE name = 'BASIC'`).Scan(&result))
+				return result
+			}
+			before := snapshot()
+			require.ErrorIs(t, st.InitializeSchema(ctx), store.ErrUnsupportedSchema)
+			require.ErrorIs(t, st.CheckSchemaCurrent(ctx), store.ErrUnsupportedSchema)
+			require.Equal(t, before, snapshot())
+		})
+	}
 }
 
 func TestSQLiteDailyReviewUpgrade(t *testing.T) {

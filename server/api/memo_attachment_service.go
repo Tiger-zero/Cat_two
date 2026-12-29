@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"net/url"
+	"os"
 	"slices"
 	"strings"
 	"time"
@@ -44,7 +45,7 @@ func (s *APIService) SetMemoAttachments(ctx context.Context, request *apipb.SetM
 	if err != nil {
 		return nil, err
 	}
-	requiredAttachmentIDs, err := s.resolveMemoAttachmentReferences(memo.Content, prepared.normalized)
+	requiredAttachmentIDs, err := s.resolveMemoAttachmentReferences(memo.Content, prepared.normalized, false)
 	if err != nil {
 		return nil, err
 	}
@@ -355,7 +356,9 @@ func (s *APIService) normalizeMemoAttachmentRequest(
 	return normalized, nil
 }
 
-func (s *APIService) resolveMemoAttachmentReferences(content string, attachments []*store.Attachment) ([]int32, error) {
+// History previews and content edits must also verify the referenced files.
+// Imports can still be staging replacement files outside the current bindings.
+func (s *APIService) resolveMemoAttachmentReferences(content string, attachments []*store.Attachment, checkFiles bool) ([]int32, error) {
 	references, err := s.extractManagedAttachmentReferences(content)
 	if err != nil {
 		return nil, err
@@ -376,6 +379,15 @@ func (s *APIService) resolveMemoAttachmentReferences(content string, attachments
 		}
 		if attachment.StorageType == storepb.AttachmentStorageType_EXTERNAL {
 			return nil, status.Errorf(codes.InvalidArgument, "external attachment %s cannot be used as a managed memo image", reference.UID)
+		}
+		if checkFiles && attachment.StorageType == storepb.AttachmentStorageType_LOCAL {
+			info, err := os.Stat(localAttachmentPath(s.Profile.Data, attachment.Reference))
+			if err != nil && !os.IsNotExist(err) {
+				return nil, status.Error(codes.Unavailable, "failed to check managed image file")
+			}
+			if err != nil || !info.Mode().IsRegular() || info.Size() != attachment.Size {
+				return nil, status.Errorf(codes.FailedPrecondition, "managed image attachment %s is unavailable", reference.UID)
+			}
 		}
 		requiredAttachmentIDs = append(requiredAttachmentIDs, attachment.ID)
 	}
