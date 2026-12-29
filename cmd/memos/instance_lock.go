@@ -2,11 +2,11 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"net/url"
 	"path/filepath"
 	"slices"
 
+	sqlitedriver "github.com/ncruces/go-sqlite3/driver"
 	"github.com/pkg/errors"
 
 	"github.com/usememos/memos/internal/profile"
@@ -57,7 +57,7 @@ func lockInstance(ctx context.Context, p *profile.Profile) (func(), error) {
 
 func lockSQLiteFile(ctx context.Context, path string) (func(), error) {
 	uri := url.URL{Path: filepath.ToSlash(path)}
-	db, err := sql.Open("sqlite", "file:"+uri.EscapedPath()+"?_txlock=immediate&_pragma=busy_timeout(0)")
+	db, err := sqlitedriver.Open("file:" + uri.EscapedPath() + "?_txlock=immediate&_pragma=busy_timeout(0)")
 	if err != nil {
 		return nil, err
 	}

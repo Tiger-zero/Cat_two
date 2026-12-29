@@ -3,7 +3,6 @@ package fileserver
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"io"
@@ -12,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	sqlitedriver "github.com/ncruces/go-sqlite3/driver"
 	"github.com/stretchr/testify/require"
 
 	"github.com/usememos/memos/core/memoexport"
@@ -161,7 +161,7 @@ func TestServeMemoExport_OmitsLegacyForeignCommentParent(t *testing.T) {
 	require.NoError(t, err)
 	parent, err := svc.Store.CreateMemo(ctx, &store.Memo{UID: "legacy-parent", CreatorID: other.ID, Content: "someone else's memo", Visibility: store.Public})
 	require.NoError(t, err)
-	db, err := sql.Open("sqlite", svc.Profile.DSN)
+	db, err := sqlitedriver.Open(svc.Profile.DSN)
 	require.NoError(t, err)
 	defer db.Close()
 	_, err = db.ExecContext(ctx, "INSERT INTO memo_relation (memo_id, related_memo_id, type) VALUES (?, ?, ?)", comment.ID, parent.ID, store.MemoRelationComment)

@@ -5,13 +5,13 @@ import (
 	"database/sql"
 	"encoding/binary"
 	"io"
+	"net/url"
 	"os"
+	"path/filepath"
 	"strings"
 
+	sqlitedriver "github.com/ncruces/go-sqlite3/driver"
 	"github.com/pkg/errors"
-
-	// Note: modernc.org/sqlite driver is imported in functions.go where
-	// RegisterScalarFunction is used. No blank import needed here.
 
 	profilepkg "github.com/usememos/memos/internal/profile"
 	"github.com/usememos/memos/store"
@@ -31,14 +31,6 @@ func NewDB(profile *profilepkg.Profile) (store.Driver, error) {
 		return nil, errors.New("dsn required")
 	}
 
-	if err := ensureUnicodeLowerRegistered(); err != nil {
-		return nil, errors.Wrap(err, "failed to register sqlite unicode lower function")
-	}
-
-	if err := ensureRegexpRegistered(); err != nil {
-		return nil, errors.Wrap(err, "failed to register sqlite regexp function")
-	}
-
 	path, err := profilepkg.SQLiteDatabasePath(profile.DSN)
 	if err != nil {
 		return nil, err
@@ -47,20 +39,54 @@ func NewDB(profile *profilepkg.Profile) (store.Driver, error) {
 		return nil, err
 	}
 
-	// The schema check runs before enabling WAL. Transactions take their write
-	// lock up front so read-before-write operations honor busy_timeout.
-	separator := "?"
-	if strings.Contains(profile.DSN, "?") {
-		separator = "&"
+	dsn, err := connectionURI(profile.DSN)
+	if err != nil {
+		return nil, err
 	}
-	sqliteDB, err := sql.Open("sqlite", profile.DSN+separator+"_pragma=foreign_keys(0)&_pragma=busy_timeout(10000)&_pragma=mmap_size(0)&_txlock=immediate")
+	sqliteDB, err := sqlitedriver.Open(dsn, registerFunctions)
 	if err != nil {
 		return nil, errors.Wrap(err, "open Cat_two SQLite database")
 	}
+	if path == ":memory:" {
+		// This engine has no shared cache. A second connection would see an empty database.
+		sqliteDB.SetMaxOpenConns(1)
+	}
+	return &DB{db: sqliteDB, profile: profile}, nil
+}
 
-	driver := DB{db: sqliteDB, profile: profile}
-
-	return &driver, nil
+// connectionURI preserves the distinction between plain paths and SQLite file: URIs.
+// On plain paths only driver options apply, so e.g. ?mode=memory cannot redirect writes.
+func connectionURI(dsn string) (string, error) {
+	isURI := strings.HasPrefix(dsn, "file:")
+	if isURI {
+		dsn, _, _ = strings.Cut(dsn, "#")
+	}
+	base, raw, _ := strings.Cut(dsn, "?")
+	options, err := url.ParseQuery(raw)
+	if err != nil {
+		return "", errors.Wrap(err, "invalid SQLite connection options")
+	}
+	if !isURI {
+		uri := url.URL{Path: filepath.ToSlash(base)}
+		base = "file:" + uri.EscapedPath()
+	}
+	for key := range options {
+		if key == "_pragma" || key == "_txlock" || key == "vfs" {
+			continue
+		}
+		if strings.HasPrefix(key, "_") {
+			return "", errors.Errorf("unsupported SQLite driver option %q", key)
+		}
+		if !isURI {
+			options.Del(key)
+		}
+	}
+	if !options.Has("_txlock") {
+		options.Set("_txlock", "immediate")
+	}
+	// Keep FULL durability when the schema check later enables WAL.
+	options["_pragma"] = append(options["_pragma"], "busy_timeout(10000)", "foreign_keys(0)", "mmap_size(0)", "synchronous(FULL)")
+	return base + "?" + options.Encode(), nil
 }
 
 func (d *DB) GetDB() *sql.DB {

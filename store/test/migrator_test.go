@@ -1,11 +1,11 @@
 package test
 
 import (
-	"database/sql"
 	"os"
 	"path/filepath"
 	"testing"
 
+	sqlitedriver "github.com/ncruces/go-sqlite3/driver"
 	"github.com/stretchr/testify/require"
 
 	storepb "github.com/usememos/memos/proto/gen/store"
@@ -173,9 +173,9 @@ func TestSQLiteDailyReviewUpgrade(t *testing.T) {
 			// Fail on the second table, then retry. A partial upgrade would
 			// leave review_day or the earlier cleanup migration installed.
 			db := before.GetDriver().GetDB()
-			_, err := db.ExecContext(ctx, fixture+`
-				CREATE TABLE review_item (conflict INTEGER);
-				UPDATE system_setting SET value = json_object('schemaVersion', ?) WHERE name = 'BASIC'`, version)
+			_, err := db.ExecContext(ctx, fixture+"CREATE TABLE review_item (conflict INTEGER)")
+			require.NoError(t, err)
+			_, err = db.ExecContext(ctx, "UPDATE system_setting SET value = json_object('schemaVersion', ?) WHERE name = 'BASIC'", version)
 			require.NoError(t, err)
 			require.ErrorContains(t, before.InitializeSchema(ctx), "install daily review tables")
 			require.ErrorContains(t, before.CheckSchemaCurrent(ctx), "upgrade")
@@ -265,7 +265,7 @@ func TestSQLiteRejectsOlderDatabaseWithoutWriting(t *testing.T) {
 	t.Parallel()
 	ctx := t.Context()
 	p := getTestingProfile(t)
-	legacy, err := sql.Open("sqlite", p.DSN)
+	legacy, err := sqlitedriver.Open(p.DSN)
 	require.NoError(t, err)
 	_, err = legacy.ExecContext(ctx, `
 		CREATE TABLE system_setting (name TEXT NOT NULL, value TEXT NOT NULL);

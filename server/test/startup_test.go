@@ -22,9 +22,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	// sqlite driver.
-	_ "modernc.org/sqlite"
-
 	"github.com/usememos/memos/core/configuration"
 	coreuser "github.com/usememos/memos/core/user"
 	"github.com/usememos/memos/internal/profile"

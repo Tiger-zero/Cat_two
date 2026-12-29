@@ -4,7 +4,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
 	"io"
@@ -16,8 +15,8 @@ import (
 	"strings"
 	"time"
 
+	sqlitedriver "github.com/ncruces/go-sqlite3/driver"
 	"golang.org/x/net/html"
-	_ "modernc.org/sqlite" // Register the same database/sql driver used by the application.
 )
 
 const (
@@ -197,7 +196,7 @@ func fetch(ctx context.Context, client *http.Client, url string) (io.Reader, err
 
 func run(ctx context.Context, client *http.Client, stdout, summary io.Writer, actions bool) error {
 	r := result{Current: "未知", Latest: "未知"}
-	db, err := sql.Open("sqlite", ":memory:")
+	db, err := sqlitedriver.Open(":memory:")
 	if err == nil {
 		defer db.Close()
 		err = db.QueryRowContext(ctx, "SELECT sqlite_version()").Scan(&r.Current)

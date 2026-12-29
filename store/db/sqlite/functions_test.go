@@ -8,8 +8,6 @@ import (
 )
 
 func TestRegexpFunctionMatches(t *testing.T) {
-	require.NoError(t, ensureRegexpRegistered())
-
 	re, err := compileRegexp(`^v\d+$`)
 	require.NoError(t, err)
 	require.True(t, re.MatchString("v12"))

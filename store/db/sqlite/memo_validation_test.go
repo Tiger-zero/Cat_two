@@ -2,16 +2,16 @@ package sqlite
 
 import (
 	"context"
-	"database/sql"
 	"testing"
 
+	sqlitedriver "github.com/ncruces/go-sqlite3/driver"
 	"github.com/stretchr/testify/require"
 
 	"github.com/usememos/memos/store"
 )
 
 func TestValidateSQLiteMemoCreatePreservesQueryErrors(t *testing.T) {
-	db, err := sql.Open("sqlite", ":memory:")
+	db, err := sqlitedriver.Open(":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
 	_, err = db.Exec(`

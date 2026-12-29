@@ -24,7 +24,7 @@ docker compose exec cat-two cat /var/opt/memos/setup-token
 
 ## 在 NAS 上部署
 
-在 NAS 的 Docker 应用中导入同一份 `compose.yaml`。新装时可先创建空的 NAS 数据目录，再替换 `cat-two` 服务的挂载。
+在 NAS 的 Docker 应用中导入同一份 `compose.yaml`。SQLite 数据目录请使用支持文件锁和共享内存的本地文件系统，避免通过 SMB 或 NFS 挂载数据库。新装时可先创建空的 NAS 数据目录，再替换 `cat-two` 服务的挂载。
 
 ```yaml
 volumes:

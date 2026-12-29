@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"database/sql"
 	"fmt"
 	"io"
 	"net/http"
@@ -10,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	sqlitedriver "github.com/ncruces/go-sqlite3/driver"
 	"github.com/stretchr/testify/require"
 )
 
@@ -100,7 +100,7 @@ type roundTripFunc func(*http.Request) (*http.Response, error)
 func (f roundTripFunc) RoundTrip(request *http.Request) (*http.Response, error) { return f(request) }
 
 func TestActionsReport(t *testing.T) {
-	db, err := sql.Open("sqlite", ":memory:")
+	db, err := sqlitedriver.Open(":memory:")
 	require.NoError(t, err)
 	defer db.Close()
 	var current string

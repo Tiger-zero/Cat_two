@@ -22,6 +22,10 @@ Markdown 文件由应用管理，直接编辑磁盘文件会导致校验失败�
 
 SQLite 引擎内置于 Cat_two，随应用镜像更新。重建当前版本容器时，沿用项目名称和数据挂载。要保留旧部署并安装当前版本，为新实例另建 Compose 项目和数据挂载。并行运行时选用不同的宿主机端口。
 
+源码使用纯 Go 驱动 `github.com/ncruces/go-sqlite3` 内置 SQLite 3.55.0，数据库结构仍为 `26.12.28`。此变更随含该提交的镜像生效。Linux 需支持 OFD 文件锁（内核 3.15 或更高）和 WAL 共享内存。数据库请放在 NAS 本地磁盘。 [驱动锁与 WAL 说明](https://github.com/ncruces/go-sqlite3/blob/v0.39.1/vfs/README.md#file-locking)
+
+默认 Compose 配置无需改动。自定义 `--dsn` 或 `MEMOS_DSN` 时，普通路径按磁盘文件处理，SQLite 的 `mode` 等 URI 参数需使用 `file:` 前缀。驱动支持 `_pragma` 和 `_txlock`。若使用旧驱动的其他下划线参数，启动时会提示不支持的参数名，避免静默改变读写权限。升级前请先检查自定义连接参数。
+
 - NAS 目录绑定需核对实际宿主机路径和运行账号权限。Compose 可能会为写错的路径创建空目录。使用命名卷时，Compose 项目名称决定默认卷名称。
 - 自定义镜像、主机端口及绑定地址填写在 `image` 和 `ports`。运行 UID、GID 和时区填写在 `environment` 的 `PUID`、`PGID` 和 `TZ`。旧 `.env` 中的 Compose 插值需手动填写到对应字段。
 - Compose 设置的 `PUID`、`PGID` 为 `1000:10`，镜像自身的默认值为 `10001:10001`。按示例启动时，入口脚本先以 root 准备空数据目录，再切换到指定身份运行应用。已有数据的目录需要在宿主机上预先授予该身份读写权限。 [镜像入口](../../../../scripts/entrypoint.sh)

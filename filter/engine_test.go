@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	sqlitedriver "github.com/ncruces/go-sqlite3/driver"
 	"github.com/stretchr/testify/require"
-	_ "modernc.org/sqlite"
 )
 
 func TestCompileAcceptsStandardTagEqualityPredicate(t *testing.T) {
@@ -186,7 +186,7 @@ func TestRenderEmptyTagListIsFalse(t *testing.T) {
 }
 
 func TestRenderTagStringPredicatesSQLiteBehavior(t *testing.T) {
-	db, err := sql.Open("sqlite", ":memory:")
+	db, err := sqlitedriver.Open(":memory:")
 	require.NoError(t, err)
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
@@ -434,7 +434,7 @@ func TestCompileRejectsOrderingOnHasLocation(t *testing.T) {
 // database: a missing key, an explicit JSON null, and a NULL payload all count
 // as absent, while any location object — even an empty one — counts as present.
 func TestHasLocationSQLiteBehavior(t *testing.T) {
-	db, err := sql.Open("sqlite", ":memory:")
+	db, err := sqlitedriver.Open(":memory:")
 	require.NoError(t, err)
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
@@ -505,7 +505,7 @@ func TestRenderJSONBoolComparisons(t *testing.T) {
 // so a missing key, a missing property object and a NULL payload all count as
 // false, and `flag == false` must match the same rows as `!flag`.
 func TestJSONBoolComparisonSQLiteBehavior(t *testing.T) {
-	db, err := sql.Open("sqlite", ":memory:")
+	db, err := sqlitedriver.Open(":memory:")
 	require.NoError(t, err)
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
@@ -606,7 +606,7 @@ func TestRenderExistsRejectsUnsupportedOperators(t *testing.T) {
 // true for Markdown image syntax or an attached image/* file, whatever the
 // MIME type's case, and false for other attachments and unbound uploads.
 func TestExistsSQLiteBehavior(t *testing.T) {
-	db, err := sql.Open("sqlite", ":memory:")
+	db, err := sqlitedriver.Open(":memory:")
 	require.NoError(t, err)
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
@@ -686,7 +686,7 @@ func TestCompileRejectsOversizedExpression(t *testing.T) {
 }
 
 func TestTagGroupScans(t *testing.T) {
-	db, err := sql.Open("sqlite", ":memory:")
+	db, err := sqlitedriver.Open(":memory:")
 	require.NoError(t, err)
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
 	_, err = db.Exec(`CREATE TABLE memo (id INTEGER PRIMARY KEY, payload TEXT);
