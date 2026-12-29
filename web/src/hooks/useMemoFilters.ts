@@ -1,6 +1,5 @@
 import { useMemo } from "react";
-import { type MemoFilter, useMemoFilterContext } from "@/contexts/MemoFilterContext";
-import { getLocalDayTimestampRange, parseCreatedRange } from "@/lib/calendar-utils";
+import { getMemoDateRange, isDateFilter, type MemoFilter, useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { combineCELFilters } from "@/lib/cel-filter";
 import { buildMemoCreatorFilter } from "@/lib/resource-names";
 
@@ -55,12 +54,10 @@ export const buildMemoFilter = ({ creatorName, filters, includePinned }: BuildMe
       conditions.push(`has_attachments`);
     } else if (filter.factor === "property.hasImage") {
       conditions.push(`has_image`);
-    } else if (filter.factor === "displayTime" || filter.factor === "createdRange") {
-      const range = filter.factor === "createdRange" ? parseCreatedRange(filter.value) : getLocalDayTimestampRange(filter.value);
-      if (!range && filter.factor === "createdRange") return "(false)";
-      if (range) {
-        conditions.push(`created_ts >= timestamp(${range.startTimestamp}) && created_ts < timestamp(${range.endTimestamp})`);
-      }
+    } else if (isDateFilter(filter)) {
+      const range = getMemoDateRange(filter);
+      if (!range) return "(false)";
+      conditions.push(`created_ts >= timestamp(${range.startTimestamp}) && created_ts < timestamp(${range.endTimestamp})`);
     }
   }
 

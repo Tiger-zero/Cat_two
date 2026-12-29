@@ -107,9 +107,11 @@ func (*GetOrCreateDailyReviewRequest) Descriptor() ([]byte, []int) {
 }
 
 type GetReviewItemRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Day           string                 `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
-	Memo          string                 `protobuf:"bytes,2,opt,name=memo,proto3" json:"memo,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Day   string                 `protobuf:"bytes,1,opt,name=day,proto3" json:"day,omitempty"`
+	Memo  string                 `protobuf:"bytes,2,opt,name=memo,proto3" json:"memo,omitempty"`
+	// Read the direct annotation source of this entry, subject to the same checks.
+	ShowSource    bool `protobuf:"varint,3,opt,name=show_source,json=showSource,proto3" json:"show_source,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -156,6 +158,13 @@ func (x *GetReviewItemRequest) GetMemo() string {
 		return x.Memo
 	}
 	return ""
+}
+
+func (x *GetReviewItemRequest) GetShowSource() bool {
+	if x != nil {
+		return x.ShowSource
+	}
+	return false
 }
 
 type SetReviewStateRequest struct {
@@ -352,9 +361,11 @@ type ReviewItem struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
 	Review *ReviewDay             `protobuf:"bytes,1,opt,name=review,proto3" json:"review,omitempty"`
 	// Omitted when the requested card is no longer eligible.
-	Memo          *Memo `protobuf:"bytes,2,opt,name=memo,proto3" json:"memo,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Memo *Memo `protobuf:"bytes,2,opt,name=memo,proto3" json:"memo,omitempty"`
+	// The entry was selected to fill a remaining slot after the seven-day priority pool.
+	RecentlySelected bool `protobuf:"varint,3,opt,name=recently_selected,json=recentlySelected,proto3" json:"recently_selected,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ReviewItem) Reset() {
@@ -399,6 +410,13 @@ func (x *ReviewItem) GetMemo() *Memo {
 		return x.Memo
 	}
 	return nil
+}
+
+func (x *ReviewItem) GetRecentlySelected() bool {
+	if x != nil {
+		return x.RecentlySelected
+	}
+	return false
 }
 
 // Paths match a tag and its descendants. An empty include list allows any tag.
@@ -770,10 +788,12 @@ var File_api_review_service_proto protoreflect.FileDescriptor
 const file_api_review_service_proto_rawDesc = "" +
 	"\n" +
 	"\x18api/review_service.proto\x12\tmemos.api\x1a\x16api/memo_service.proto\"\x1f\n" +
-	"\x1dGetOrCreateDailyReviewRequest\"<\n" +
+	"\x1dGetOrCreateDailyReviewRequest\"]\n" +
 	"\x14GetReviewItemRequest\x12\x10\n" +
 	"\x03day\x18\x01 \x01(\tR\x03day\x12\x12\n" +
-	"\x04memo\x18\x02 \x01(\tR\x04memo\"k\n" +
+	"\x04memo\x18\x02 \x01(\tR\x04memo\x12\x1f\n" +
+	"\vshow_source\x18\x03 \x01(\bR\n" +
+	"showSource\"k\n" +
 	"\x15SetReviewStateRequest\x12\x10\n" +
 	"\x03day\x18\x01 \x01(\tR\x03day\x12\x12\n" +
 	"\x04memo\x18\x02 \x01(\tR\x04memo\x12,\n" +
@@ -787,11 +807,12 @@ const file_api_review_service_proto_rawDesc = "" +
 	"\x05items\x18\x03 \x03(\v2\x16.memos.api.ReviewEntryR\x05items\x12'\n" +
 	"\x0fprocessed_count\x18\x04 \x01(\x05R\x0eprocessedCount\x12\x1f\n" +
 	"\vtotal_count\x18\x05 \x01(\x05R\n" +
-	"totalCount\"_\n" +
+	"totalCount\"\x8c\x01\n" +
 	"\n" +
 	"ReviewItem\x12,\n" +
 	"\x06review\x18\x01 \x01(\v2\x14.memos.api.ReviewDayR\x06review\x12#\n" +
-	"\x04memo\x18\x02 \x01(\v2\x0f.memos.api.MemoR\x04memo\"\x8a\x01\n" +
+	"\x04memo\x18\x02 \x01(\v2\x0f.memos.api.MemoR\x04memo\x12+\n" +
+	"\x11recently_selected\x18\x03 \x01(\bR\x10recentlySelected\"\x8a\x01\n" +
 	"\n" +
 	"ReviewRule\x12\x14\n" +
 	"\x05count\x18\x01 \x01(\x05R\x05count\x12\x16\n" +

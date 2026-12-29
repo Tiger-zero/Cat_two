@@ -130,6 +130,30 @@ describe("Quick Find navigation", () => {
     expect(state.setFilters).toHaveBeenCalledWith([{ factor: "createdRange", value: "2024-02-29..2024-03-01" }]);
   });
 
+  it("submits equal endpoints as one calendar day", async () => {
+    renderSearch();
+    openQuickFind();
+    for (const field of ["search.start-date", "search.end-date"]) {
+      fireEvent.change(await screen.findByLabelText(field), { target: { value: "2024-02-29" } });
+    }
+    fireEvent.click(screen.getByRole("button", { name: "common.search" }));
+    expect(state.setFilters).toHaveBeenCalledWith([{ factor: "displayTime", value: "2024-02-29" }]);
+  });
+
+  it("marks a broken day from an old link and blocks submission until fixed or cleared", async () => {
+    state.filters = [{ factor: "displayTime", value: "2025-02-29" }];
+    renderSearch();
+    expect(screen.getByText("search.invalid-date")).toBeVisible();
+    openQuickFind();
+    const submit = await screen.findByRole("button", { name: "common.search" });
+    fireEvent.click(submit);
+    expect(screen.getByRole("alert")).toHaveTextContent("search.invalid-range");
+    expect(state.setFilters).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "search.any-time" }));
+    fireEvent.click(submit);
+    expect(state.setFilters).toHaveBeenCalledWith([]);
+  });
+
   it("checks the final CEL length including owner and date without committing the draft", async () => {
     renderSearch();
     openQuickFind();

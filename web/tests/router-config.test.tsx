@@ -82,7 +82,7 @@ describe("router configuration", () => {
       "/spaces/product/calendar/2026/9/6?creator=alice&filter=tagSearch%3Awork%2CdisplayTime%3A2026-09-05#anchor",
       "/?filter=tagSearch%3Awork%2CdisplayTime%3A2026-09-06#anchor",
     ],
-    ["/calendar/2026/02/30?creator=alice", "/"],
+    ["/calendar/2026/02/30?creator=alice", "/?filter=displayTime%3A2026-02-30"],
     ["/spaces/a%2Fb/calendar/2026/9/6", "/404"],
   ])("redirects %s to %s", async (source, destination) => {
     const matches = matchRoutes(routeConfig, source);

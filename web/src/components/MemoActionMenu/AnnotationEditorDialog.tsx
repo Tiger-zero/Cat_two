@@ -3,7 +3,6 @@ import { type RefObject, useEffect, useRef, useState } from "react";
 import { MemoEditor } from "@/components/MemoEditor";
 import { draftKeyFor } from "@/components/MemoEditor/edit/draftKey";
 import { cacheService } from "@/components/MemoEditor/edit/services/cacheService";
-import { findFirstStagedDraftKey } from "@/components/MemoEditor/edit/services/stagedDraftFiles";
 import {
   type ReviewAnnotation,
   ReviewAnnotationContext,
@@ -30,23 +29,21 @@ function RecoverReviewDraft({ account, source }: { account: string; source: stri
   const t = useTranslate();
   const trigger = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  const [hasFiles, setHasFiles] = useState(false);
+  const [available, setAvailable] = useState<string>();
   const key = reviewDraftKey(account, source);
-  const stored = cacheService.readRaw(key) || cacheService.recoveredFiles(key);
   useEffect(() => {
-    if (open || stored || typeof indexedDB === "undefined") return;
+    if (open) return;
     let active = true;
-    void findFirstStagedDraftKey([key])
-      .then((found) => {
-        if (active) setHasFiles(!!found);
-      })
-      .catch(() => {});
+    const update = (found: boolean) => {
+      if (active) setAvailable(found ? key : undefined);
+    };
+    void cacheService.hasDraft(key).then(update, () => update(false));
     return () => {
       active = false;
     };
-  }, [key, open, stored]);
+  }, [key, open]);
 
-  if (!open && !stored && !hasFiles) return null;
+  if (!open && available !== key) return null;
   return (
     <>
       <Button ref={trigger} className="self-start" variant="neutral" onClick={() => setOpen(true)}>

@@ -684,3 +684,34 @@ func TestCompileRejectsOversizedExpression(t *testing.T) {
 	_, err = engine.Compile(context.Background(), `content.contains("a") || content.contains("b")`)
 	require.NoError(t, err)
 }
+
+func TestTagGroupScans(t *testing.T) {
+	db, err := sql.Open("sqlite", ":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, db.Close()) })
+	_, err = db.Exec(`CREATE TABLE memo (id INTEGER PRIMARY KEY, payload TEXT);
+		INSERT INTO memo VALUES (1,'{"tags":["工作/报价","阅读"]}'), (2,'{"tags":["工作室","阅读"]}'),
+		(3,'{"tags":["工作","私密/日记"]}'), (4,'{"tags":["X_%\""]}'), (5,'{}')`)
+	require.NoError(t, err)
+	engine, err := DefaultEngine()
+	require.NoError(t, err)
+	work, read, private := TagBranchExpression("工作"), TagBranchExpression("阅读"), TagBranchExpression("私密")
+	group := "(" + work + " || " + TagBranchExpression(`X_%"`) + ")"
+	for _, tc := range []struct {
+		expr  string
+		scans int
+		want  []int
+	}{
+		{group, 1, []int{1, 3, 4}},
+		{group + " && !" + private, 2, []int{1, 4}},
+		{work + " && " + read, 2, []int{1}},
+		{"!(" + work + " || " + read + ")", 1, []int{4, 5}},
+		{`tag in ["工作","阅读"]`, 1, []int{1, 2, 3}},
+		{work + ` || tags.all(t,t=="阅读") || tags.exists_one(t,t=="阅读")`, 3, []int{1, 2, 3}},
+	} {
+		stmt, err := engine.CompileToStatement(t.Context(), tc.expr)
+		require.NoError(t, err)
+		require.Equal(t, tc.want, selectMemoIDs(t, db, stmt), tc.expr)
+		require.Equal(t, tc.scans, strings.Count(stmt.SQL, "json_each("), tc.expr)
+	}
+}

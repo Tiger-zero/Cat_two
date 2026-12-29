@@ -3,9 +3,10 @@ import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { getRequestToken, refreshAccessToken } from "@/connect";
 import { useAuth } from "@/contexts/AuthContext";
 import { attachmentKeys } from "@/hooks/useAttachmentQueries";
-import { dailyReviewKey } from "@/hooks/useDailyReview";
+import { dailyReviewKey, reviewBatchKey } from "@/hooks/useDailyReview";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { userKeys } from "@/hooks/useUserQueries";
+import { getSSEStatus, type SSEConnectionStatus, setSSEStatus, subscribeSSEStatus } from "@/lib/sse-status";
 import { trashQueryKey } from "@/lib/trash";
 
 /**
@@ -22,33 +23,7 @@ const SSE_SYNC_CHANNEL_NAME = "memos-sse-sync";
 
 const MEMO_CHANGED_SSE_EVENT_TYPE = "memo.changed" as const;
 
-// ---------------------------------------------------------------------------
-// Shared connection status store (singleton)
-// ---------------------------------------------------------------------------
-
-export type SSEConnectionStatus = "connected" | "disconnected" | "connecting";
-
-type Listener = () => void;
-
-let _status: SSEConnectionStatus = "disconnected";
-const _listeners = new Set<Listener>();
-
-function getSSEStatus(): SSEConnectionStatus {
-  return _status;
-}
-
-function setSSEStatus(s: SSEConnectionStatus) {
-  if (_status !== s) {
-    _status = s;
-    _listeners.forEach((l) => l());
-  }
-}
-
-function subscribeSSEStatus(listener: Listener): () => void {
-  _listeners.add(listener);
-  return () => _listeners.delete(listener);
-}
-
+export type { SSEConnectionStatus } from "@/lib/sse-status";
 /**
  * React hook that returns the current SSE connection status.
  * Re-renders the component whenever the status changes.
@@ -60,6 +35,7 @@ export function useSSEConnectionStatus(): SSEConnectionStatus {
 interface SSEChangeEvent {
   type: typeof MEMO_CHANGED_SSE_EVENT_TYPE | "review.changed";
   tagsChanged?: boolean;
+  progressOnly?: boolean;
 }
 
 type SSESyncMessage =
@@ -96,7 +72,8 @@ export function useLiveMemoRefresh() {
     (event: SSEChangeEvent) => {
       if (event.type === MEMO_CHANGED_SSE_EVENT_TYPE) invalidateLiveMemoQueries(queryClient);
       if (event.type === "review.changed") {
-        void queryClient.resetQueries({ queryKey: dailyReviewKey });
+        if (event.progressOnly && !event.tagsChanged) void queryClient.refetchQueries({ queryKey: reviewBatchKey, type: "active" });
+        else void queryClient.resetQueries({ queryKey: dailyReviewKey });
         if (event.tagsChanged) syncSettings();
       }
     },

@@ -115,6 +115,25 @@ describe("memo history", () => {
     }
   });
 
+  it("protects memory-only drafts and keeps a failed storage check distinct from absence", async () => {
+    open();
+    const confirm = await askToRestore();
+    vi.stubGlobal("indexedDB", {});
+    try {
+      calls.staged.mockRejectedValue(new Error("storage unavailable"));
+      fireEvent.click(confirm);
+      await screen.findByText("memo-history.unavailable");
+      expect(calls.update).not.toHaveBeenCalled();
+      cacheService.preserveRecovery(key, { content: "local edits", attachments: [] }, { files: [], order: [] }, null);
+      fireEvent.click(screen.getByRole("button", { name: "common.retry" }));
+      await screen.findByText("memo-history.draft");
+      expect(calls.update).not.toHaveBeenCalled();
+    } finally {
+      cacheService.discardRecovery(key);
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("rechecks draft storage before restoring", async () => {
     open();
     const confirm = await askToRestore();

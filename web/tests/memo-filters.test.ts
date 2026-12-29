@@ -78,13 +78,8 @@ describe("memo filters", () => {
     );
   });
 
-  it("ignores invalid display-time filter values", () => {
-    expect(
-      buildMemoFilter({
-        filters: [{ factor: "displayTime", value: "2026-02-30" }],
-        includePinned: false,
-      }),
-    ).toBeUndefined();
+  it.each(["2026-02-30", "2025-02-29", "", "2020-02-29..2020-02-29"])("does not drop an invalid day %s", (value) => {
+    expect(buildMemoFilter({ filters: [{ factor: "displayTime", value }], includePinned: false })).toBe("(false)");
   });
 });
 

@@ -193,10 +193,13 @@ describe("tags and mentions", () => {
     expect(latest).toHaveBeenCalledExactlyOnceWith("work");
   });
 
-  it("opens the collection filtered by the tag from a memo detail page", () => {
-    renderMemo("Plan #work today", { parentPage: "/?creator=alice" }, "/memos/1");
+  it.each([
+    ["/memos/previous", "/?filter=tagSearch%3Awork"],
+    ["/?creator=alice", "/?creator=alice&filter=tagSearch%3Awork"],
+  ])("opens a collection for a tag from a detail with origin %s", (parentPage, expected) => {
+    renderMemo("Plan #work today", { parentPage }, "/memos/1");
     fireEvent.click(screen.getByText("#work"));
-    expect(state.navigateTo).toHaveBeenCalledWith("/?creator=alice&filter=tagSearch%3Awork");
+    expect(state.navigateTo).toHaveBeenLastCalledWith(expected);
   });
 
   it("does not treat code or links as tags", () => {

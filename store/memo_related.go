@@ -2,6 +2,9 @@ package store
 
 import "context"
 
+// RelatedMemoLimit bounds the final result and each lower-priority shortlist.
+const RelatedMemoLimit = 5
+
 // RelatedSelection identifies candidate leaf paths and ranks a privacy-filtered metadata snapshot.
 type RelatedSelection struct {
 	// A nil LeafTags avoids scanning payloads for tag-only matches.

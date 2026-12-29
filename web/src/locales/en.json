@@ -560,6 +560,11 @@
     "totals": "Read {{read}} · Skipped {{skipped}}"
   },
   "daily-review": {
+    "source": "View source",
+    "back": "Back to annotation",
+    "priority": "Priority · Not selected in the past 7 days",
+    "repeat": "Selected again to fill today’s review",
+    "image": "[Image hidden]",
     "title": "Daily review",
     "progress": "{{processed}} of {{total}} reviewed",
     "empty": "No earlier notes are available today.",
@@ -622,6 +627,7 @@
     "any-time": "Any time",
     "start-date": "Start date",
     "end-date": "End date",
+    "invalid-date": "Invalid date",
     "invalid-range": "Enter two valid dates. The end date must be on or after the start date.",
     "too-long": "This filter is too long. Shorten the query or remove some tags.",
     "included-tag": "Any of · {{tag}}",

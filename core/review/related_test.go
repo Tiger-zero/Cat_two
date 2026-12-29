@@ -196,3 +196,39 @@ func TestRelatedLeafPrefilter(t *testing.T) {
 	require.NoError(t, err)
 	require.ElementsMatch(t, []string{"anchor", "exact", "literal", "case"}, candidates)
 }
+
+// Several pages of higher-ranked hits may be hidden. Only authorized roots
+// can occupy the shortlist, and repeated tags must not break ties.
+func TestRelatedHotLeaf(t *testing.T) {
+	db, owner, _ := dailyFixture(t)
+	ctx := t.Context()
+	_, err := db.GetDriver().GetDB().ExecContext(ctx, `
+		WITH RECURSIVE series(i) AS (VALUES(1) UNION ALL SELECT i+1 FROM series WHERE i<200)
+		INSERT INTO memo(uid,creator_id,created_ts,payload)
+		SELECT 'memo-'||i,?,i,json_object('tags',json_array('hot','shared','hidden')) FROM series`, owner)
+	require.NoError(t, err)
+	_, err = db.SaveReviewSettings(ctx, owner, time.Now(), 1, store.ReviewRule{Count: 4}, []string{"hidden"})
+	require.NoError(t, err)
+	for _, uid := range []string{"anchor", "best", "f", "e", "d", "c", "b", "a"} {
+		tags := []string{"hot", "hot"}
+		if uid == "anchor" || uid == "best" {
+			tags = []string{"hot", "shared"}
+		}
+		_, err = db.CreateMemo(ctx, &store.Memo{UID: uid, CreatorID: owner, Visibility: store.Private, CreatedTs: 1, Payload: &storepb.MemoPayload{Tags: tags}})
+		require.NoError(t, err)
+	}
+	got, err := Related(ctx, db, owner, "anchor", false)
+	require.NoError(t, err)
+	require.Len(t, got, 5)
+	for i, uid := range []string{"best", "a", "b", "c", "d"} {
+		require.Equal(t, uid, got[i].UID)
+	}
+	_, err = db.RelatedMemoPreviews(ctx, owner, "anchor", store.RelatedSelection{
+		LeafTags: memopayload.LeafTagPaths,
+		Pick: func(_ int32, memos map[int32]store.ReviewMemo, _ []*store.MemoRelation) []string {
+			require.Len(t, memos, 6) // Origin and five readable tag matches.
+			return nil
+		},
+	})
+	require.NoError(t, err)
+}

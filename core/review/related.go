@@ -73,7 +73,7 @@ func rankRelated(source int32, memos map[int32]store.ReviewMemo, references []*s
 	for _, tag := range memopayload.LeafTagPaths(origin.Tags) {
 		leaves[tag] = true
 	}
-	const limit = 5
+	const limit = store.RelatedMemoLimit
 	best := make([]RelatedMemo, 0, limit+1)
 	// Each UID occurs once in the owner's metadata, even across bidirectional links.
 	for id, m := range memos {

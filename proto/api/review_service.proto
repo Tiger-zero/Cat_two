@@ -21,6 +21,8 @@ message GetOrCreateDailyReviewRequest {}
 message GetReviewItemRequest {
   string day = 1;
   string memo = 2;
+  // Read the direct annotation source of this entry, subject to the same checks.
+  bool show_source = 3;
 }
 
 message SetReviewStateRequest {
@@ -54,6 +56,8 @@ message ReviewItem {
   ReviewDay review = 1;
   // Omitted when the requested card is no longer eligible.
   Memo memo = 2;
+  // The entry was selected to fill a remaining slot after the seven-day priority pool.
+  bool recently_selected = 3;
 }
 
 // Paths match a tag and its descendants. An empty include list allows any tag.

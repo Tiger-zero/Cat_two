@@ -43,7 +43,7 @@ const FILTER_CONFIGS: Record<FilterFactor, FilterConfig> = {
   },
   createdRange: {
     icon: CalendarIcon,
-    getLabel: (value, t) => (parseCreatedRange(value) ? value.replace("..", " – ") : t("search.invalid-range")),
+    getLabel: (value, t) => (parseCreatedRange(value) ? value.replace("..", " – ") : t("search.invalid-date")),
   },
   untagged: {
     icon: HashIcon,
@@ -64,9 +64,10 @@ const FILTER_CONFIGS: Record<FilterFactor, FilterConfig> = {
   },
   displayTime: {
     icon: CalendarIcon,
-    getLabel: (value) => {
+    getLabel: (value, t) => {
       const date = parseLocalDate(value);
-      return date?.toLocaleDateString(i18n.language, { timeZone: APP_TIME_ZONE, month: "short", day: "numeric", year: "numeric" }) ?? value;
+      if (!date) return t("search.invalid-date");
+      return date.toLocaleDateString(i18n.language, { timeZone: APP_TIME_ZONE, month: "short", day: "numeric", year: "numeric" });
     },
   },
   pinned: {

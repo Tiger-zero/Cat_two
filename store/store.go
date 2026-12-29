@@ -15,6 +15,7 @@ type Store struct {
 
 	refreshTokenMu    sync.Mutex
 	reviewTagMu       sync.RWMutex
+	reviewOpenings    sync.Map // In-flight selections only. See OpenReview.
 	memoBodyFiles     sync.RWMutex
 	memoBodyMu        sync.Mutex
 	memoBodyNamespace string

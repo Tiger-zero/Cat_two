@@ -206,12 +206,13 @@ func refreshReview(ctx context.Context, tx dbExecutor, req *store.ReviewMutation
 			return err
 		}
 	}
-	changed := false
+	changed, invalidated := false, false
 	for _, row := range rows {
 		uid := memos[row.id].UID
 		state := row.state
 		if eligible == nil || !eligible(row.id) {
 			state = reviewInvalid
+			invalidated = true
 		} else if uid == req.UID && req.State > state {
 			state = req.State
 		}
@@ -221,11 +222,24 @@ func refreshReview(ctx context.Context, tx dbExecutor, req *store.ReviewMutation
 			}
 			changed = true
 		}
+		if state != reviewInvalid && uid == req.UID && req.State == 0 {
+			if source := memos[row.id].SourceID; source != nil {
+				batch.SourceUID = memos[*source].UID
+			}
+			// Prior selections, including later invalidations, remain fixed during this day.
+			err := tx.QueryRowContext(ctx, `SELECT EXISTS(SELECT 1 FROM review_item
+				WHERE user_id=? AND memo_id=? AND day>=date(?,'-7 days') AND day<?)`,
+				owner, row.id, day, day).Scan(&batch.RecentlySelected)
+			if err != nil {
+				return err
+			}
+		}
 		if state != reviewInvalid {
 			batch.Items = append(batch.Items, store.ReviewEntry{UID: uid, State: state})
 		}
 	}
 	if changed {
+		batch.ProgressOnly = !invalidated
 		batch.Changed = true
 		return tx.QueryRowContext(ctx, `UPDATE review_day SET version=version+1 WHERE user_id=? AND day=? RETURNING version`, owner, day).Scan(&batch.Version)
 	}

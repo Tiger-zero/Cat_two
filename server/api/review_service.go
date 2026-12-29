@@ -50,18 +50,22 @@ func (s *APIService) GetReviewItem(ctx context.Context, req *apipb.GetReviewItem
 	if err != nil || req.Day == "" {
 		return nil, status.Error(codes.InvalidArgument, "review day and memo are required")
 	}
-	day, err := s.dailyReview(ctx, req.Day, uid, 0)
+	day, err := s.loadReview(ctx, req.Day, uid, 0)
 	if err != nil {
 		return nil, err
 	}
-	matches := func(entry *apipb.ReviewEntry) bool { return entry.Memo == req.Memo }
-	if !slices.ContainsFunc(day.Items, matches) {
-		return &apipb.ReviewItem{Review: day}, nil
+	matches := func(entry store.ReviewEntry) bool { return entry.UID == uid }
+	target := uid
+	if req.ShowSource {
+		target = day.SourceUID
+	}
+	if target == "" || !slices.ContainsFunc(day.Items, matches) {
+		return &apipb.ReviewItem{Review: projectReviewDay(day)}, nil
 	}
 
 	owner := auth.GetUserID(ctx)
 	scope := &store.MemoAccessScope{UserID: &owner}
-	memo, err := s.Store.GetMemo(ctx, &store.FindMemo{UID: &uid, Access: scope, ExcludeComments: true})
+	memo, err := s.Store.GetMemo(ctx, &store.FindMemo{UID: &target, Access: scope, ExcludeComments: true})
 	if err != nil {
 		return nil, status.Error(codes.Internal, "failed to read review item")
 	}
@@ -72,7 +76,7 @@ func (s *APIService) GetReviewItem(ctx context.Context, req *apipb.GetReviewItem
 			return nil, status.Error(codes.Internal, "failed to load review attachments")
 		}
 		body = &apipb.Memo{
-			Name: req.Memo, Content: memo.Content, CreateTime: timestamppb.New(time.Unix(memo.CreatedTs, 0)),
+			Name: buildMemoName(target), Content: memo.Content, CreateTime: timestamppb.New(time.Unix(memo.CreatedTs, 0)),
 			Revision: reviewMemoRevision(memo), Tags: memopayload.LeafTagPaths(memo.Payload.GetTags()),
 		}
 		for _, file := range files {
@@ -85,17 +89,30 @@ func (s *APIService) GetReviewItem(ctx context.Context, req *apipb.GetReviewItem
 	}
 
 	// File reads can race a trash operation, a change in privacy, or midnight.
-	day, err = s.dailyReview(ctx, req.Day, uid, 0)
+	day, err = s.loadReview(ctx, req.Day, uid, 0)
 	if err != nil {
 		return nil, err
 	}
-	if !slices.ContainsFunc(day.Items, matches) {
-		body = nil
+	result := &apipb.ReviewItem{Review: projectReviewDay(day)}
+	if body != nil && slices.ContainsFunc(day.Items, matches) && (!req.ShowSource || day.SourceUID == target) {
+		if !req.ShowSource && day.SourceUID != "" {
+			body.AnnotationOf = buildMemoName(day.SourceUID)
+		}
+		result.Memo = body
+		result.RecentlySelected = day.RecentlySelected
 	}
-	return &apipb.ReviewItem{Review: day, Memo: body}, nil
+	return result, nil
 }
 
 func (s *APIService) dailyReview(ctx context.Context, day, uid string, state apipb.ReviewState) (*apipb.ReviewDay, error) {
+	batch, err := s.loadReview(ctx, day, uid, state)
+	if err != nil {
+		return nil, err
+	}
+	return projectReviewDay(batch), nil
+}
+
+func (s *APIService) loadReview(ctx context.Context, day, uid string, state apipb.ReviewState) (*store.ReviewDay, error) {
 	owner, err := browserUserID(ctx)
 	if err != nil {
 		return nil, err
@@ -110,8 +127,16 @@ func (s *APIService) dailyReview(ctx context.Context, day, uid string, state api
 		return nil, status.Error(codes.Internal, "failed to load daily review")
 	}
 	if batch.Changed {
-		s.SSEHub.publishReviewChanged()
+		if batch.ProgressOnly {
+			s.SSEHub.publish([]byte(reviewProgressSSEFrame))
+		} else {
+			s.SSEHub.publishReviewChanged()
+		}
 	}
+	return batch, nil
+}
+
+func projectReviewDay(batch *store.ReviewDay) *apipb.ReviewDay {
 	result := &apipb.ReviewDay{Day: batch.Day, Version: batch.Version, TotalCount: int32(len(batch.Items))}
 	for _, entry := range batch.Items {
 		result.Items = append(result.Items, &apipb.ReviewEntry{Memo: buildMemoName(entry.UID), State: apipb.ReviewState(entry.State)})
@@ -119,5 +144,5 @@ func (s *APIService) dailyReview(ctx context.Context, day, uid string, state api
 			result.ProcessedCount++
 		}
 	}
-	return result, nil
+	return result
 }

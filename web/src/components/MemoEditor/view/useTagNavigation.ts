@@ -1,8 +1,7 @@
 import { useLocation } from "react-router-dom";
-import { isMemoResourcePath, withMemoFilter } from "@/components/MemoView/navigation";
-import { selectTagFilter, stringifyFilters, useMemoFilterContext } from "@/contexts/MemoFilterContext";
+import { isMemoResourcePath, resolveMemoListPage, withMemoTag } from "@/components/MemoView/navigation";
+import { selectTagFilter, useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import useNavigateTo from "@/hooks/useNavigateTo";
-import { Routes } from "@/router";
 
 /**
  * What clicking a tag in a memo does. On a memo detail page it opens the collection the
@@ -15,7 +14,7 @@ export function useTagNavigation(parentPage: string | undefined): (tag: string) 
 
   return (tag: string) => {
     if (isMemoResourcePath(location.pathname)) {
-      navigateTo(withMemoFilter(parentPage || Routes.HOME, stringifyFilters([{ factor: "tagSearch", value: tag }])));
+      navigateTo(withMemoTag(resolveMemoListPage(location.state, parentPage), tag));
       return;
     }
 

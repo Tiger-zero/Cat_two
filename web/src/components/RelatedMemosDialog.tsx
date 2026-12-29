@@ -21,19 +21,21 @@ const reasons = {
 } as const;
 
 interface Props {
-  memo: Pick<Memo, "name" | "creator">;
+  memo?: Pick<Memo, "name" | "creator">;
+  checkedAt?: number;
   fromReview?: boolean;
+  listPage?: string;
 }
 
-function RelatedResults({ memo, fromReview }: Props) {
+function RelatedResults({ memo, fromReview, listPage, checkedAt }: Props) {
   const t = useTranslate();
   const [hideSharedTags, setHideSharedTags] = useState(false);
-  const visible = useReviewVisibility(relatedKey);
+  const visible = useReviewVisibility(fromReview ? undefined : relatedKey);
   const query = useQuery({
     ...reviewOptions,
-    queryKey: [...relatedKey, memo.creator, memo.name, hideSharedTags],
-    queryFn: ({ signal }) => memoServiceClient.listRelatedMemos({ parent: memo.name, hideSharedTags }, { signal }),
-    enabled: visible,
+    queryKey: [...(fromReview ? ["review-related", checkedAt] : relatedKey), memo?.creator, memo?.name, hideSharedTags],
+    queryFn: ({ signal }) => memoServiceClient.listRelatedMemos({ parent: memo?.name, hideSharedTags }, { signal }),
+    enabled: visible && !!memo,
   });
 
   return (
@@ -44,7 +46,7 @@ function RelatedResults({ memo, fromReview }: Props) {
       </label>
       {!visible ? (
         <p role="status">{t("daily-review.offline")}</p>
-      ) : query.isPending || query.isFetching ? (
+      ) : !memo || query.isPending || query.isFetching ? (
         <Spinner />
       ) : query.isError ? (
         <div role="alert" className="flex items-center justify-between gap-3 mu-body">
@@ -64,7 +66,7 @@ function RelatedResults({ memo, fromReview }: Props) {
               <li key={name}>
                 <Link
                   to={`/${name}`}
-                  state={createMemoNavigationState(`/${memo.name}`)}
+                  state={createMemoNavigationState(`/${memo.name}`, listPage)}
                   target={fromReview ? "_blank" : undefined}
                   rel={fromReview ? "noopener noreferrer" : undefined}
                   className="block space-y-1 rounded-mu-lg px-2 py-3 hover:bg-mu-well focus-visible:outline-offset-[-2px]"
@@ -92,17 +94,21 @@ function RelatedResults({ memo, fromReview }: Props) {
 
 export default function RelatedMemosDialog(props: Props) {
   const t = useTranslate();
-  const [open, setOpen] = useState(false);
+  const [origin, setOrigin] = useState<string>();
+  const open = !!origin && (!props.memo || origin === props.memo.name);
+  if (origin && !open) setOrigin(undefined);
   if (!useDevicePreferences().relatedMemos) return null;
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger
-        render={
-          <Button variant="ghost" size="sm" icon={<NetworkIcon />}>
-            {t("related-memos.title")}
-          </Button>
-        }
-      />
+    <Dialog.Root open={open} onOpenChange={(next) => setOrigin(next ? props.memo?.name : undefined)}>
+      {props.memo && (
+        <Dialog.Trigger
+          render={
+            <Button variant="ghost" size="sm" icon={<NetworkIcon />}>
+              {t("related-memos.title")}
+            </Button>
+          }
+        />
+      )}
       <Dialog.Popup closeLabel={t("common.close")} style={{ "--mu-dialog-width": "34rem" } as React.CSSProperties}>
         <Dialog.Title>{t("related-memos.title")}</Dialog.Title>
         {open && <RelatedResults {...props} />}

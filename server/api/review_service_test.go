@@ -139,7 +139,7 @@ func TestDailyReviewProjectsOnlyEligibleLocalContent(t *testing.T) {
 	require.NoError(t, err)
 	require.EqualValues(t, 1, progress.ProcessedCount)
 	require.Greater(t, progress.Version, day.Version)
-	require.Equal(t, "data: {\"type\":\"review.changed\"}\n\n", string(mustReceive(t, client.events, time.Second)))
+	require.Equal(t, reviewProgressSSEFrame, string(mustReceive(t, client.events, time.Second)))
 	state.State = apipb.ReviewState_REVIEW_STATE_SKIPPED
 	replayed, err := s.SetReviewState(ctx, state)
 	require.NoError(t, err)
@@ -281,4 +281,64 @@ func TestReviewPrivacyAfterTagRenameAndRestore(t *testing.T) {
 	related, err := s.ListRelatedMemos(ctx, &apipb.ListRelatedMemosRequest{Parent: sibling.Name})
 	require.NoError(t, err)
 	require.Empty(t, related.Memos)
+}
+
+func TestReviewAnnotationSourceAndSelection(t *testing.T) {
+	s := newIntegrationService(t)
+	owner := createSpaceTestUser(t.Context(), t, s, "reader", store.RoleUser)
+	ctx := auth.ApplyToContext(t.Context(), &auth.AuthResult{Claims: &auth.UserClaims{UserID: owner.ID, SessionID: "browser"}})
+	add := func(content, source string, refs ...*apipb.MemoRelation) *apipb.Memo {
+		t.Helper()
+		m, err := s.CreateMemo(ctx, &apipb.CreateMemoRequest{Memo: &apipb.Memo{
+			Content: content, AnnotationOf: source, Relations: refs, CreateTime: timestamppb.New(time.Unix(1, 0)),
+		}})
+		require.NoError(t, err)
+		return m
+	}
+	source := add("original #private", "")
+	note := add("my thought", source.Name)
+	yesterday := store.ReviewMidnight(time.Now()).AddDate(0, 0, -1)
+	_, err := s.Store.ApplyReview(ctx, &store.ReviewMutation{
+		UserID: owner.ID, Today: yesterday, NowTs: yesterday.Unix(), RuleVersion: 1, Candidates: []string{strings.TrimPrefix(note.Name, "memos/")},
+	})
+	require.NoError(t, err)
+	for range 6 {
+		add("reference", "", &apipb.MemoRelation{Type: apipb.MemoRelation_REFERENCE, RelatedMemo: &apipb.MemoRelation_MemoRef{Name: note.Name}})
+	}
+	day, err := s.GetOrCreateDailyReview(ctx, &apipb.GetOrCreateDailyReviewRequest{})
+	require.NoError(t, err)
+	related, err := s.ListRelatedMemos(ctx, &apipb.ListRelatedMemosRequest{Parent: note.Name})
+	require.NoError(t, err)
+	require.Len(t, related.Memos, 5)
+	for _, item := range related.Memos {
+		require.NotEqual(t, source.Name, item.Name)
+	}
+
+	req := &apipb.GetReviewItemRequest{Day: day.Day, Memo: source.Name}
+	fresh, err := s.GetReviewItem(ctx, req)
+	require.NoError(t, err)
+	require.False(t, fresh.RecentlySelected)
+	req.ShowSource = true
+	none, err := s.GetReviewItem(ctx, req)
+	require.NoError(t, err)
+	require.Nil(t, none.Memo)
+
+	req.Memo, req.ShowSource = note.Name, false
+	item, err := s.GetReviewItem(ctx, req)
+	require.NoError(t, err)
+	require.True(t, item.RecentlySelected)
+	require.Equal(t, source.Name, item.GetMemo().GetAnnotationOf())
+	require.Empty(t, item.Memo.Relations)
+	req.ShowSource = true
+	original, err := s.GetReviewItem(ctx, req)
+	require.NoError(t, err)
+	require.Equal(t, source.Content, original.GetMemo().GetContent())
+	require.Equal(t, source.Name, original.Memo.Name)
+	require.Zero(t, original.Review.ProcessedCount)
+	_, err = s.SaveReviewRule(ctx, &apipb.SaveReviewRuleRequest{ExpectedVersion: 1, Rule: &apipb.ReviewRule{Count: 8}, Never: []string{"private"}})
+	require.NoError(t, err)
+	hidden, err := s.GetReviewItem(ctx, req)
+	require.NoError(t, err)
+	require.Nil(t, hidden.Memo)
+	require.False(t, hidden.RecentlySelected)
 }

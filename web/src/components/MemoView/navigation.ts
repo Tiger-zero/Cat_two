@@ -1,7 +1,10 @@
+import { parsePath } from "react-router-dom";
+import { parseFilterQuery, selectTagFilter, stringifyFilters } from "@/contexts/MemoFilterContext";
 import { ROUTES } from "@/router/routes";
 
 export interface MemoNavigationState {
   from: string;
+  listPage?: string;
 }
 
 interface ResolveMemoParentPageOptions {
@@ -25,7 +28,7 @@ export const isMemoResourcePath = (pathname: string): boolean => {
   return memoID.length > 0 && !memoID.includes("/");
 };
 
-export const createMemoNavigationState = (from: string): MemoNavigationState => ({ from });
+export const createMemoNavigationState = (from: string, listPage?: string): MemoNavigationState => ({ from, listPage });
 
 /** Reads the origin page out of router state; without one, a detail returns to its collection. */
 export const resolveMemoDetailOrigin = (state: unknown): string => {
@@ -48,13 +51,15 @@ export const resolveMemoParentPage = ({ explicitParentPage, pathname, search, me
   return `${pathname}${search}`;
 };
 
-/** Replaces only the memo filter while preserving the rest of the origin query. */
-export const withMemoFilter = (page: string, filter: string): string => {
-  const [pathAndSearch] = page.split("#", 1);
-  const questionMark = pathAndSearch.indexOf("?");
-  const pathname = questionMark === -1 ? pathAndSearch : pathAndSearch.slice(0, questionMark);
-  const search = questionMark === -1 ? "" : pathAndSearch.slice(questionMark + 1);
-  const searchParams = new URLSearchParams(search);
-  searchParams.set("filter", filter);
-  return `${pathname || ROUTES.HOME}?${searchParams.toString()}`;
+/** A related memo returns to another detail, but its tags still filter the original feed. */
+export const resolveMemoListPage = (state: MemoNavigationState | null, parentPage?: string): string => {
+  const page = state?.listPage ?? parentPage;
+  return typeof page === "string" && parsePath(page).pathname === ROUTES.HOME ? page : ROUTES.HOME;
+};
+
+export const withMemoTag = (page: string, tag: string): string => {
+  const params = new URLSearchParams(parsePath(page).search);
+  const filters = parseFilterQuery(params.get("filter"));
+  params.set("filter", stringifyFilters(selectTagFilter(filters, tag, false)));
+  return `${ROUTES.HOME}?${params}`;
 };

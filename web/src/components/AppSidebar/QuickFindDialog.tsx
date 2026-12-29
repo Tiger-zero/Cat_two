@@ -7,6 +7,7 @@ import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import {
   type FilterFactor,
   getFilterSearch,
+  getMemoDateRange,
   isDateFilter,
   isSearchFilter,
   type MemoFilter,
@@ -15,7 +16,7 @@ import {
 } from "@/contexts/MemoFilterContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { buildMemoFilter } from "@/hooks/useMemoFilters";
-import { ISO_DATE_FORMAT, parseCreatedRange } from "@/lib/calendar-utils";
+import { ISO_DATE_FORMAT } from "@/lib/calendar-utils";
 import { combineCELFilters, isFilterTooLong } from "@/lib/cel-filter";
 import { buildMemoCreatorFilter } from "@/lib/resource-names";
 import { inAppTimeZone } from "@/lib/time-zone";
@@ -103,7 +104,7 @@ function QuickFindForm({ fieldRef }: { fieldRef: RefObject<HTMLInputElement | HT
 
   const submitQuery = (event: React.FormEvent) => {
     event.preventDefault();
-    if (date?.factor === "createdRange" && !parseCreatedRange(date.value)) {
+    if (date && !getMemoDateRange(date)) {
       setError(t("search.invalid-range"));
       return;
     }

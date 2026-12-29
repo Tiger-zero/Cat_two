@@ -1,6 +1,7 @@
 import { uniqBy } from "lodash-es";
 import { createContext, type ReactNode, useCallback, useContext, useMemo } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
+import { getLocalDayTimestampRange, parseCreatedRange } from "@/lib/calendar-utils";
 
 export type FilterFactor =
   | "tagSearch"
@@ -30,6 +31,9 @@ export const isPositiveTagFilter = ({ factor }: MemoFilter) => factor === "tagSe
 export const isTagFilter = (filter: MemoFilter) => isPositiveTagFilter(filter) || filter.factor === "excludeAny";
 export const isDateFilter = ({ factor }: MemoFilter) => factor === "displayTime" || factor === "createdRange";
 
+export const getMemoDateRange = ({ factor, value }: MemoFilter) =>
+  factor === "createdRange" ? parseCreatedRange(value) : getLocalDayTimestampRange(value);
+
 export function selectTagFilter(filters: MemoFilter[], tag: string, toggle = true): MemoFilter[] {
   const active = filters.filter(isPositiveTagFilter);
   const next = filters.filter((f) => !isPositiveTagFilter(f) && f.factor !== "untagged");
@@ -41,13 +45,19 @@ export function selectTagFilter(filters: MemoFilter[], tag: string, toggle = tru
 const normalizeFilters = (filters: MemoFilter[]): MemoFilter[] => {
   const date = filters.findLast(isDateFilter);
   const untagged = filters.findLast((f) => isPositiveTagFilter(f) || f.factor === "untagged")?.factor === "untagged";
-  return uniqBy(
+  const normalized = uniqBy(
     filters.filter((f) => {
       if (isDateFilter(f)) return f === date;
       return untagged ? !isPositiveTagFilter(f) : f.factor !== "untagged";
     }),
     getMemoFilterKey,
   );
+  // Quick Find and old URLs may represent a calendar day as an inclusive range.
+  if (date?.factor === "createdRange") {
+    const [start, end] = date.value.split("..");
+    if (start === end && parseCreatedRange(date.value)) normalized[normalized.indexOf(date)] = { factor: "displayTime", value: start };
+  }
+  return normalized;
 };
 
 export const parseFilterQuery = (query: string | null): MemoFilter[] => {

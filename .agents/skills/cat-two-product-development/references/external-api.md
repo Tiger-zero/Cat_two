@@ -25,7 +25,7 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 | `/?filter=property.hasImage%3A%2Cproperty.hasAttachments%3A` | 同时带图和已绑定附件 |
 
 - 标签匹配完整路径或其下级。每个分组内部取并集，排除组整体取反。组间、多个关键词和多个媒体条件取交集。无标签与正向标签互斥。图片包括正文内嵌图和图片附件，附件只统计已绑定的文件。
-- 创建范围含首尾两天，按上海起日零点到末日的次日零点前计算。与单日 `displayTime` 互相替换，排序不影响范围。损坏的范围不返回笔记。
+- 创建范围含首尾两天，按上海起日零点到末日的次日零点前计算。首尾相同的范围和单日统一按 `displayTime` 处理，日历再次点击可取消。排序不影响范围。无效日期或范围显示「日期无效」且不返回笔记。
 - 保存链接时先用 `encodeURIComponent` 编码各值，拼成逗号分隔的 `factor:value` 后交给 `URLSearchParams`。例如标签 `a,b` 最终为 `/?filter=includeAny%3Aa%252Cb`。含作者条件的完整表达式上限是 8,192 个 Unicode 码点。
 
 ## 找相关
@@ -46,9 +46,11 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 
 `GetReviewRule` 读取本账户的生效规则、版本、次日预约及永不回顾分支，不创建当日清单。`SaveReviewRule` 携带 `expected_version`、`rule` 和 `never`，版本冲突返回 `Aborted`，需重新读取。条数可选 4、8、12，月份 0 表示全部。已有清单时普通修改延至 `pending_day`，保存当前规则可取消预约。永不回顾立即生效。`needs_review` 提示需核对标签并重新保存。
 
-`GetReviewItem` 返回的笔记含来源修订和叶标签。`CreateReviewAnnotation` 携带 `day`、`expected_revision` 和完整的 `create`，其中 `memo_id` 固定，`idempotent` 为真，`memo.annotation_of` 指向原卡。响应丢失时重发原请求，确认 `memo_name` 后再写已读。进度失败只重试 `SetReviewState`。跨日禁止新建旧批注或补写进度。
+`GetReviewItem` 返回的笔记含来源修订和叶标签。`recently_selected` 指示这张卡是否在此前 7 个自然日入选过。读取批注的直接来源时传原批注卡的 `day` 和 `memo`，设置 `show_source` 为真。服务端按核验过的来源链取正文，返回前复核权限，阅读来源不写进度。
 
-收到 `review.changed` 后，客户端清空回顾和相关笔记的旧预览，再向服务端核验。修改标签设置时，通知额外携带 `tagsChanged: true`，提示各窗口同步本人的模糊规则。阅读与更新进度不会延长 45 分钟的无编辑期限。MCP 无回顾工具。 [实现](../../../../server/api/review_service.go)
+`CreateReviewAnnotation` 携带 `day`、`expected_revision` 和完整的 `create`，其中 `memo_id` 固定，`idempotent` 为真，`memo.annotation_of` 指向原卡。响应丢失时重发原请求，确认 `memo_name` 后再写已读。进度失败只重试 `SetReviewState`。跨日禁止新建旧批注或补写进度。
+
+若 `review.changed` 仅涉及进度，服务端发送 `progressOnly: true`，客户端只刷新当天清单。其他变更先清空回顾和相关笔记的旧预览，再向服务端核验。修改标签设置时，通知额外携带 `tagsChanged: true`，提示各窗口同步本人的模糊规则。阅读与更新进度不会延长 45 分钟的无编辑期限。MCP 无回顾工具。 [实现](../../../../server/api/review_service.go)
 
 ## MCP 查找与共同创作
 

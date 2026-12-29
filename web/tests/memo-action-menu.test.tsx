@@ -126,7 +126,7 @@ describe("MemoActionMenu", () => {
     await openMenu(source);
     fireEvent.click(screen.getByRole("menuitem", { name: "memo.annotation.annotate" }));
     const ordinaryEditor = await screen.findByText("Save annotation");
-    fireEvent.click(screen.getByText("review-annotation.recover"));
+    fireEvent.click(await screen.findByText("review-annotation.recover"));
     const check = await screen.findByText("Check frozen request");
     if (pending) {
       expect(check).toBeEnabled();

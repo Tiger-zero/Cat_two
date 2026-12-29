@@ -264,11 +264,19 @@ describe("useLiveMemoRefresh", () => {
 
     expect(firstReset).toHaveBeenCalledTimes(3);
     expect(secondReset).toHaveBeenCalledTimes(3);
+    const progress = vi.spyOn(secondClient, "refetchQueries");
+    act(() => {
+      streamControllers[0].enqueue(new TextEncoder().encode('data: {"type":"review.changed","progressOnly":true}\n\n'));
+    });
+    await waitFor(() => expect(progress).toHaveBeenCalledWith({ queryKey: ["daily-review", "batch"], type: "active" }));
+    expect(firstReset).toHaveBeenCalledTimes(3);
+    expect(secondReset).toHaveBeenCalledTimes(3);
     // A revoked session closes the stream without sending a final event.
     act(() => streamControllers[0].close());
     await flushAsyncWork();
     expect(secondReset).toHaveBeenCalledTimes(4);
     expect(firstReset).toHaveBeenCalledTimes(4);
+    expect(firstReset).toHaveBeenLastCalledWith({ queryKey: ["daily-review"] });
     first.unmount();
     second.unmount();
   });

@@ -5,7 +5,7 @@ import MemoCommentSection, { type MemoCommentSectionHandle } from "@/components/
 import MemoParentPlaceholder, { type MemoParentStatus } from "@/components/MemoParentPlaceholder";
 import MemoView, { type MemoViewHandle } from "@/components/MemoView";
 import { computeCommentAmount } from "@/components/MemoView/MemoViewContext";
-import { createMemoNavigationState, resolveMemoDetailOrigin } from "@/components/MemoView/navigation";
+import { createMemoNavigationState, resolveMemoDetailOrigin, resolveMemoListPage } from "@/components/MemoView/navigation";
 import RelatedMemosDialog from "@/components/RelatedMemosDialog";
 import { useAppSidebar } from "@/contexts/AppSidebarContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -231,7 +231,9 @@ const MemoDetail = () => {
             showPinned
             onShareImageDialogOpenChange={setShareImageDialogOpen}
           />
-          {!memo.parent && !contentHidden && <RelatedMemosDialog key={`related-${memo.name}`} memo={memo} />}
+          {!memo.parent && !contentHidden && (
+            <RelatedMemosDialog key={`related-${memo.name}`} memo={memo} listPage={resolveMemoListPage(locationState, parentPage)} />
+          )}
           <MemoCommentSection
             ref={commentSectionRef}
             memo={memo}

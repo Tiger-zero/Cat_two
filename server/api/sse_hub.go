@@ -6,6 +6,7 @@ const (
 	sseClientEventBufferSize = 32
 	memoChangedSSEFrame      = "data: {\"type\":\"memo.changed\"}\n\n"
 	reviewChangedSSEFrame    = "data: {\"type\":\"review.changed\"}\n\n"
+	reviewProgressSSEFrame   = "data: {\"type\":\"review.changed\",\"progressOnly\":true}\n\n"
 	tagsChangedSSEFrame      = "data: {\"type\":\"review.changed\",\"tagsChanged\":true}\n\n"
 )
 

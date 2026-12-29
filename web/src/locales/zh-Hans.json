@@ -524,6 +524,11 @@
     "totals": "已读 {{read}} · 已跳过 {{skipped}}"
   },
   "daily-review": {
+    "source": "查看来源",
+    "back": "返回批注",
+    "priority": "近 7 天未入选，优先回顾",
+    "repeat": "近 7 天已入选，今天再次补选",
+    "image": "[图片已隐藏]",
     "title": "今日回顾",
     "progress": "已处理 {{processed}} / {{total}}",
     "empty": "今天没有符合条件的旧笔记",
@@ -920,6 +925,7 @@
     "any-time": "不限",
     "start-date": "开始日期",
     "end-date": "结束日期",
+    "invalid-date": "日期无效",
     "invalid-range": "请填写有效的起止日期，结束日期不能早于开始日期。",
     "too-long": "组合条件过长，请减少关键词或标签。",
     "included-tag": "包含任一 · {{tag}}",

@@ -31,10 +31,15 @@ func ReviewMidnight(now time.Time) time.Time {
 
 // ReviewDay contains only the still-visible entries, in their original order.
 type ReviewDay struct {
-	Day     string
-	Version int64
-	Items   []ReviewEntry
-	Changed bool
+	Day          string
+	Version      int64
+	Items        []ReviewEntry
+	Changed      bool
+	ProgressOnly bool
+
+	// Projected only for a requested, still authorized entry.
+	SourceUID        string
+	RecentlySelected bool
 }
 
 // ReviewEntry identifies one card without copying the memo body.
@@ -53,6 +58,39 @@ type ReviewMutation struct {
 	State       int32
 	Candidates  []string
 	RuleVersion int64
+}
+
+// OpenReview coordinates first opens without sharing a caller's permissions or
+// progress. A nil result without an error means a previous opener left no batch.
+func (s *Store) OpenReview(ctx context.Context, req ReviewMutation, selectCandidates func() ([]string, error)) (*ReviewDay, error) {
+	type selectionKey struct {
+		owner   int32
+		day     time.Time
+		version int64
+	}
+	key := selectionKey{req.UserID, req.Today, req.RuleVersion}
+	done := make(chan struct{})
+	active, waiting := s.reviewOpenings.LoadOrStore(key, done)
+	if waiting {
+		select {
+		case <-ctx.Done():
+			return nil, context.Cause(ctx)
+		case <-active.(chan struct{}):
+		}
+	} else {
+		defer close(done)
+		defer s.reviewOpenings.Delete(key)
+	}
+	// The creator may have finished just before LoadOrStore.
+	batch, err := s.ApplyReview(ctx, &req)
+	if err != nil || batch != nil || waiting {
+		return batch, err
+	}
+	req.Candidates, err = selectCandidates()
+	if err != nil {
+		return nil, err
+	}
+	return s.ApplyReview(ctx, &req)
 }
 
 // ApplyReview serializes authorization, invalidation, and progress.

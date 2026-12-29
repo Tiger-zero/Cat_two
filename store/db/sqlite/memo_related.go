@@ -22,9 +22,8 @@ func (d *DB) RelatedMemoPreviews(ctx context.Context, owner int32, uid string, c
 
 	where, args := activeTopLevelMemos(owner)
 	var source int32
-	var raw []byte
-	row := tx.QueryRowContext(ctx, "SELECT id, payload -> '$.tags' FROM memo WHERE "+where+" AND uid=?", append(args, uid)...)
-	if err := row.Scan(&source, &raw); err != nil {
+	row := tx.QueryRowContext(ctx, "SELECT id FROM memo WHERE "+where+" AND uid=?", append(args, uid)...)
+	if err := row.Scan(&source); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, store.ErrMemoPermissionDenied
 		}
@@ -37,28 +36,20 @@ func (d *DB) RelatedMemoPreviews(ctx context.Context, owner int32, uid string, c
 	if settings.NeedsReview {
 		return nil, store.ErrReviewPrivacy
 	}
-	tags, err := store.DecodeMemoTags(raw)
+	const roots = `SELECT ?
+		UNION SELECT memo_id FROM memo_relation WHERE related_memo_id=? AND type IN ('REFERENCE','ANNOTATION')
+		UNION SELECT related_memo_id FROM memo_relation WHERE memo_id=? AND type IN ('REFERENCE','ANNOTATION')`
+	memos, err := readableRelated(ctx, tx, owner, settings.Never, roots, source, source, source)
 	if err != nil {
 		return nil, err
 	}
-	var leaves []string
-	if candidates.LeafTags != nil {
-		leaves = candidates.LeafTags(tags)
-	}
-	memos, err := relatedCandidates(ctx, tx, owner, source, leaves)
-	if err != nil {
-		return nil, err
-	}
-	eligible, err := reviewEligibility(ctx, tx, owner, memos, time.Time{}, nil, settings.Never)
-	if err != nil {
-		return nil, err
-	}
-	if !eligible(source) {
+	origin, ok := memos[source]
+	if !ok {
 		return nil, store.ErrMemoPermissionDenied
 	}
-	for id := range memos {
-		if !eligible(id) {
-			delete(memos, id)
+	if candidates.LeafTags != nil {
+		if err := addSharedLeaves(ctx, tx, owner, settings.Never, memos, candidates.LeafTags(origin.Tags)); err != nil {
+			return nil, err
 		}
 	}
 	references, err := listMemoRelations(ctx, tx, &store.FindMemoRelation{
@@ -77,22 +68,74 @@ func (d *DB) RelatedMemoPreviews(ctx context.Context, owner int32, uid string, c
 	})
 }
 
-// Restrict the recursive source check to the candidate IDs. Keep only
-// exact leaves in the tag branch so a common ancestor cannot pull in every child.
-func relatedCandidates(ctx context.Context, tx dbExecutor, owner, source int32, leaves []string) (map[int32]store.ReviewMemo, error) {
-	roots := `SELECT ?
-		UNION SELECT memo_id FROM memo_relation WHERE related_memo_id=? AND type IN ('REFERENCE','ANNOTATION')
-		UNION SELECT related_memo_id FROM memo_relation WHERE memo_id=? AND type IN ('REFERENCE','ANNOTATION')`
-	args := []any{source, source, source}
-	if len(leaves) != 0 {
-		paths, err := json.Marshal(leaves)
-		if err != nil {
-			return nil, err
-		}
-		roots += ` UNION SELECT m.id FROM memo m, json_each(m.payload,'$.tags') t
-			WHERE m.creator_id=? AND m.deleted_ts IS NULL AND t.value IN (SELECT value FROM json_each(?))
-			AND NOT EXISTS (SELECT 1 FROM json_each(m.payload,'$.tags') child WHERE instr(child.value, t.value || '/') = 1)`
-		args = append(args, owner, string(paths))
+func readableRelated(ctx context.Context, tx dbExecutor, owner int32, never []string, roots string, args ...any) (map[int32]store.ReviewMemo, error) {
+	memos, err := reviewMemos(ctx, tx, owner, roots, args...)
+	if err != nil {
+		return nil, err
 	}
-	return reviewMemos(ctx, tx, owner, roots, args...)
+	eligible, err := reviewEligibility(ctx, tx, owner, memos, time.Time{}, nil, never)
+	if err != nil {
+		return nil, err
+	}
+	for id := range memos {
+		if !eligible(id) {
+			delete(memos, id)
+		}
+	}
+	return memos, nil
+}
+
+// Direct connections have higher priority and are already in memos. Stream
+// remaining IDs in compareRelated order and stop only after enough readable
+// roots pass the full source-chain check in the same transaction.
+func addSharedLeaves(ctx context.Context, tx dbExecutor, owner int32, never []string, memos map[int32]store.ReviewMemo, leaves []string) error {
+	if len(leaves) == 0 {
+		return nil
+	}
+	paths, err := json.Marshal(leaves)
+	if err != nil {
+		return err
+	}
+	rows, err := tx.QueryContext(ctx, `SELECT m.id FROM memo m, json_each(m.payload,'$.tags') t
+			WHERE m.creator_id=? AND m.deleted_ts IS NULL AND t.value IN (SELECT value FROM json_each(?))
+			AND NOT EXISTS (SELECT 1 FROM json_each(m.payload,'$.tags') child WHERE instr(child.value, t.value || '/') = 1)
+			GROUP BY m.id ORDER BY count(DISTINCT t.value) DESC,m.created_ts DESC,m.uid`, owner, string(paths))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	var found int
+	ids := make([]int32, 0, 64)
+	for {
+		ids = ids[:0]
+		for len(ids) < cap(ids) && rows.Next() {
+			var id int32
+			if err := rows.Scan(&id); err != nil {
+				return err
+			}
+			if _, exists := memos[id]; !exists {
+				ids = append(ids, id)
+			}
+		}
+		if len(ids) == 0 {
+			return rows.Err()
+		}
+		raw, err := json.Marshal(ids)
+		if err != nil {
+			return err
+		}
+		batch, err := readableRelated(ctx, tx, owner, never, "SELECT value FROM json_each(?)", string(raw))
+		if err != nil {
+			return err
+		}
+		for _, id := range ids {
+			if m, ok := batch[id]; ok {
+				memos[id] = m
+				found++
+				if found == store.RelatedMemoLimit {
+					return rows.Err()
+				}
+			}
+		}
+	}
 }

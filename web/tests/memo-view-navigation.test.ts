@@ -5,7 +5,7 @@ import {
   isMemoResourcePath,
   resolveMemoDetailOrigin,
   resolveMemoParentPage,
-  withMemoFilter,
+  withMemoTag,
 } from "@/components/MemoView/navigation";
 
 describe("memo view navigation", () => {
@@ -73,12 +73,12 @@ describe("memo view navigation", () => {
   });
 
   it("replaces the filter without dropping other origin query parameters", () => {
-    expect(withMemoFilter("/?creator=alice&sort=displayTime&filter=old#section", "tagSearch:design")).toBe(
+    expect(withMemoTag("/?creator=alice&sort=displayTime&filter=tagSearch%3Aold#section", "design")).toBe(
       "/?creator=alice&sort=displayTime&filter=tagSearch%3Adesign",
     );
   });
 
   it("applies a filter within the originating creator collection", () => {
-    expect(withMemoFilter("/?creator=alice", "tagSearch:design")).toBe("/?creator=alice&filter=tagSearch%3Adesign");
+    expect(withMemoTag("/?creator=alice", "design")).toBe("/?creator=alice&filter=tagSearch%3Adesign");
   });
 });

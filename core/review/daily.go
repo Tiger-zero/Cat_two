@@ -38,7 +38,7 @@ func Daily(ctx context.Context, db *store.Store, owner int32, now time.Time, day
 	if day != "" {
 		return nil, ErrExpired
 	}
-	for range 3 {
+	for conflicts := 0; conflicts < 3; {
 		settings, err := db.GetReviewSettings(ctx, owner, now)
 		if err != nil {
 			return nil, err
@@ -46,24 +46,25 @@ func Daily(ctx context.Context, db *store.Store, owner int32, now time.Time, day
 		if settings.NeedsReview {
 			return nil, ErrPrivacy
 		}
-		memos, err := db.ListReviewMemos(ctx, owner)
-		if err != nil {
-			return nil, err
-		}
-		tags, history, err := db.ReviewInputs(ctx, owner, today)
-		if err != nil {
-			return nil, err
-		}
 		req.RuleVersion = settings.Version
-		rules := Rules{Tags: tags, ReviewRule: settings.Current, Never: settings.Never}
-		req.Candidates, err = SelectDailyCandidates(now, rules, memos, history)
-		if err != nil {
-			return nil, err
-		}
-		batch, err = db.ApplyReview(ctx, &req)
-		if !errors.Is(err, store.ErrMemoRevisionConflict) {
+		batch, err = db.OpenReview(ctx, req, func() ([]string, error) {
+			memos, err := db.ListReviewMemos(ctx, owner)
+			if err != nil {
+				return nil, err
+			}
+			tags, history, err := db.ReviewInputs(ctx, owner, today)
+			if err != nil {
+				return nil, err
+			}
+			rules := Rules{Tags: tags, ReviewRule: settings.Current, Never: settings.Never}
+			return SelectDailyCandidates(now, rules, memos, history)
+		})
+		if errors.Is(err, store.ErrMemoRevisionConflict) {
+			conflicts++
+		} else if err != nil || batch != nil {
 			return batch, err
 		}
+		// A cancelled opener may have left no batch. Retry with our own context.
 	}
 	return nil, store.ErrMemoRevisionConflict
 }

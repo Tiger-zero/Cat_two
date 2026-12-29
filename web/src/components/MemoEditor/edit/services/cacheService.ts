@@ -5,7 +5,7 @@ import { AttachmentSchema } from "@/types/proto/api/attachment_service_pb";
 import type { Memo, MemoRelation } from "@/types/proto/api/memo_service_pb";
 import { MemoRelationSchema, MemoSchema } from "@/types/proto/api/memo_service_pb";
 import type { EditorSelection } from "../types/editorController";
-import type { StagedDraftFiles } from "./stagedDraftFiles";
+import { findFirstStagedDraftKey, type StagedDraftFiles } from "./stagedDraftFiles";
 
 // A selection's shape depends on the editor mode it was taken in, so each one keeps its mode.
 const cursors = new Map<string, { selection: EditorSelection; mode: EditorMode }>();
@@ -166,6 +166,13 @@ export const cacheService = {
   saveSubmission: (key: string, draft: EditorDraft, expected: string | null) => storeEntry(key, draft, expected),
 
   readRaw,
+
+  // Keep storage errors distinct from an absent draft. In particular, a
+  // failed check must never authorize overwriting a memo with a past version.
+  async hasDraft(key: string): Promise<boolean> {
+    if (recoveredDrafts.has(key) || localStorage.getItem(key) !== null) return true;
+    return typeof indexedDB !== "undefined" && !!(await findFirstStagedDraftKey([key]));
+  },
 
   readForEditor(key: string): string | null {
     const recovery = recoveredDrafts.get(key);

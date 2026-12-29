@@ -12,6 +12,7 @@ vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ currentUser: { name
 
 const day = "2026-08-02";
 const dateFilter = `displayTime:${day}`;
+const dates = [dateFilter, `createdRange:${day}..${day}`];
 
 function renderEmpty(filters: string, createdCounts?: Record<string, number>) {
   const client = new QueryClient();
@@ -44,8 +45,8 @@ describe("FilteredEmptyLine", () => {
     getUserStats.mockReset();
   });
 
-  it("uses the cached creation count and removes all filters except the date from the URL", async () => {
-    const router = renderEmpty(`tagSearch:work,${dateFilter},contentSearch:notes,source:web`, { [day]: 2 });
+  it.each(dates)("uses the cached count and keeps only the date for %s", async (date) => {
+    const router = renderEmpty(`tagSearch:work,${date},contentSearch:notes,source:web`, { [day]: 2 });
     expect(screen.getByText("2 memos were created that day, but none match your filters.")).toBeVisible();
     expect(getUserStats).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "View all for this day" }));
@@ -53,9 +54,9 @@ describe("FilteredEmptyLine", () => {
     expect(screen.queryByRole("button", { name: "View all for this day" })).toBeNull();
   });
 
-  it("offers the usual clear action even when the sidebar has not fetched the counts yet", async () => {
+  it.each(dates)("loads uncached counts and allows clearing all filters for %s", async (date) => {
     getUserStats.mockResolvedValue({ dailyActivity: { createdCounts: { [day]: 1 } } });
-    const router = renderEmpty(`${dateFilter},source:unknown`);
+    const router = renderEmpty(`${date},source:unknown`);
     expect(await screen.findByText("1 memo was created that day, but it doesn't match your filters.")).toBeVisible();
     expect(getUserStats).toHaveBeenCalledExactlyOnceWith({ name: "users/owner", activityByDay: true });
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));

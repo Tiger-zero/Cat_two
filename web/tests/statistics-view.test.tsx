@@ -34,6 +34,17 @@ describe("Sidebar calendar month", () => {
     expect(screen.getByRole("button", { name: /2024-04-25/, pressed: true })).toBeVisible();
   });
 
+  it("restores and toggles an equal range as one calendar day across history", async () => {
+    const router = renderCalendar("/?filter=excludeAny:old,createdRange:2024-02-29..2024-02-29");
+    const selected = () => screen.getByRole("button", { name: /2024-02-29/, pressed: true });
+    fireEvent.click(selected());
+    expect(router.state.location.search).toBe("?filter=excludeAny%3Aold");
+    await act(() => router.navigate(-1));
+    expect(selected()).toBeVisible();
+    await act(() => router.navigate(1));
+    expect(screen.queryByRole("button", { pressed: true })).toBeNull();
+  });
+
   it("keeps manual browsing until history restores another day, even within the same month", async () => {
     const router = renderCalendar(dayFilter("2024-04-25"), dayFilter("2024-04-26"));
 

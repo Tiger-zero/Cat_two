@@ -13,7 +13,15 @@ type renderer struct {
 }
 
 type renderResult struct {
-	sql string
+	sql      string
+	elements string // Non-empty while sql is an existential predicate on one list element.
+}
+
+func (r renderResult) expression() string {
+	if r.elements != "" {
+		return fmt.Sprintf("EXISTS (SELECT 1 FROM %s WHERE %s)", r.elements, r.sql)
+	}
+	return r.sql
 }
 
 func (r *renderer) Render(cond Condition) (Statement, error) {
@@ -36,10 +44,11 @@ func (r *renderer) Render(cond Condition) (Statement, error) {
 	if args == nil {
 		args = []any{}
 	}
-	if err := checkPlaceholderParity(result.sql, args); err != nil {
+	sql := result.expression()
+	if err := checkPlaceholderParity(sql, args); err != nil {
 		return Statement{}, err
 	}
-	return Statement{SQL: result.sql, Args: args}, nil
+	return Statement{SQL: sql, Args: args}, nil
 }
 
 // foldConstants removes boolean constants from the condition tree, so every
@@ -123,9 +132,15 @@ func (r *renderer) renderLogicalCondition(cond *LogicalCondition) (renderResult,
 		return renderResult{}, err
 	}
 
+	// EXISTS(P) OR EXISTS(Q) can share a single walk of the same array.
+	// AND may match two different elements, so keep those scans separate.
+	if cond.Operator == LogicalOr && left.elements != "" && left.elements == right.elements {
+		left.sql = fmt.Sprintf("(%s OR %s)", left.sql, right.sql)
+		return left, nil
+	}
 	switch cond.Operator {
 	case LogicalAnd, LogicalOr:
-		return renderResult{sql: fmt.Sprintf("(%s %s %s)", left.sql, cond.Operator, right.sql)}, nil
+		return renderResult{sql: fmt.Sprintf("(%s %s %s)", left.expression(), cond.Operator, right.expression())}, nil
 	default:
 		return renderResult{}, errors.Errorf("unsupported logical operator %s", cond.Operator)
 	}
@@ -138,7 +153,7 @@ func (r *renderer) renderNotCondition(cond *NotCondition) (renderResult, error) 
 	}
 
 	return renderResult{
-		sql: fmt.Sprintf("NOT (%s)", child.sql),
+		sql: fmt.Sprintf("NOT (%s)", child.expression()),
 	}, nil
 }
 
@@ -388,6 +403,7 @@ func (r *renderer) renderTagInList(values []ValueExpr) (renderResult, error) {
 	}
 
 	conditions := make([]string, 0, len(values))
+	var result renderResult
 	for _, v := range values {
 		lit, err := expectLiteral(v)
 		if err != nil {
@@ -398,22 +414,18 @@ func (r *renderer) renderTagInList(values []ValueExpr) (renderResult, error) {
 			return renderResult{}, errors.New("tags must be compared with string literals")
 		}
 
-		condition, err := r.renderJSONListContains(field, str)
+		result, err = r.renderJSONListContains(field, str)
 		if err != nil {
 			return renderResult{}, err
 		}
-		conditions = append(conditions, condition.sql)
+		conditions = append(conditions, result.sql)
 	}
 
 	if len(conditions) == 0 {
 		return renderResult{sql: "1 = 0"}, nil
 	}
-	if len(conditions) == 1 {
-		return renderResult{sql: conditions[0]}, nil
-	}
-	return renderResult{
-		sql: fmt.Sprintf("(%s)", strings.Join(conditions, " OR ")),
-	}, nil
+	result.sql = strings.Join(conditions, " OR ")
+	return result, nil
 }
 
 func (r *renderer) renderElementInCondition(cond *ElementInCondition) (renderResult, error) {
@@ -545,7 +557,7 @@ func (r *renderer) renderTagComprehension(field Field, pred PredicateExpr, kind 
 
 	switch kind {
 	case ComprehensionExists:
-		return renderResult{sql: fmt.Sprintf("EXISTS (SELECT 1 FROM %s WHERE %s)", elements, elemCond)}, nil
+		return renderResult{sql: elemCond, elements: elements}, nil
 	case ComprehensionAll:
 		return renderResult{
 			sql: fmt.Sprintf("(json_array_length(%s) > 0 AND NOT EXISTS (SELECT 1 FROM %s WHERE NOT (%s)))", arrayExpr, elements, elemCond),

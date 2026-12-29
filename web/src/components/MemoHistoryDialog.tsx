@@ -8,7 +8,6 @@ import { type RefObject, useEffect, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { draftKeyFor } from "@/components/MemoEditor/edit/draftKey";
 import { cacheService } from "@/components/MemoEditor/edit/services/cacheService";
-import { findFirstStagedDraftKey } from "@/components/MemoEditor/edit/services/stagedDraftFiles";
 import { memoServiceClient } from "@/connect";
 import { memoKeys, useUpdateMemo } from "@/hooks/useMemoQueries";
 import { hasConnectCode } from "@/lib/error";
@@ -190,10 +189,7 @@ export default function MemoHistoryDialog({ memo, triggerRef, onClose, onEdit }:
   const key = cacheService.key(memo.creator, draftKeyFor({ kind: "edit", name: memo.name }));
   const draft = useQuery({
     queryKey: ["edit-draft", key],
-    queryFn: async () => {
-      if (localStorage.getItem(key) !== null || cacheService.recoveredFiles(key)) return true;
-      return typeof indexedDB !== "undefined" && !!(await findFirstStagedDraftKey([key]));
-    },
+    queryFn: () => cacheService.hasDraft(key),
     networkMode: "always",
     staleTime: 0,
     gcTime: 0,

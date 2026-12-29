@@ -3,15 +3,22 @@ import { Code, ConnectError } from "@connectrpc/connect";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useContext } from "react";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import DailyReviewDialog from "@/components/DailyReviewDialog";
 import { ReviewAnnotationContext } from "@/components/MemoEditor/ReviewAnnotationContext";
 import { getToday } from "@/lib/calendar-utils";
+import { setSSEStatus } from "@/lib/sse-status";
 import { MemoSchema } from "@/types/proto/api/memo_service_pb";
 import { ReviewDaySchema, ReviewState } from "@/types/proto/api/review_service_pb";
 
-const api = vi.hoisted(() => ({ getOrCreateDailyReview: vi.fn(), getReviewItem: vi.fn(), setReviewState: vi.fn() }));
-vi.mock("@/connect", () => ({ reviewServiceClient: api }));
+const api = vi.hoisted(() => ({
+  listRelatedMemos: vi.fn(),
+  getOrCreateDailyReview: vi.fn(),
+  getReviewItem: vi.fn(),
+  setReviewState: vi.fn(),
+}));
+vi.mock("@/connect", () => ({ reviewServiceClient: api, memoServiceClient: api }));
 
 vi.mock("@/components/MemoEditor", () => ({
   MemoEditor: ({ onCancel }: { onCancel: () => void }) => {
@@ -47,7 +54,9 @@ function mount() {
   const client = new QueryClient();
   render(
     <QueryClientProvider client={client}>
-      <DailyReviewDialog account="users/sample" />
+      <MemoryRouter>
+        <DailyReviewDialog account="users/sample" />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   const trigger = screen.getByRole("button", { name: "Daily review" });
@@ -149,8 +158,82 @@ describe("daily review", () => {
     expect(api.getReviewItem).not.toHaveBeenCalled();
   });
 
+  it("revalidates the day, card and open results once, preserving options until access is lost", async () => {
+    const snapshot = batch([0, 0]);
+    api.getReviewItem.mockResolvedValue({ review: snapshot, memo: create(MemoSchema, { name: "memos/0", content: "private body" }) });
+    api.listRelatedMemos.mockResolvedValue({ memos: [{ name: "memos/related", snippet: "private result", sharedTags: [] }] });
+    fireEvent.click(mount().trigger);
+    fireEvent.click(await screen.findByRole("button", { name: "Find related" }));
+    await screen.findByText("private result");
+    const toggle = () => screen.getByRole("switch", { name: "Hide shared tags" });
+    fireEvent.click(toggle());
+    await screen.findByText("private result");
+    api.listRelatedMemos.mockClear();
+    const slow = Promise.withResolvers<unknown>();
+    api.getOrCreateDailyReview.mockReturnValueOnce(slow.promise);
+    fireEvent(document, new Event("visibilitychange"));
+    fireEvent(window, new Event("focus"));
+    await waitFor(() => expect(api.getOrCreateDailyReview).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText("private result")).toBeNull();
+    expect(screen.queryByText("private body")).toBeNull();
+    expect(api.getReviewItem).toHaveBeenCalledTimes(1);
+    expect(api.listRelatedMemos).not.toHaveBeenCalled();
+    await act(async () => slow.resolve(snapshot));
+    expect(await screen.findByText("private result")).toBeVisible();
+    expect(toggle()).toBeChecked();
+    expect(api.getReviewItem).toHaveBeenCalledTimes(2);
+    expect(api.listRelatedMemos).toHaveBeenCalledTimes(1);
+    expect(api.listRelatedMemos.mock.calls[0][0].hideSharedTags).toBe(true);
+
+    const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+    try {
+      fireEvent(window, new Event("offline"));
+      expect(screen.queryByText("private result")).toBeNull();
+      expect(screen.getAllByText("Reconnect to continue reading.").length).toBeGreaterThan(0);
+      api.getOrCreateDailyReview.mockResolvedValue(batch([], 2n));
+      online.mockReturnValue(true);
+      setSSEStatus("connecting");
+      fireEvent(window, new Event("online"));
+      fireEvent(window, new Event("focus"));
+      await act(async () => new Promise(requestAnimationFrame));
+      expect(api.getOrCreateDailyReview).toHaveBeenCalledTimes(2);
+      act(() => setSSEStatus("connected"));
+      await screen.findByText("No earlier notes are available today.");
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
+      expect(api.getOrCreateDailyReview).toHaveBeenCalledTimes(3);
+      expect(api.listRelatedMemos).toHaveBeenCalledTimes(1);
+    } finally {
+      setSSEStatus("disconnected");
+      online.mockRestore();
+    }
+  });
+
+  it("reads the verified annotation source on demand and returns to the same entry without writing progress", async () => {
+    api.getReviewItem.mockImplementation(async ({ showSource }) => ({
+      review: batch([0, 0]),
+      recentlySelected: true,
+      memo: create(
+        MemoSchema,
+        showSource ? { name: "memos/base", content: "original body" } : { name: "memos/0", content: "my note", annotationOf: "memos/base" },
+      ),
+    }));
+    fireEvent.click(mount().trigger);
+    await screen.findByText("my note");
+    expect(screen.getByText("Selected again to fill today’s review")).toBeVisible();
+    expect(api.getReviewItem).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByRole("button", { name: "View source" }));
+    await screen.findByText("original body");
+    expect(screen.queryByRole("button", { name: "Mark as read" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Back to annotation" }));
+    await screen.findByText("my note");
+    expect(api.getReviewItem.mock.calls.map(([r]) => r.memo)).toEqual(["memos/0", "memos/0", "memos/0"]);
+    expect(api.listRelatedMemos).not.toHaveBeenCalled();
+    expect(api.setReviewState).not.toHaveBeenCalled();
+  });
+
   it("renders Markdown as text and discards external attachments", async () => {
-    const text = "![remote](https://third.test/img) [site](https://third.test/) <img src='//third.test/'>";
+    const text =
+      "![remote](https://third.test/img) [site](https://third.test/) <img src='//third.test/'>\n\n<img src='//third.test/block'>\nkept";
     api.getReviewItem.mockResolvedValue({
       review: batch([0, 0]),
       memo: create(MemoSchema, {
@@ -164,6 +247,11 @@ describe("daily review", () => {
     });
     fireEvent.click(mount().trigger);
     expect(await screen.findByText("local.txt")).toBeVisible();
+    expect(screen.getByText(/Image hidden/)).toBeVisible();
+    const article = screen.getByRole("article");
+    expect(article).not.toHaveTextContent("third.test/img");
+    expect(article).not.toHaveTextContent("<img");
+    expect(article).toHaveTextContent("kept");
     expect(screen.queryByText("external.png")).toBeNull();
     expect(screen.getByRole("dialog").querySelector("img, iframe, audio, video, a[href*='third.test']")).toBeNull();
   });
