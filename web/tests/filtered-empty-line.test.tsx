@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { FilteredEmptyLine } from "@/components/PagedMemoList/EmptyLine";
 import { MemoFilterProvider } from "@/contexts/MemoFilterContext";
 import { userKeys } from "@/hooks/useUserQueries";
+import { GetUserStatsRequest_View as View } from "@/types/proto/api/user_service_pb";
 
 const getUserStats = vi.hoisted(() => vi.fn());
 vi.mock("@/connect", () => ({ userServiceClient: { getUserStats } }));
@@ -58,7 +59,7 @@ describe("FilteredEmptyLine", () => {
     getUserStats.mockResolvedValue({ dailyActivity: { createdCounts: { [day]: 1 } } });
     const router = renderEmpty(`${date},source:unknown`);
     expect(await screen.findByText("1 memo was created that day, but it doesn't match your filters.")).toBeVisible();
-    expect(getUserStats).toHaveBeenCalledExactlyOnceWith({ name: "users/owner", activityByDay: true });
+    expect(getUserStats).toHaveBeenCalledExactlyOnceWith({ name: "users/owner", view: View.OVERVIEW });
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     await waitFor(() => expect(router.state.location.search).toBe("?sort=oldest"));
   });

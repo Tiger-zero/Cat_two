@@ -120,12 +120,8 @@ func (s *APIService) listMemoPage(ctx context.Context, request *apipb.ListMemosR
 		memoFind.OrderByTimeAsc = false
 	}
 
-	if request.Filter != "" {
-		prepared, err := prepareMemoFilter(ctx, request.Filter)
-		if err != nil {
-			return nil, err
-		}
-		memoFind.PreparedFilter = prepared
+	if err := applyMemoSearch(ctx, request, memoFind); err != nil {
+		return nil, err
 	}
 
 	var limit, offset int

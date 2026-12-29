@@ -63,9 +63,9 @@ describe("annotation review", () => {
   });
 
   it("starts at the first tag, includes ordinary notes once, and switches to another tag or just the original's annotations", async () => {
-    queries.list.mockImplementation((request: { annotationOf?: string; filter?: string }) => {
+    queries.list.mockImplementation((request: { annotationOf?: string; search?: { allTags: string[] } }) => {
       if (request.annotationOf) return page([note("direct annotation")]);
-      if (request.filter?.includes('"reading"')) return page([note("reading note")]);
+      if (request.search?.allTags.includes("reading")) return page([note("reading note")]);
       return page([original, note("ordinary note"), note("tagged annotation")]);
     });
     open();
@@ -74,7 +74,7 @@ describe("annotation review", () => {
     expect(records.getByText("ordinary note")).toBeVisible();
     expect(records.getByText("tagged annotation")).toBeVisible();
     expect(queries.list).toHaveBeenLastCalledWith(
-      expect.objectContaining({ filter: expect.stringContaining('"work" in tags'), orderBy: "create_time desc" }),
+      expect.objectContaining({ search: expect.objectContaining({ allTags: ["work"] }), orderBy: "create_time desc" }),
     );
 
     const scope = screen.getByRole("combobox", { name: "memo.annotation.scope" });
@@ -102,7 +102,7 @@ describe("annotation review", () => {
     queries.get.mockReturnValue({ data: note("original", ["work", "fitness/weight"]) });
     open();
     expect(screen.getByRole("combobox")).toHaveTextContent(`#${activeTag}`);
-    expect(queries.list).toHaveBeenLastCalledWith(expect.objectContaining({ filter: expect.stringContaining(`"${activeTag}" in tags`) }));
+    expect(queries.list).toHaveBeenLastCalledWith(expect.objectContaining({ search: expect.objectContaining({ allTags: [activeTag] }) }));
   });
 
   it("supports untagged originals, empty results and explicit pagination", () => {

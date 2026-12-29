@@ -1,7 +1,7 @@
 import { uniqBy } from "lodash-es";
 import { createContext, type ReactNode, useCallback, useContext, useMemo } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
-import { getLocalDayTimestampRange, parseCreatedRange } from "@/lib/calendar-utils";
+import { createdDates, parseCreatedRange } from "@/lib/calendar-utils";
 
 export type FilterFactor =
   | "tagSearch"
@@ -32,7 +32,7 @@ export const isTagFilter = (filter: MemoFilter) => isPositiveTagFilter(filter) |
 export const isDateFilter = ({ factor }: MemoFilter) => factor === "displayTime" || factor === "createdRange";
 
 export const getMemoDateRange = ({ factor, value }: MemoFilter) =>
-  factor === "createdRange" ? parseCreatedRange(value) : getLocalDayTimestampRange(value);
+  factor === "createdRange" ? parseCreatedRange(value) : createdDates(value);
 
 export function selectTagFilter(filters: MemoFilter[], tag: string, toggle = true): MemoFilter[] {
   const active = filters.filter(isPositiveTagFilter);

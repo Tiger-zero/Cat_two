@@ -39,8 +39,8 @@ type Driver interface {
 	GetMemoVersion(ctx context.Context, creatorID, memoID int32, revision int64) (*MemoVersion, error)
 	PruneMemoVersions(ctx context.Context, cutoff int64) error
 	ListMemos(ctx context.Context, find *FindMemo) ([]*Memo, error)
-	// QueryActiveMemoTags returns one JSON tags column per active top-level memo of the active owner.
-	QueryActiveMemoTags(ctx context.Context, creatorID int32) (*sql.Rows, error)
+	// QueryActiveMemoStats returns creation time and JSON tags for each active top-level memo of the active owner.
+	QueryActiveMemoStats(ctx context.Context, creatorID int32) (*sql.Rows, error)
 	ListReviewMemos(ctx context.Context, creatorID int32) (map[int32]ReviewMemo, error)
 	RelatedMemoPreviews(ctx context.Context, owner int32, uid string, candidates RelatedSelection) ([]*Memo, error)
 	ReviewHistory(ctx context.Context, owner int32, today time.Time) (map[string]time.Time, error)

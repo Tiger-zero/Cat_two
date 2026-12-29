@@ -24,9 +24,7 @@ const Home = () => {
   const { isUserSettingsInitialized } = useAuth();
   const contextFilter = user && buildMemoCreatorFilter(user.name);
 
-  const memoFilter = useMemoFilters({
-    includePinned: true,
-  });
+  const memoFilter = useMemoFilters();
   const welcomeGuide = useWelcomeGuide(Boolean(user));
 
   const { listSort, orderBy } = useMemoSorting({
@@ -87,7 +85,7 @@ const Home = () => {
           }}
           listSort={listSort}
           orderBy={orderBy}
-          filter={memoFilter}
+          {...memoFilter}
           contextFilter={contextFilter}
           renderStickyHeader={() => (
             <>

@@ -29,15 +29,21 @@ const toRange = (start: Date, end: Date): LocalTimestampRange => ({
   endTimestamp: Math.floor(end.getTime() / 1000),
 });
 
-/** One or more inclusive Shanghai calendar days. Resolve the next midnight separately for historical offset changes. */
-export const getLocalDayTimestampRange = (value: string, last = value): LocalTimestampRange | undefined => {
+/** Resolve the next local midnight separately for historical offset changes. */
+export const getLocalDayTimestampRange = (value: string): LocalTimestampRange | undefined => {
   const start = parseLocalDate(value);
-  if (!start || last < value || (last !== value && !parseLocalDate(last))) return undefined;
-  const end = parseLocalDate(calendarDate(last).add(1, "day").format(ISO_DATE_FORMAT));
+  if (!start) return undefined;
+  const end = parseLocalDate(calendarDate(value).add(1, "day").format(ISO_DATE_FORMAT));
   return end && toRange(start, end);
 };
 
 export function parseCreatedRange(value: string) {
   const parts = value.split("..");
-  return parts.length === 2 ? getLocalDayTimestampRange(parts[0], parts[1]) : undefined;
+  if (parts.length !== 2) return undefined;
+  return createdDates(parts[0], parts[1]);
+}
+
+export function createdDates(startDate: string, endDate = startDate) {
+  if (!parseLocalDate(startDate) || endDate < startDate || (endDate !== startDate && !parseLocalDate(endDate))) return undefined;
+  return { startDate, endDate };
 }

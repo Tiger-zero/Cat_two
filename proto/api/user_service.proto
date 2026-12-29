@@ -461,6 +461,9 @@ message UserStats {
   // Output only. Daily activity returned when GetUserStats requests activity_by_day.
   DailyActivity daily_activity = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
 
+  // Distinct matching memos per requested rule, for the TAG_RULES view.
+  map<string, int32> rule_counts = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
   // DailyActivity groups times by Asia/Shanghai date (YYYY-MM-DD).
   message DailyActivity {
     // Count of memos created on each date.
@@ -502,6 +505,26 @@ message GetUserStatsRequest {
   // Optional. Return daily_activity in place of the individual memo timestamps.
   // Other statistics retain their usual meaning.
   bool activity_by_day = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Owner-only views omit unrelated statistics. Use the default for filtered
+  // statistics or activity_by_day.
+  enum View {
+    VIEW_UNSPECIFIED = 0;
+    OVERVIEW = 1;
+    STORAGE = 2;
+    TAG_RULES = 3;
+  }
+  View view = 4;
+
+  // The browser resolves display patterns to literal paths. Count each
+  // readable top-level memo once per rule, even if several paths match.
+  message TagRule {
+    string key = 1;
+    repeated string paths = 2;
+    // A literal prefix, including the empty prefix, instead of paths.
+    optional string prefix = 3;
+  }
+  repeated TagRule tag_rules = 5;
 }
 
 // UserUsage is a user's usage and the limit set in effect for the user.

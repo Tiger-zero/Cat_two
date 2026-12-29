@@ -1,4 +1,3 @@
-import { isFilterTooLong } from "@/lib/cel-filter";
 import type { UserSetting_TagMetadata, UserSetting_TagsSetting } from "@/types/proto/api/user_service_pb";
 
 // Cache compiled regexes to avoid re-compiling on every tag render.
@@ -54,37 +53,63 @@ export const findTagMetadata = (tag: string, tagsSetting: UserSetting_TagsSettin
 
 const regexSyntax = /[.*+?^${}()|[\]\\]/;
 
-interface TagRuleUsage {
-  count?: number;
-  filter?: string;
+export interface TagRule {
+  key: string;
+  paths?: string[];
+  prefix?: string;
 }
 
-/** Resolve an exact memo count locally, or build one filter that counts the union on the server. */
-export const getTagRuleUsage = (rule: string, tagCounts: Record<string, number>): TagRuleUsage => {
-  if (!regexSyntax.test(rule)) {
-    return { count: Object.hasOwn(tagCounts, rule) ? tagCounts[rule] : 0 };
-  }
+const MAX_RULES = 128;
+const MAX_PATHS = 8192;
 
-  let filter: string;
-  const prefix = rule.slice(0, -2);
-  if (rule.endsWith(".*") && !regexSyntax.test(prefix)) {
-    filter = `tags.exists(t, t.startsWith(${JSON.stringify(prefix)}))`;
-  } else {
-    const pattern = getCompiledPattern(rule);
-    const tags = Object.keys(tagCounts).filter((tag) => tag === rule || pattern?.test(tag));
-    if (tags.length === 0) return { count: 0 };
-    if (tags.length === 1) return { count: tagCounts[tags[0]] };
+// Resolve display regexes with the same JS matcher used by the editor.
+// Only the server can count distinct memos across multiple matching branches.
+export function planTagRuleCounts(rules: string[], tagCounts?: Record<string, number>) {
+  const local = Object.create(null) as Record<string, number>;
+  const batches: TagRule[][] = [];
+  if (!tagCounts) return { local, batches };
 
-    // Each list becomes an OR chain in SQL. Group shorter chains in the same query to stay below SQLite's expression depth limit.
-    tags.sort();
-    const groups: string[] = [];
-    for (let i = 0; i < tags.length; i += 500) {
-      groups.push(`tag in ${JSON.stringify(tags.slice(i, i + 500))}`);
+  let tags: string[] | undefined;
+  let pathCount = 0;
+  for (const key of rules) {
+    if (!regexSyntax.test(key)) {
+      local[key] = Object.hasOwn(tagCounts, key) ? tagCounts[key] : 0;
+      continue;
     }
-    filter = groups.join(" || ");
+    let rule: TagRule;
+    const prefix = key.slice(0, -2);
+    if (key.endsWith(".*") && !regexSyntax.test(prefix)) {
+      rule = { key, prefix };
+    } else {
+      const pattern = getCompiledPattern(key);
+      tags ??= Object.keys(tagCounts).sort();
+      const matches = new Set(tags.filter((tag) => tag === key || pattern?.test(tag)));
+      const paths = [...matches].filter((tag) => {
+        for (let i = tag.indexOf("/"); i >= 0; i = tag.indexOf("/", i + 1)) {
+          if (matches.has(tag.slice(0, i))) return false;
+        }
+        return true;
+      });
+      if (paths.length < 2) {
+        local[key] = paths.length ? tagCounts[paths[0]] : 0;
+        continue;
+      }
+      // Splitting a single union would count the same memo more than once.
+      if (paths.length > MAX_PATHS) continue;
+      rule = { key, paths };
+    }
+    const size = rule.paths?.length ?? 0;
+    let batch = batches.at(-1);
+    if (!batch || batch.length === MAX_RULES || pathCount + size > MAX_PATHS) {
+      batch = [];
+      batches.push(batch);
+      pathCount = 0;
+    }
+    batch.push(rule);
+    pathCount += size;
   }
-  return isFilterTooLong(filter) ? {} : { filter };
-};
+  return { local, batches };
+}
 
 /**
  * Returns true if the given string is a valid, ReDoS-safe JavaScript regex pattern.

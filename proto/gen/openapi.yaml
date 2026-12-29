@@ -567,6 +567,75 @@ paths:
                   description: Optional. List only the direct annotations of this readable source note.
                   schema:
                     type: string
+                - name: search.keywords
+                  in: query
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: search.allTags
+                  in: query
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: search.includeAny
+                  in: query
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: search.excludeAny
+                  in: query
+                  schema:
+                    type: array
+                    items:
+                        type: string
+                - name: search.startDate
+                  in: query
+                  description: Inclusive Shanghai creation dates (YYYY-MM-DD).
+                  schema:
+                    type: string
+                - name: search.endDate
+                  in: query
+                  schema:
+                    type: string
+                - name: search.creationChannel
+                  in: query
+                  schema:
+                    type: string
+                - name: search.hasTags
+                  in: query
+                  schema:
+                    type: boolean
+                - name: search.pinned
+                  in: query
+                  schema:
+                    type: boolean
+                - name: search.hasAttachments
+                  in: query
+                  schema:
+                    type: boolean
+                - name: search.hasImage
+                  in: query
+                  schema:
+                    type: boolean
+                - name: search.hasLink
+                  in: query
+                  schema:
+                    type: boolean
+                - name: search.hasCode
+                  in: query
+                  schema:
+                    type: boolean
+                - name: search.hasTaskList
+                  in: query
+                  schema:
+                    type: boolean
+                - name: search.hasIncompleteTasks
+                  in: query
+                  schema:
+                    type: boolean
             responses:
                 "200":
                     description: OK
@@ -1708,6 +1777,16 @@ paths:
                      Other statistics retain their usual meaning.
                   schema:
                     type: boolean
+                - name: view
+                  in: query
+                  schema:
+                    enum:
+                        - VIEW_UNSPECIFIED
+                        - OVERVIEW
+                        - STORAGE
+                        - TAG_RULES
+                    type: string
+                    format: enum
             responses:
                 "200":
                     description: OK
@@ -3687,6 +3766,13 @@ components:
                     allOf:
                         - $ref: '#/components/schemas/UserStats_DailyActivity'
                     description: Output only. Daily activity returned when GetUserStats requests activity_by_day.
+                ruleCounts:
+                    readOnly: true
+                    type: object
+                    additionalProperties:
+                        type: integer
+                        format: int32
+                    description: Distinct matching memos per requested rule, for the TAG_RULES view.
             description: UserStats is a summary of a user's memos. Comments are not counted.
         UserStats_DailyActivity:
             type: object

@@ -28,11 +28,25 @@ describe("memo search requests", () => {
     "space == null",
   ])("sends server-supported CEL without interpreting it: %s", async (expression) => {
     listMemos.mockResolvedValue({ memos: [], nextPageToken: "" });
-    const filter = buildMemoFilter({ filters: buildQuickFindFilters(expression, [], "cel"), includePinned: false });
-    const { result } = renderHook(() => useInfiniteMemos({ filter }), { wrapper: createWrapper() });
+    const request = buildMemoFilter(buildQuickFindFilters(expression, [], "cel"));
+    const { result } = renderHook(() => useInfiniteMemos(request), { wrapper: createWrapper() });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(listMemos).toHaveBeenCalledWith(expect.objectContaining({ filter: `(${expression})` }), expect.anything());
     expect(result.current.data?.pages[0].memos).toEqual([]);
+  });
+
+  it("includes structured conditions in the query key and keeps them on subsequent pages", async () => {
+    listMemos.mockResolvedValueOnce({ memos: [], nextPageToken: "next" }).mockResolvedValue({ memos: [], nextPageToken: "" });
+    const { result, rerender } = renderHook((tag: string) => useInfiniteMemos(buildMemoFilter([{ factor: "includeAny", value: tag }])), {
+      wrapper: createWrapper(),
+      initialProps: "first",
+    });
+    await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+    await result.current.fetchNextPage();
+    expect(listMemos.mock.calls[1][0]).toMatchObject({ pageToken: "next", search: { includeAny: ["first"] } });
+    rerender("second");
+    await waitFor(() => expect(listMemos).toHaveBeenCalledTimes(3));
+    expect(listMemos.mock.calls[2][0]).toMatchObject({ pageToken: "", search: { includeAny: ["second"] } });
   });
 
   it.each([
@@ -53,7 +67,9 @@ describe("memo search requests", () => {
       wrapper: createWrapper(),
       initialProps: { filter: limit + "a" },
     });
-    await waitFor(() => expect(result.current.error).toMatchObject({ code: Code.InvalidArgument }));
+    await waitFor(() =>
+      expect(result.current.error).toMatchObject({ code: Code.InvalidArgument, rawMessage: "filter exceeds 8192 code points" }),
+    );
     expect(listMemos).not.toHaveBeenCalled();
     rerender({ filter: limit });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));

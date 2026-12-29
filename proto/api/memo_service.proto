@@ -358,6 +358,9 @@ message ListMemosRequest {
     (google.api.field_behavior) = OPTIONAL,
     (google.api.resource_reference) = {type: "memos.api/Memo"}
   ];
+
+  // Optional. Intersect these conditions with the existing CEL filter.
+  MemoSearch search = 8 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Response message for MemoService.ListMemos.
@@ -821,4 +824,25 @@ message RelatedMemo {
 
 message ListRelatedMemosResponse {
   repeated RelatedMemo memos = 1;
+}
+
+// Structured search. Keywords and all_tags are intersections. Each tag
+// matches a path and its descendants. Supplied fields are combined with AND.
+message MemoSearch {
+  repeated string keywords = 1;
+  repeated string all_tags = 2;
+  repeated string include_any = 3;
+  repeated string exclude_any = 4;
+  // Inclusive Shanghai creation dates (YYYY-MM-DD).
+  string start_date = 5;
+  string end_date = 6;
+  string creation_channel = 7;
+  optional bool has_tags = 8;
+  optional bool pinned = 9;
+  optional bool has_attachments = 10;
+  optional bool has_image = 11;
+  optional bool has_link = 12;
+  optional bool has_code = 13;
+  optional bool has_task_list = 14;
+  optional bool has_incomplete_tasks = 15;
 }

@@ -1,10 +1,11 @@
 import { create } from "@bufbuild/protobuf";
 import { FieldMaskSchema } from "@bufbuild/protobuf/wkt";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { userServiceClient } from "@/connect";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { buildUserSettingName } from "@/lib/resource-names";
-import { mergeTagCounts } from "@/lib/tag";
+import { mergeTagCounts, planTagRuleCounts, type TagRule } from "@/lib/tag";
 import {
   User,
   UserSetting,
@@ -13,6 +14,7 @@ import {
   UserSetting_Key,
   UserSettingSchema,
   UserStats,
+  GetUserStatsRequest_View as View,
 } from "@/types/proto/api/user_service_pb";
 
 const OWNER_STATS_STALE_TIME = 1000 * 60 * 2;
@@ -23,26 +25,25 @@ export const userKeys = {
   details: () => [...userKeys.all, "detail"] as const,
   detail: (name: string) => [...userKeys.details(), name] as const,
   stats: () => [...userKeys.all, "stats"] as const,
-  userStats: (name: string, filter?: string) =>
-    filter ? ([...userKeys.stats(), name, filter] as const) : ([...userKeys.stats(), name] as const),
+  userStats: (name?: string, view = View.OVERVIEW, tagRules?: TagRule[]) => [...userKeys.stats(), name, view, tagRules] as const,
   currentUser: () => [...userKeys.all, "current"] as const,
 };
 
-const userStatsQueryOptions = (name?: string, filter?: string) => ({
-  queryKey: name ? userKeys.userStats(name, filter) : userKeys.stats(),
+const userStatsQueryOptions = (name?: string, view = View.OVERVIEW, tagRules?: TagRule[]) => ({
+  queryKey: userKeys.userStats(name, view, tagRules),
   queryFn: async () => {
     if (!name) {
       throw new Error("User name is required");
     }
-    return userServiceClient.getUserStats(filter ? { name, filter } : { name, activityByDay: true });
+    return userServiceClient.getUserStats({ name, view, tagRules });
   },
-  ...(filter ? {} : { staleTime: OWNER_STATS_STALE_TIME }),
+  staleTime: OWNER_STATS_STALE_TIME,
 });
 
-export function useUserStats(name?: string, options?: { enabled?: boolean; filter?: string }) {
+export function useUserStats(name?: string, options?: { enabled?: boolean; view?: View }) {
   const enabled = !!name && (options?.enabled ?? true);
   return useQuery({
-    ...userStatsQueryOptions(name, options?.filter),
+    ...userStatsQueryOptions(name, options?.view),
     enabled,
     subscribed: enabled,
   });
@@ -57,6 +58,12 @@ export function useTagCounts() {
     select: selectTagCounts,
     enabled: Boolean(currentUser?.name),
   });
+}
+
+export function useTagRuleCounts(name: string | undefined, rules: string[], tagCounts?: Record<string, number>) {
+  const { local, batches } = useMemo(() => planTagRuleCounts(rules, tagCounts), [rules, tagCounts]);
+  const queries = useQueries({ queries: name ? batches.map((batch) => userStatsQueryOptions(name, View.TAG_RULES, batch)) : [] });
+  return mergeTagCounts(local, ...queries.map(({ data }) => data?.ruleCounts));
 }
 
 export function useUpdateUser() {

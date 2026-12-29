@@ -15,24 +15,22 @@ vi.mock("@/hooks/useCurrentUser", () => ({
 
 import { useLinkMemo } from "@/components/MemoEditor/edit/hooks/useLinkMemo";
 
-const lastFilter = () => mocks.listMemos.mock.calls.at(-1)?.[0]?.filter;
-
 describe("useLinkMemo search filter", () => {
   beforeEach(() => {
     mocks.listMemos.mockResolvedValue({ memos: [] });
   });
 
-  it.each([
-    ["meeting", 'creator == "users/alice" && content.contains("meeting")'],
-    ['say "hi"', 'creator == "users/alice" && content.contains("say \\"hi\\"")'],
-    ["C:\\", 'creator == "users/alice" && content.contains("C:\\\\")'],
-  ])("passes %j to the filter as a quoted CEL string", async (searchText, expected) => {
+  it.each(["meeting", 'say "hi"', "C:\\"])("sends %j as one literal search term with the owner filter", async (searchText) => {
     const { result } = renderHook(() => useLinkMemo({ isOpen: true, existingRelations: [], onAddRelation: vi.fn() }));
 
     act(() => {
       result.current.setSearchText(searchText);
     });
 
-    await waitFor(() => expect(lastFilter()).toBe(expected));
+    await waitFor(() =>
+      expect(mocks.listMemos).toHaveBeenLastCalledWith(
+        expect.objectContaining({ filter: 'creator == "users/alice"', search: expect.objectContaining({ keywords: [searchText] }) }),
+      ),
+    );
   });
 });

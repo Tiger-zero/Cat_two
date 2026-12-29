@@ -134,6 +134,60 @@ func (UserSetting_Key) EnumDescriptor() ([]byte, []int) {
 	return file_api_user_service_proto_rawDescGZIP(), []int{7, 0}
 }
 
+// Owner-only views omit unrelated statistics. Use the default for filtered
+// statistics or activity_by_day.
+type GetUserStatsRequest_View int32
+
+const (
+	GetUserStatsRequest_VIEW_UNSPECIFIED GetUserStatsRequest_View = 0
+	GetUserStatsRequest_OVERVIEW         GetUserStatsRequest_View = 1
+	GetUserStatsRequest_STORAGE          GetUserStatsRequest_View = 2
+	GetUserStatsRequest_TAG_RULES        GetUserStatsRequest_View = 3
+)
+
+// Enum value maps for GetUserStatsRequest_View.
+var (
+	GetUserStatsRequest_View_name = map[int32]string{
+		0: "VIEW_UNSPECIFIED",
+		1: "OVERVIEW",
+		2: "STORAGE",
+		3: "TAG_RULES",
+	}
+	GetUserStatsRequest_View_value = map[string]int32{
+		"VIEW_UNSPECIFIED": 0,
+		"OVERVIEW":         1,
+		"STORAGE":          2,
+		"TAG_RULES":        3,
+	}
+)
+
+func (x GetUserStatsRequest_View) Enum() *GetUserStatsRequest_View {
+	p := new(GetUserStatsRequest_View)
+	*p = x
+	return p
+}
+
+func (x GetUserStatsRequest_View) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (GetUserStatsRequest_View) Descriptor() protoreflect.EnumDescriptor {
+	return file_api_user_service_proto_enumTypes[2].Descriptor()
+}
+
+func (GetUserStatsRequest_View) Type() protoreflect.EnumType {
+	return &file_api_user_service_proto_enumTypes[2]
+}
+
+func (x GetUserStatsRequest_View) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use GetUserStatsRequest_View.Descriptor instead.
+func (GetUserStatsRequest_View) EnumDescriptor() ([]byte, []int) {
+	return file_api_user_service_proto_rawDescGZIP(), []int{13, 0}
+}
+
 // Status is the receiver's handling state of a notification.
 type UserNotification_Status int32
 
@@ -170,11 +224,11 @@ func (x UserNotification_Status) String() string {
 }
 
 func (UserNotification_Status) Descriptor() protoreflect.EnumDescriptor {
-	return file_api_user_service_proto_enumTypes[2].Descriptor()
+	return file_api_user_service_proto_enumTypes[3].Descriptor()
 }
 
 func (UserNotification_Status) Type() protoreflect.EnumType {
-	return &file_api_user_service_proto_enumTypes[2]
+	return &file_api_user_service_proto_enumTypes[3]
 }
 
 func (x UserNotification_Status) Number() protoreflect.EnumNumber {
@@ -222,11 +276,11 @@ func (x UserNotification_Type) String() string {
 }
 
 func (UserNotification_Type) Descriptor() protoreflect.EnumDescriptor {
-	return file_api_user_service_proto_enumTypes[3].Descriptor()
+	return file_api_user_service_proto_enumTypes[4].Descriptor()
 }
 
 func (UserNotification_Type) Type() protoreflect.EnumType {
-	return &file_api_user_service_proto_enumTypes[3]
+	return &file_api_user_service_proto_enumTypes[4]
 }
 
 func (x UserNotification_Type) Number() protoreflect.EnumNumber {
@@ -279,11 +333,11 @@ func (x ImportMemosRequest_ConflictPolicy) String() string {
 }
 
 func (ImportMemosRequest_ConflictPolicy) Descriptor() protoreflect.EnumDescriptor {
-	return file_api_user_service_proto_enumTypes[4].Descriptor()
+	return file_api_user_service_proto_enumTypes[5].Descriptor()
 }
 
 func (ImportMemosRequest_ConflictPolicy) Type() protoreflect.EnumType {
-	return &file_api_user_service_proto_enumTypes[4]
+	return &file_api_user_service_proto_enumTypes[5]
 }
 
 func (x ImportMemosRequest_ConflictPolicy) Number() protoreflect.EnumNumber {
@@ -1210,6 +1264,8 @@ type UserStats struct {
 	AttachmentStorageBytes *int64 `protobuf:"varint,8,opt,name=attachment_storage_bytes,json=attachmentStorageBytes,proto3,oneof" json:"attachment_storage_bytes,omitempty"`
 	// Output only. Daily activity returned when GetUserStats requests activity_by_day.
 	DailyActivity *UserStats_DailyActivity `protobuf:"bytes,9,opt,name=daily_activity,json=dailyActivity,proto3" json:"daily_activity,omitempty"`
+	// Distinct matching memos per requested rule, for the TAG_RULES view.
+	RuleCounts    map[string]int32 `protobuf:"bytes,10,rep,name=rule_counts,json=ruleCounts,proto3" json:"rule_counts,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1307,6 +1363,13 @@ func (x *UserStats) GetDailyActivity() *UserStats_DailyActivity {
 	return nil
 }
 
+func (x *UserStats) GetRuleCounts() map[string]int32 {
+	if x != nil {
+		return x.RuleCounts
+	}
+	return nil
+}
+
 // Request message for UserService.GetUserStats.
 type GetUserStatsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1318,7 +1381,9 @@ type GetUserStatsRequest struct {
 	Filter string `protobuf:"bytes,2,opt,name=filter,proto3" json:"filter,omitempty"`
 	// Optional. Return daily_activity in place of the individual memo timestamps.
 	// Other statistics retain their usual meaning.
-	ActivityByDay bool `protobuf:"varint,3,opt,name=activity_by_day,json=activityByDay,proto3" json:"activity_by_day,omitempty"`
+	ActivityByDay bool                           `protobuf:"varint,3,opt,name=activity_by_day,json=activityByDay,proto3" json:"activity_by_day,omitempty"`
+	View          GetUserStatsRequest_View       `protobuf:"varint,4,opt,name=view,proto3,enum=memos.api.GetUserStatsRequest_View" json:"view,omitempty"`
+	TagRules      []*GetUserStatsRequest_TagRule `protobuf:"bytes,5,rep,name=tag_rules,json=tagRules,proto3" json:"tag_rules,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1372,6 +1437,20 @@ func (x *GetUserStatsRequest) GetActivityByDay() bool {
 		return x.ActivityByDay
 	}
 	return false
+}
+
+func (x *GetUserStatsRequest) GetView() GetUserStatsRequest_View {
+	if x != nil {
+		return x.View
+	}
+	return GetUserStatsRequest_VIEW_UNSPECIFIED
+}
+
+func (x *GetUserStatsRequest) GetTagRules() []*GetUserStatsRequest_TagRule {
+	if x != nil {
+		return x.TagRules
+	}
+	return nil
 }
 
 // UserUsage is a user's usage and the limit set in effect for the user.
@@ -2691,7 +2770,7 @@ type UserStats_DailyActivity struct {
 
 func (x *UserStats_DailyActivity) Reset() {
 	*x = UserStats_DailyActivity{}
-	mi := &file_api_user_service_proto_msgTypes[33]
+	mi := &file_api_user_service_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2703,7 +2782,7 @@ func (x *UserStats_DailyActivity) String() string {
 func (*UserStats_DailyActivity) ProtoMessage() {}
 
 func (x *UserStats_DailyActivity) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[33]
+	mi := &file_api_user_service_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2716,7 +2795,7 @@ func (x *UserStats_DailyActivity) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserStats_DailyActivity.ProtoReflect.Descriptor instead.
 func (*UserStats_DailyActivity) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{12, 1}
+	return file_api_user_service_proto_rawDescGZIP(), []int{12, 2}
 }
 
 func (x *UserStats_DailyActivity) GetCreatedCounts() map[string]int32 {
@@ -2750,7 +2829,7 @@ type UserStats_MemoTypeStats struct {
 
 func (x *UserStats_MemoTypeStats) Reset() {
 	*x = UserStats_MemoTypeStats{}
-	mi := &file_api_user_service_proto_msgTypes[34]
+	mi := &file_api_user_service_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2762,7 +2841,7 @@ func (x *UserStats_MemoTypeStats) String() string {
 func (*UserStats_MemoTypeStats) ProtoMessage() {}
 
 func (x *UserStats_MemoTypeStats) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[34]
+	mi := &file_api_user_service_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2775,7 +2854,7 @@ func (x *UserStats_MemoTypeStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UserStats_MemoTypeStats.ProtoReflect.Descriptor instead.
 func (*UserStats_MemoTypeStats) Descriptor() ([]byte, []int) {
-	return file_api_user_service_proto_rawDescGZIP(), []int{12, 2}
+	return file_api_user_service_proto_rawDescGZIP(), []int{12, 3}
 }
 
 func (x *UserStats_MemoTypeStats) GetLinkCount() int32 {
@@ -2806,6 +2885,69 @@ func (x *UserStats_MemoTypeStats) GetUndoCount() int32 {
 	return 0
 }
 
+// The browser resolves display patterns to literal paths. Count each
+// readable top-level memo once per rule, even if several paths match.
+type GetUserStatsRequest_TagRule struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Key   string                 `protobuf:"bytes,1,opt,name=key,proto3" json:"key,omitempty"`
+	Paths []string               `protobuf:"bytes,2,rep,name=paths,proto3" json:"paths,omitempty"`
+	// A literal prefix, including the empty prefix, instead of paths.
+	Prefix        *string `protobuf:"bytes,3,opt,name=prefix,proto3,oneof" json:"prefix,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetUserStatsRequest_TagRule) Reset() {
+	*x = GetUserStatsRequest_TagRule{}
+	mi := &file_api_user_service_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetUserStatsRequest_TagRule) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetUserStatsRequest_TagRule) ProtoMessage() {}
+
+func (x *GetUserStatsRequest_TagRule) ProtoReflect() protoreflect.Message {
+	mi := &file_api_user_service_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetUserStatsRequest_TagRule.ProtoReflect.Descriptor instead.
+func (*GetUserStatsRequest_TagRule) Descriptor() ([]byte, []int) {
+	return file_api_user_service_proto_rawDescGZIP(), []int{13, 0}
+}
+
+func (x *GetUserStatsRequest_TagRule) GetKey() string {
+	if x != nil {
+		return x.Key
+	}
+	return ""
+}
+
+func (x *GetUserStatsRequest_TagRule) GetPaths() []string {
+	if x != nil {
+		return x.Paths
+	}
+	return nil
+}
+
+func (x *GetUserStatsRequest_TagRule) GetPrefix() string {
+	if x != nil && x.Prefix != nil {
+		return *x.Prefix
+	}
+	return ""
+}
+
 // Limits is the limit for each metric. An unset limit is unlimited, as is 0.
 type UserUsage_Limits struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2823,7 +2965,7 @@ type UserUsage_Limits struct {
 
 func (x *UserUsage_Limits) Reset() {
 	*x = UserUsage_Limits{}
-	mi := &file_api_user_service_proto_msgTypes[37]
+	mi := &file_api_user_service_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2835,7 +2977,7 @@ func (x *UserUsage_Limits) String() string {
 func (*UserUsage_Limits) ProtoMessage() {}
 
 func (x *UserUsage_Limits) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[37]
+	mi := &file_api_user_service_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2898,7 +3040,7 @@ type UserNotification_MemoCommentPayload struct {
 
 func (x *UserNotification_MemoCommentPayload) Reset() {
 	*x = UserNotification_MemoCommentPayload{}
-	mi := &file_api_user_service_proto_msgTypes[38]
+	mi := &file_api_user_service_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2910,7 +3052,7 @@ func (x *UserNotification_MemoCommentPayload) String() string {
 func (*UserNotification_MemoCommentPayload) ProtoMessage() {}
 
 func (x *UserNotification_MemoCommentPayload) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[38]
+	mi := &file_api_user_service_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2973,7 +3115,7 @@ type UserNotification_MemoMentionPayload struct {
 
 func (x *UserNotification_MemoMentionPayload) Reset() {
 	*x = UserNotification_MemoMentionPayload{}
-	mi := &file_api_user_service_proto_msgTypes[39]
+	mi := &file_api_user_service_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2985,7 +3127,7 @@ func (x *UserNotification_MemoMentionPayload) String() string {
 func (*UserNotification_MemoMentionPayload) ProtoMessage() {}
 
 func (x *UserNotification_MemoMentionPayload) ProtoReflect() protoreflect.Message {
-	mi := &file_api_user_service_proto_msgTypes[39]
+	mi := &file_api_user_service_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3128,7 +3270,8 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\x18UpdateUserSettingRequest\x12>\n" +
 	"\fuser_setting\x18\x01 \x01(\v2\x16.memos.api.UserSettingB\x03\xe0A\x02R\vuserSetting\x12@\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x03\xe0A\x02R\n" +
-	"updateMask\"\xd1\t\n" +
+	"updateMask\"\xdc\n" +
+	"\n" +
 	"\tUserStats\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12(\n" +
 	"\x10total_memo_count\x18\x02 \x01(\x05R\x0etotalMemoCount\x12J\n" +
@@ -3140,8 +3283,14 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\x17memo_created_timestamps\x18\x06 \x03(\v2\x1a.google.protobuf.TimestampR\x15memoCreatedTimestamps\x12R\n" +
 	"\x17memo_updated_timestamps\x18\a \x03(\v2\x1a.google.protobuf.TimestampR\x15memoUpdatedTimestamps\x12B\n" +
 	"\x18attachment_storage_bytes\x18\b \x01(\x03B\x03\xe0A\x03H\x00R\x16attachmentStorageBytes\x88\x01\x01\x12N\n" +
-	"\x0edaily_activity\x18\t \x01(\v2\".memos.api.UserStats.DailyActivityB\x03\xe0A\x03R\rdailyActivity\x1a<\n" +
+	"\x0edaily_activity\x18\t \x01(\v2\".memos.api.UserStats.DailyActivityB\x03\xe0A\x03R\rdailyActivity\x12J\n" +
+	"\vrule_counts\x18\n" +
+	" \x03(\v2$.memos.api.UserStats.RuleCountsEntryB\x03\xe0A\x03R\n" +
+	"ruleCounts\x1a<\n" +
 	"\x0eTagCountsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\x1a=\n" +
+	"\x0fRuleCountsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x05R\x05value:\x028\x01\x1a\xcf\x02\n" +
 	"\rDailyActivity\x12\\\n" +
@@ -3163,12 +3312,24 @@ const file_api_user_service_proto_rawDesc = "" +
 	"\n" +
 	"undo_count\x18\x04 \x01(\x05R\tundoCount:B\xeaA?\n" +
 	"\x13memos.api/UserStats\x12\x12users/{user}/stats*\tuserStats2\tuserStatsB\x1b\n" +
-	"\x19_attachment_storage_bytes\"\x8b\x01\n" +
+	"\x19_attachment_storage_bytes\"\xac\x03\n" +
 	"\x13GetUserStatsRequest\x12*\n" +
 	"\x04name\x18\x01 \x01(\tB\x16\xe0A\x02\xfaA\x10\n" +
 	"\x0ememos.api/UserR\x04name\x12\x1b\n" +
 	"\x06filter\x18\x02 \x01(\tB\x03\xe0A\x01R\x06filter\x12+\n" +
-	"\x0factivity_by_day\x18\x03 \x01(\bB\x03\xe0A\x01R\ractivityByDay\"\x80\x04\n" +
+	"\x0factivity_by_day\x18\x03 \x01(\bB\x03\xe0A\x01R\ractivityByDay\x127\n" +
+	"\x04view\x18\x04 \x01(\x0e2#.memos.api.GetUserStatsRequest.ViewR\x04view\x12C\n" +
+	"\ttag_rules\x18\x05 \x03(\v2&.memos.api.GetUserStatsRequest.TagRuleR\btagRules\x1aY\n" +
+	"\aTagRule\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05paths\x18\x02 \x03(\tR\x05paths\x12\x1b\n" +
+	"\x06prefix\x18\x03 \x01(\tH\x00R\x06prefix\x88\x01\x01B\t\n" +
+	"\a_prefix\"F\n" +
+	"\x04View\x12\x14\n" +
+	"\x10VIEW_UNSPECIFIED\x10\x00\x12\f\n" +
+	"\bOVERVIEW\x10\x01\x12\v\n" +
+	"\aSTORAGE\x10\x02\x12\r\n" +
+	"\tTAG_RULES\x10\x03\"\x80\x04\n" +
 	"\tUserUsage\x12\x17\n" +
 	"\x04name\x18\x01 \x01(\tB\x03\xe0A\bR\x04name\x12\x1d\n" +
 	"\n" +
@@ -3325,137 +3486,143 @@ func file_api_user_service_proto_rawDescGZIP() []byte {
 	return file_api_user_service_proto_rawDescData
 }
 
-var file_api_user_service_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_api_user_service_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
+var file_api_user_service_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
+var file_api_user_service_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
 var file_api_user_service_proto_goTypes = []any{
 	(User_Role)(0),                              // 0: memos.api.User.Role
 	(UserSetting_Key)(0),                        // 1: memos.api.UserSetting.Key
-	(UserNotification_Status)(0),                // 2: memos.api.UserNotification.Status
-	(UserNotification_Type)(0),                  // 3: memos.api.UserNotification.Type
-	(ImportMemosRequest_ConflictPolicy)(0),      // 4: memos.api.ImportMemosRequest.ConflictPolicy
-	(*User)(nil),                                // 5: memos.api.User
-	(*ListUsersRequest)(nil),                    // 6: memos.api.ListUsersRequest
-	(*ListUsersResponse)(nil),                   // 7: memos.api.ListUsersResponse
-	(*GetUserRequest)(nil),                      // 8: memos.api.GetUserRequest
-	(*CreateUserRequest)(nil),                   // 9: memos.api.CreateUserRequest
-	(*UpdateUserRequest)(nil),                   // 10: memos.api.UpdateUserRequest
-	(*DeleteUserRequest)(nil),                   // 11: memos.api.DeleteUserRequest
-	(*UserSetting)(nil),                         // 12: memos.api.UserSetting
-	(*ListUserSettingsRequest)(nil),             // 13: memos.api.ListUserSettingsRequest
-	(*ListUserSettingsResponse)(nil),            // 14: memos.api.ListUserSettingsResponse
-	(*GetUserSettingRequest)(nil),               // 15: memos.api.GetUserSettingRequest
-	(*UpdateUserSettingRequest)(nil),            // 16: memos.api.UpdateUserSettingRequest
-	(*UserStats)(nil),                           // 17: memos.api.UserStats
-	(*GetUserStatsRequest)(nil),                 // 18: memos.api.GetUserStatsRequest
-	(*UserUsage)(nil),                           // 19: memos.api.UserUsage
-	(*GetUserUsageRequest)(nil),                 // 20: memos.api.GetUserUsageRequest
-	(*UserNotification)(nil),                    // 21: memos.api.UserNotification
-	(*ListUserNotificationsRequest)(nil),        // 22: memos.api.ListUserNotificationsRequest
-	(*ListUserNotificationsResponse)(nil),       // 23: memos.api.ListUserNotificationsResponse
-	(*UpdateUserNotificationRequest)(nil),       // 24: memos.api.UpdateUserNotificationRequest
-	(*DeleteUserNotificationRequest)(nil),       // 25: memos.api.DeleteUserNotificationRequest
-	(*ImportMemosRequest)(nil),                  // 26: memos.api.ImportMemosRequest
-	(*ImportMemosResponse)(nil),                 // 27: memos.api.ImportMemosResponse
-	(*ImportMemosSpec)(nil),                     // 28: memos.api.ImportMemosSpec
-	(*ImportMemosPlan)(nil),                     // 29: memos.api.ImportMemosPlan
-	(*ImportMemosReport)(nil),                   // 30: memos.api.ImportMemosReport
-	(*ImportMemosIssue)(nil),                    // 31: memos.api.ImportMemosIssue
-	(*UserSetting_GeneralSetting)(nil),          // 32: memos.api.UserSetting.GeneralSetting
-	(*UserSetting_TagsSetting)(nil),             // 33: memos.api.UserSetting.TagsSetting
-	(*UserSetting_TagMetadata)(nil),             // 34: memos.api.UserSetting.TagMetadata
-	(*UserSetting_EditorSetting)(nil),           // 35: memos.api.UserSetting.EditorSetting
-	nil,                                         // 36: memos.api.UserSetting.TagsSetting.TagsEntry
-	nil,                                         // 37: memos.api.UserStats.TagCountsEntry
-	(*UserStats_DailyActivity)(nil),             // 38: memos.api.UserStats.DailyActivity
-	(*UserStats_MemoTypeStats)(nil),             // 39: memos.api.UserStats.MemoTypeStats
-	nil,                                         // 40: memos.api.UserStats.DailyActivity.CreatedCountsEntry
-	nil,                                         // 41: memos.api.UserStats.DailyActivity.UpdatedCountsEntry
-	(*UserUsage_Limits)(nil),                    // 42: memos.api.UserUsage.Limits
-	(*UserNotification_MemoCommentPayload)(nil), // 43: memos.api.UserNotification.MemoCommentPayload
-	(*UserNotification_MemoMentionPayload)(nil), // 44: memos.api.UserNotification.MemoMentionPayload
-	(State)(0),                                  // 45: memos.api.State
-	(*timestamppb.Timestamp)(nil),               // 46: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),               // 47: google.protobuf.FieldMask
-	(*color.Color)(nil),                         // 48: google.type.Color
-	(*emptypb.Empty)(nil),                       // 49: google.protobuf.Empty
+	(GetUserStatsRequest_View)(0),               // 2: memos.api.GetUserStatsRequest.View
+	(UserNotification_Status)(0),                // 3: memos.api.UserNotification.Status
+	(UserNotification_Type)(0),                  // 4: memos.api.UserNotification.Type
+	(ImportMemosRequest_ConflictPolicy)(0),      // 5: memos.api.ImportMemosRequest.ConflictPolicy
+	(*User)(nil),                                // 6: memos.api.User
+	(*ListUsersRequest)(nil),                    // 7: memos.api.ListUsersRequest
+	(*ListUsersResponse)(nil),                   // 8: memos.api.ListUsersResponse
+	(*GetUserRequest)(nil),                      // 9: memos.api.GetUserRequest
+	(*CreateUserRequest)(nil),                   // 10: memos.api.CreateUserRequest
+	(*UpdateUserRequest)(nil),                   // 11: memos.api.UpdateUserRequest
+	(*DeleteUserRequest)(nil),                   // 12: memos.api.DeleteUserRequest
+	(*UserSetting)(nil),                         // 13: memos.api.UserSetting
+	(*ListUserSettingsRequest)(nil),             // 14: memos.api.ListUserSettingsRequest
+	(*ListUserSettingsResponse)(nil),            // 15: memos.api.ListUserSettingsResponse
+	(*GetUserSettingRequest)(nil),               // 16: memos.api.GetUserSettingRequest
+	(*UpdateUserSettingRequest)(nil),            // 17: memos.api.UpdateUserSettingRequest
+	(*UserStats)(nil),                           // 18: memos.api.UserStats
+	(*GetUserStatsRequest)(nil),                 // 19: memos.api.GetUserStatsRequest
+	(*UserUsage)(nil),                           // 20: memos.api.UserUsage
+	(*GetUserUsageRequest)(nil),                 // 21: memos.api.GetUserUsageRequest
+	(*UserNotification)(nil),                    // 22: memos.api.UserNotification
+	(*ListUserNotificationsRequest)(nil),        // 23: memos.api.ListUserNotificationsRequest
+	(*ListUserNotificationsResponse)(nil),       // 24: memos.api.ListUserNotificationsResponse
+	(*UpdateUserNotificationRequest)(nil),       // 25: memos.api.UpdateUserNotificationRequest
+	(*DeleteUserNotificationRequest)(nil),       // 26: memos.api.DeleteUserNotificationRequest
+	(*ImportMemosRequest)(nil),                  // 27: memos.api.ImportMemosRequest
+	(*ImportMemosResponse)(nil),                 // 28: memos.api.ImportMemosResponse
+	(*ImportMemosSpec)(nil),                     // 29: memos.api.ImportMemosSpec
+	(*ImportMemosPlan)(nil),                     // 30: memos.api.ImportMemosPlan
+	(*ImportMemosReport)(nil),                   // 31: memos.api.ImportMemosReport
+	(*ImportMemosIssue)(nil),                    // 32: memos.api.ImportMemosIssue
+	(*UserSetting_GeneralSetting)(nil),          // 33: memos.api.UserSetting.GeneralSetting
+	(*UserSetting_TagsSetting)(nil),             // 34: memos.api.UserSetting.TagsSetting
+	(*UserSetting_TagMetadata)(nil),             // 35: memos.api.UserSetting.TagMetadata
+	(*UserSetting_EditorSetting)(nil),           // 36: memos.api.UserSetting.EditorSetting
+	nil,                                         // 37: memos.api.UserSetting.TagsSetting.TagsEntry
+	nil,                                         // 38: memos.api.UserStats.TagCountsEntry
+	nil,                                         // 39: memos.api.UserStats.RuleCountsEntry
+	(*UserStats_DailyActivity)(nil),             // 40: memos.api.UserStats.DailyActivity
+	(*UserStats_MemoTypeStats)(nil),             // 41: memos.api.UserStats.MemoTypeStats
+	nil,                                         // 42: memos.api.UserStats.DailyActivity.CreatedCountsEntry
+	nil,                                         // 43: memos.api.UserStats.DailyActivity.UpdatedCountsEntry
+	(*GetUserStatsRequest_TagRule)(nil),         // 44: memos.api.GetUserStatsRequest.TagRule
+	(*UserUsage_Limits)(nil),                    // 45: memos.api.UserUsage.Limits
+	(*UserNotification_MemoCommentPayload)(nil), // 46: memos.api.UserNotification.MemoCommentPayload
+	(*UserNotification_MemoMentionPayload)(nil), // 47: memos.api.UserNotification.MemoMentionPayload
+	(State)(0),                                  // 48: memos.api.State
+	(*timestamppb.Timestamp)(nil),               // 49: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),               // 50: google.protobuf.FieldMask
+	(*color.Color)(nil),                         // 51: google.type.Color
+	(*emptypb.Empty)(nil),                       // 52: google.protobuf.Empty
 }
 var file_api_user_service_proto_depIdxs = []int32{
 	0,  // 0: memos.api.User.role:type_name -> memos.api.User.Role
-	45, // 1: memos.api.User.state:type_name -> memos.api.State
-	46, // 2: memos.api.User.create_time:type_name -> google.protobuf.Timestamp
-	46, // 3: memos.api.User.update_time:type_name -> google.protobuf.Timestamp
-	5,  // 4: memos.api.ListUsersResponse.users:type_name -> memos.api.User
-	47, // 5: memos.api.GetUserRequest.read_mask:type_name -> google.protobuf.FieldMask
-	5,  // 6: memos.api.CreateUserRequest.user:type_name -> memos.api.User
-	5,  // 7: memos.api.UpdateUserRequest.user:type_name -> memos.api.User
-	47, // 8: memos.api.UpdateUserRequest.update_mask:type_name -> google.protobuf.FieldMask
-	32, // 9: memos.api.UserSetting.general_setting:type_name -> memos.api.UserSetting.GeneralSetting
-	33, // 10: memos.api.UserSetting.tags_setting:type_name -> memos.api.UserSetting.TagsSetting
-	35, // 11: memos.api.UserSetting.editor_setting:type_name -> memos.api.UserSetting.EditorSetting
-	12, // 12: memos.api.ListUserSettingsResponse.user_settings:type_name -> memos.api.UserSetting
-	12, // 13: memos.api.UpdateUserSettingRequest.user_setting:type_name -> memos.api.UserSetting
-	47, // 14: memos.api.UpdateUserSettingRequest.update_mask:type_name -> google.protobuf.FieldMask
-	39, // 15: memos.api.UserStats.memo_type_stats:type_name -> memos.api.UserStats.MemoTypeStats
-	37, // 16: memos.api.UserStats.tag_counts:type_name -> memos.api.UserStats.TagCountsEntry
-	46, // 17: memos.api.UserStats.memo_created_timestamps:type_name -> google.protobuf.Timestamp
-	46, // 18: memos.api.UserStats.memo_updated_timestamps:type_name -> google.protobuf.Timestamp
-	38, // 19: memos.api.UserStats.daily_activity:type_name -> memos.api.UserStats.DailyActivity
-	42, // 20: memos.api.UserUsage.limits:type_name -> memos.api.UserUsage.Limits
-	5,  // 21: memos.api.UserNotification.sender_user:type_name -> memos.api.User
-	3,  // 22: memos.api.UserNotification.type:type_name -> memos.api.UserNotification.Type
-	43, // 23: memos.api.UserNotification.memo_comment:type_name -> memos.api.UserNotification.MemoCommentPayload
-	44, // 24: memos.api.UserNotification.memo_mention:type_name -> memos.api.UserNotification.MemoMentionPayload
-	2,  // 25: memos.api.UserNotification.status:type_name -> memos.api.UserNotification.Status
-	46, // 26: memos.api.UserNotification.create_time:type_name -> google.protobuf.Timestamp
-	21, // 27: memos.api.ListUserNotificationsResponse.notifications:type_name -> memos.api.UserNotification
-	21, // 28: memos.api.UpdateUserNotificationRequest.notification:type_name -> memos.api.UserNotification
-	47, // 29: memos.api.UpdateUserNotificationRequest.update_mask:type_name -> google.protobuf.FieldMask
-	28, // 30: memos.api.ImportMemosRequest.spec:type_name -> memos.api.ImportMemosSpec
-	4,  // 31: memos.api.ImportMemosRequest.conflict_policy:type_name -> memos.api.ImportMemosRequest.ConflictPolicy
-	29, // 32: memos.api.ImportMemosResponse.plan:type_name -> memos.api.ImportMemosPlan
-	30, // 33: memos.api.ImportMemosResponse.report:type_name -> memos.api.ImportMemosReport
-	46, // 34: memos.api.ImportMemosPlan.export_time:type_name -> google.protobuf.Timestamp
-	31, // 35: memos.api.ImportMemosPlan.warnings:type_name -> memos.api.ImportMemosIssue
-	31, // 36: memos.api.ImportMemosReport.warnings:type_name -> memos.api.ImportMemosIssue
-	31, // 37: memos.api.ImportMemosReport.failures:type_name -> memos.api.ImportMemosIssue
-	36, // 38: memos.api.UserSetting.TagsSetting.tags:type_name -> memos.api.UserSetting.TagsSetting.TagsEntry
-	48, // 39: memos.api.UserSetting.TagMetadata.background_color:type_name -> google.type.Color
-	34, // 40: memos.api.UserSetting.TagsSetting.TagsEntry.value:type_name -> memos.api.UserSetting.TagMetadata
-	40, // 41: memos.api.UserStats.DailyActivity.created_counts:type_name -> memos.api.UserStats.DailyActivity.CreatedCountsEntry
-	41, // 42: memos.api.UserStats.DailyActivity.updated_counts:type_name -> memos.api.UserStats.DailyActivity.UpdatedCountsEntry
-	6,  // 43: memos.api.UserService.ListUsers:input_type -> memos.api.ListUsersRequest
-	8,  // 44: memos.api.UserService.GetUser:input_type -> memos.api.GetUserRequest
-	9,  // 45: memos.api.UserService.CreateUser:input_type -> memos.api.CreateUserRequest
-	10, // 46: memos.api.UserService.UpdateUser:input_type -> memos.api.UpdateUserRequest
-	11, // 47: memos.api.UserService.DeleteUser:input_type -> memos.api.DeleteUserRequest
-	13, // 48: memos.api.UserService.ListUserSettings:input_type -> memos.api.ListUserSettingsRequest
-	15, // 49: memos.api.UserService.GetUserSetting:input_type -> memos.api.GetUserSettingRequest
-	16, // 50: memos.api.UserService.UpdateUserSetting:input_type -> memos.api.UpdateUserSettingRequest
-	18, // 51: memos.api.UserService.GetUserStats:input_type -> memos.api.GetUserStatsRequest
-	20, // 52: memos.api.UserService.GetUserUsage:input_type -> memos.api.GetUserUsageRequest
-	22, // 53: memos.api.UserService.ListUserNotifications:input_type -> memos.api.ListUserNotificationsRequest
-	24, // 54: memos.api.UserService.UpdateUserNotification:input_type -> memos.api.UpdateUserNotificationRequest
-	25, // 55: memos.api.UserService.DeleteUserNotification:input_type -> memos.api.DeleteUserNotificationRequest
-	26, // 56: memos.api.UserService.ImportMemos:input_type -> memos.api.ImportMemosRequest
-	7,  // 57: memos.api.UserService.ListUsers:output_type -> memos.api.ListUsersResponse
-	5,  // 58: memos.api.UserService.GetUser:output_type -> memos.api.User
-	5,  // 59: memos.api.UserService.CreateUser:output_type -> memos.api.User
-	5,  // 60: memos.api.UserService.UpdateUser:output_type -> memos.api.User
-	49, // 61: memos.api.UserService.DeleteUser:output_type -> google.protobuf.Empty
-	14, // 62: memos.api.UserService.ListUserSettings:output_type -> memos.api.ListUserSettingsResponse
-	12, // 63: memos.api.UserService.GetUserSetting:output_type -> memos.api.UserSetting
-	12, // 64: memos.api.UserService.UpdateUserSetting:output_type -> memos.api.UserSetting
-	17, // 65: memos.api.UserService.GetUserStats:output_type -> memos.api.UserStats
-	19, // 66: memos.api.UserService.GetUserUsage:output_type -> memos.api.UserUsage
-	23, // 67: memos.api.UserService.ListUserNotifications:output_type -> memos.api.ListUserNotificationsResponse
-	21, // 68: memos.api.UserService.UpdateUserNotification:output_type -> memos.api.UserNotification
-	49, // 69: memos.api.UserService.DeleteUserNotification:output_type -> google.protobuf.Empty
-	27, // 70: memos.api.UserService.ImportMemos:output_type -> memos.api.ImportMemosResponse
-	57, // [57:71] is the sub-list for method output_type
-	43, // [43:57] is the sub-list for method input_type
-	43, // [43:43] is the sub-list for extension type_name
-	43, // [43:43] is the sub-list for extension extendee
-	0,  // [0:43] is the sub-list for field type_name
+	48, // 1: memos.api.User.state:type_name -> memos.api.State
+	49, // 2: memos.api.User.create_time:type_name -> google.protobuf.Timestamp
+	49, // 3: memos.api.User.update_time:type_name -> google.protobuf.Timestamp
+	6,  // 4: memos.api.ListUsersResponse.users:type_name -> memos.api.User
+	50, // 5: memos.api.GetUserRequest.read_mask:type_name -> google.protobuf.FieldMask
+	6,  // 6: memos.api.CreateUserRequest.user:type_name -> memos.api.User
+	6,  // 7: memos.api.UpdateUserRequest.user:type_name -> memos.api.User
+	50, // 8: memos.api.UpdateUserRequest.update_mask:type_name -> google.protobuf.FieldMask
+	33, // 9: memos.api.UserSetting.general_setting:type_name -> memos.api.UserSetting.GeneralSetting
+	34, // 10: memos.api.UserSetting.tags_setting:type_name -> memos.api.UserSetting.TagsSetting
+	36, // 11: memos.api.UserSetting.editor_setting:type_name -> memos.api.UserSetting.EditorSetting
+	13, // 12: memos.api.ListUserSettingsResponse.user_settings:type_name -> memos.api.UserSetting
+	13, // 13: memos.api.UpdateUserSettingRequest.user_setting:type_name -> memos.api.UserSetting
+	50, // 14: memos.api.UpdateUserSettingRequest.update_mask:type_name -> google.protobuf.FieldMask
+	41, // 15: memos.api.UserStats.memo_type_stats:type_name -> memos.api.UserStats.MemoTypeStats
+	38, // 16: memos.api.UserStats.tag_counts:type_name -> memos.api.UserStats.TagCountsEntry
+	49, // 17: memos.api.UserStats.memo_created_timestamps:type_name -> google.protobuf.Timestamp
+	49, // 18: memos.api.UserStats.memo_updated_timestamps:type_name -> google.protobuf.Timestamp
+	40, // 19: memos.api.UserStats.daily_activity:type_name -> memos.api.UserStats.DailyActivity
+	39, // 20: memos.api.UserStats.rule_counts:type_name -> memos.api.UserStats.RuleCountsEntry
+	2,  // 21: memos.api.GetUserStatsRequest.view:type_name -> memos.api.GetUserStatsRequest.View
+	44, // 22: memos.api.GetUserStatsRequest.tag_rules:type_name -> memos.api.GetUserStatsRequest.TagRule
+	45, // 23: memos.api.UserUsage.limits:type_name -> memos.api.UserUsage.Limits
+	6,  // 24: memos.api.UserNotification.sender_user:type_name -> memos.api.User
+	4,  // 25: memos.api.UserNotification.type:type_name -> memos.api.UserNotification.Type
+	46, // 26: memos.api.UserNotification.memo_comment:type_name -> memos.api.UserNotification.MemoCommentPayload
+	47, // 27: memos.api.UserNotification.memo_mention:type_name -> memos.api.UserNotification.MemoMentionPayload
+	3,  // 28: memos.api.UserNotification.status:type_name -> memos.api.UserNotification.Status
+	49, // 29: memos.api.UserNotification.create_time:type_name -> google.protobuf.Timestamp
+	22, // 30: memos.api.ListUserNotificationsResponse.notifications:type_name -> memos.api.UserNotification
+	22, // 31: memos.api.UpdateUserNotificationRequest.notification:type_name -> memos.api.UserNotification
+	50, // 32: memos.api.UpdateUserNotificationRequest.update_mask:type_name -> google.protobuf.FieldMask
+	29, // 33: memos.api.ImportMemosRequest.spec:type_name -> memos.api.ImportMemosSpec
+	5,  // 34: memos.api.ImportMemosRequest.conflict_policy:type_name -> memos.api.ImportMemosRequest.ConflictPolicy
+	30, // 35: memos.api.ImportMemosResponse.plan:type_name -> memos.api.ImportMemosPlan
+	31, // 36: memos.api.ImportMemosResponse.report:type_name -> memos.api.ImportMemosReport
+	49, // 37: memos.api.ImportMemosPlan.export_time:type_name -> google.protobuf.Timestamp
+	32, // 38: memos.api.ImportMemosPlan.warnings:type_name -> memos.api.ImportMemosIssue
+	32, // 39: memos.api.ImportMemosReport.warnings:type_name -> memos.api.ImportMemosIssue
+	32, // 40: memos.api.ImportMemosReport.failures:type_name -> memos.api.ImportMemosIssue
+	37, // 41: memos.api.UserSetting.TagsSetting.tags:type_name -> memos.api.UserSetting.TagsSetting.TagsEntry
+	51, // 42: memos.api.UserSetting.TagMetadata.background_color:type_name -> google.type.Color
+	35, // 43: memos.api.UserSetting.TagsSetting.TagsEntry.value:type_name -> memos.api.UserSetting.TagMetadata
+	42, // 44: memos.api.UserStats.DailyActivity.created_counts:type_name -> memos.api.UserStats.DailyActivity.CreatedCountsEntry
+	43, // 45: memos.api.UserStats.DailyActivity.updated_counts:type_name -> memos.api.UserStats.DailyActivity.UpdatedCountsEntry
+	7,  // 46: memos.api.UserService.ListUsers:input_type -> memos.api.ListUsersRequest
+	9,  // 47: memos.api.UserService.GetUser:input_type -> memos.api.GetUserRequest
+	10, // 48: memos.api.UserService.CreateUser:input_type -> memos.api.CreateUserRequest
+	11, // 49: memos.api.UserService.UpdateUser:input_type -> memos.api.UpdateUserRequest
+	12, // 50: memos.api.UserService.DeleteUser:input_type -> memos.api.DeleteUserRequest
+	14, // 51: memos.api.UserService.ListUserSettings:input_type -> memos.api.ListUserSettingsRequest
+	16, // 52: memos.api.UserService.GetUserSetting:input_type -> memos.api.GetUserSettingRequest
+	17, // 53: memos.api.UserService.UpdateUserSetting:input_type -> memos.api.UpdateUserSettingRequest
+	19, // 54: memos.api.UserService.GetUserStats:input_type -> memos.api.GetUserStatsRequest
+	21, // 55: memos.api.UserService.GetUserUsage:input_type -> memos.api.GetUserUsageRequest
+	23, // 56: memos.api.UserService.ListUserNotifications:input_type -> memos.api.ListUserNotificationsRequest
+	25, // 57: memos.api.UserService.UpdateUserNotification:input_type -> memos.api.UpdateUserNotificationRequest
+	26, // 58: memos.api.UserService.DeleteUserNotification:input_type -> memos.api.DeleteUserNotificationRequest
+	27, // 59: memos.api.UserService.ImportMemos:input_type -> memos.api.ImportMemosRequest
+	8,  // 60: memos.api.UserService.ListUsers:output_type -> memos.api.ListUsersResponse
+	6,  // 61: memos.api.UserService.GetUser:output_type -> memos.api.User
+	6,  // 62: memos.api.UserService.CreateUser:output_type -> memos.api.User
+	6,  // 63: memos.api.UserService.UpdateUser:output_type -> memos.api.User
+	52, // 64: memos.api.UserService.DeleteUser:output_type -> google.protobuf.Empty
+	15, // 65: memos.api.UserService.ListUserSettings:output_type -> memos.api.ListUserSettingsResponse
+	13, // 66: memos.api.UserService.GetUserSetting:output_type -> memos.api.UserSetting
+	13, // 67: memos.api.UserService.UpdateUserSetting:output_type -> memos.api.UserSetting
+	18, // 68: memos.api.UserService.GetUserStats:output_type -> memos.api.UserStats
+	20, // 69: memos.api.UserService.GetUserUsage:output_type -> memos.api.UserUsage
+	24, // 70: memos.api.UserService.ListUserNotifications:output_type -> memos.api.ListUserNotificationsResponse
+	22, // 71: memos.api.UserService.UpdateUserNotification:output_type -> memos.api.UserNotification
+	52, // 72: memos.api.UserService.DeleteUserNotification:output_type -> google.protobuf.Empty
+	28, // 73: memos.api.UserService.ImportMemos:output_type -> memos.api.ImportMemosResponse
+	60, // [60:74] is the sub-list for method output_type
+	46, // [46:60] is the sub-list for method input_type
+	46, // [46:46] is the sub-list for extension type_name
+	46, // [46:46] is the sub-list for extension extendee
+	0,  // [0:46] is the sub-list for field type_name
 }
 
 func init() { file_api_user_service_proto_init() }
@@ -3482,14 +3649,15 @@ func file_api_user_service_proto_init() {
 		(*ImportMemosResponse_Plan)(nil),
 		(*ImportMemosResponse_Report)(nil),
 	}
-	file_api_user_service_proto_msgTypes[37].OneofWrappers = []any{}
+	file_api_user_service_proto_msgTypes[38].OneofWrappers = []any{}
+	file_api_user_service_proto_msgTypes[39].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_api_user_service_proto_rawDesc), len(file_api_user_service_proto_rawDesc)),
-			NumEnums:      5,
-			NumMessages:   40,
+			NumEnums:      6,
+			NumMessages:   42,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

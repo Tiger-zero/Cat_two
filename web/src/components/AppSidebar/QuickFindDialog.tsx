@@ -109,8 +109,9 @@ function QuickFindForm({ fieldRef }: { fieldRef: RefObject<HTMLInputElement | HT
       return;
     }
     const nextFilters = buildQuickFindFilters(query, draft, mode);
-    const expression = buildMemoFilter({ filters: nextFilters, includePinned: true });
-    if (isFilterTooLong(combineCELFilters(buildMemoCreatorFilter(user?.name ?? ""), expression))) {
+    const { filter, search } = buildMemoFilter(nextFilters);
+    const expression = combineCELFilters(buildMemoCreatorFilter(user?.name ?? ""), filter);
+    if (isFilterTooLong(expression, search)) {
       setError(t("search.too-long"));
       return;
     }

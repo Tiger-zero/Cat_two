@@ -14,7 +14,7 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 
 ## 网页组合筛选
 
-网页把条件保存在首页 URL 的 `filter` 参数中，经 [MemoFilterContext](../../../../web/src/contexts/MemoFilterContext.tsx) 还原为条件列表。[查询构造器](../../../../web/src/hooks/useMemoFilters.ts) 生成 CEL，沿用 `ListMemos` 和现有作者权限。
+网页把条件保存在首页 URL 的 `filter` 参数中，经 [MemoFilterContext](../../../../web/src/contexts/MemoFilterContext.tsx) 还原为条件列表。[查询构造器](../../../../web/src/hooks/useMemoFilters.ts) 将普通条件写入 `ListMemos.search`，作者和高级 CEL 保留在 `filter`。网页与 MCP 的 `memo_search` 共用 [Go 查询构造器](../../../../server/api/memo_service_filter.go)。布尔值未传时不限，显式传 `false` 时匹配否定条件。服务端分别编译结构化条件和原始 CEL，取交集并校验作者权限。MCP 工具参数保持兼容。
 
 | 首页链接 | 命中规则 |
 | --- | --- |
@@ -26,7 +26,7 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 
 - 标签匹配完整路径或其下级。每个分组内部取并集，排除组整体取反。组间、多个关键词和多个媒体条件取交集。无标签与正向标签互斥。图片包括正文内嵌图和图片附件，附件只统计已绑定的文件。
 - 创建范围含首尾两天，按上海起日零点到末日的次日零点前计算。首尾相同的范围和单日统一按 `displayTime` 处理，日历再次点击可取消。排序不影响范围。无效日期或范围显示「日期无效」且不返回笔记。
-- 保存链接时先用 `encodeURIComponent` 编码各值，拼成逗号分隔的 `factor:value` 后交给 `URLSearchParams`。例如标签 `a,b` 最终为 `/?filter=includeAny%3Aa%252Cb`。含作者条件的完整表达式上限是 8,192 个 Unicode 码点。
+- 保存链接时先用 `encodeURIComponent` 编码各值，拼成逗号分隔的 `factor:value` 后交给 `URLSearchParams`。例如标签 `a,b` 最终为 `/?filter=includeAny%3Aa%252Cb`。网页先检查输入长度，服务端按原始 CEL（含作者）与结构化条件展开后的总长度校验，上限为 8,192 个 Unicode 码点。
 
 ## 找相关
 
@@ -96,7 +96,9 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 
 ## 统计和标签
 
-- 登录后的首页侧栏与编辑器标签建议共用当前账户的 `UserService.GetUserStats` 查询。首页请求带 `activityByDay: true`，服务端按 `Asia/Shanghai` 聚合日期，网页由同一份结果生成日历和标签计数。 [统计协议](../../../../proto/api/user_service.proto) · [权限与查询](../../../../server/api/user_service_stats.go) · [日期聚合](../../../../web/src/hooks/useFilteredMemoStats.ts)
+- 登录后的首页侧栏与编辑器标签建议共用当前账户的 `UserService.GetUserStats` 查询。指定 `view=OVERVIEW` 时，服务端一次读取回收站以外主笔记的创建时间与标签，返回总数、上海创建日统计和标签分支计数。账户存储用量单独用 `STORAGE` 查询。 [统计协议](../../../../proto/api/user_service.proto) · [权限与查询](../../../../server/api/user_service_stats.go) · [日期聚合](../../../../web/src/hooks/useFilteredMemoStats.ts)
+- 标签设置中，网页按原有正则语义解析规则，跨分支的计数通过 `TAG_RULES` 批量请求。每批最多 128 条规则、共 8,192 个路径。字面前缀可直接传递。单条复杂正则展开后仍超限时不显示计数，以免跨批累加重复笔记。 [规则拆分](../../../../web/src/lib/tag.ts)
+- 三种指定视图限本人使用，不能同时带 `filter` 或启用 `activityByDay`。省略 `view` 时保留原筛选、时间明细与按日统计。
 - 网页通过 `POST /internal/tags/{rename,delete,normalize}` 移动标签分支、从正文移除标签、将匹配笔记移入回收站或整理斜杠两侧的空格。操作限定当前账户。 [标签写入](../../../../server/api/memo_tag_routes.go)
 - 网页和 MCP 的分支统计对每篇笔记只计一次，并兼容缺少父路径的旧索引。网页可用「无标签」筛选，MCP `memo_search` 可传 `hasTags: false`。 [分支计数](../../../../core/memopayload/tags.go) · [MCP 标签工具](#mcp-查找与共同创作)
 

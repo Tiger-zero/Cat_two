@@ -13,7 +13,7 @@ import (
 	storepb "github.com/usememos/memos/proto/gen/store"
 )
 
-var reviewZone = sync.OnceValue(func() *time.Location {
+var shanghaiZone = sync.OnceValue(func() *time.Location {
 	loc, err := time.LoadLocation("Asia/Shanghai")
 	if err != nil {
 		// A minimal installation without zoneinfo should still allow note writes.
@@ -22,9 +22,12 @@ var reviewZone = sync.OnceValue(func() *time.Location {
 	return loc
 })
 
+// ShanghaiLocation supplies the common calendar for searches, statistics and daily reviews.
+func ShanghaiLocation() *time.Location { return shanghaiZone() }
+
 // ReviewMidnight is the common boundary for selection and transactional invalidation.
 func ReviewMidnight(now time.Time) time.Time {
-	loc := reviewZone()
+	loc := ShanghaiLocation()
 	y, m, d := now.In(loc).Date()
 	return time.Date(y, m, d, 0, 0, 0, 0, loc)
 }

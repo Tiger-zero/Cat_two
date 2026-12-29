@@ -73,9 +73,7 @@ function ReviewContent({ original, direct }: { original: Memo; direct: boolean }
   const query = useInfiniteMemos({
     pageSize: 12,
     orderBy: "create_time desc",
-    ...(scope
-      ? { filter: buildMemoFilter({ filters: [{ factor: "tagSearch", value: scope }], includePinned: false }) }
-      : { annotationOf: original.name }),
+    ...(scope ? buildMemoFilter([{ factor: "tagSearch", value: scope }]) : { annotationOf: original.name }),
   });
   const records = query.data?.pages.flatMap((page) => page.memos.filter((memo) => memo.name !== original.name)) ?? [];
   const options = [{ value: "", label: t("memo.annotation.direct") }, ...tags.map((tag) => ({ value: tag, label: `#${tag}` }))];

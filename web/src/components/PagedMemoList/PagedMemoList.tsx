@@ -12,7 +12,7 @@ import { hoistMemoToFront } from "@/hooks/useMemoSorting";
 import { combineCELFilters } from "@/lib/cel-filter";
 import { DEFAULT_LIST_MEMOS_PAGE_SIZE, LOADING_INDICATOR_DELAY_MS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import type { Memo } from "@/types/proto/api/memo_service_pb";
+import type { Memo, MemoSearch } from "@/types/proto/api/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import ColumnGrid, { ColumnGridUntrappedProvider, columnCountForWidth, GRID_GAP } from "../ColumnGrid";
 import MemoFilters from "../MemoFilters";
@@ -50,6 +50,7 @@ interface Props {
   listSort?: (list: Memo[]) => Memo[];
   orderBy?: string;
   filter?: string;
+  search?: MemoSearch;
   contextFilter?: string;
   pageSize?: number;
   showCreator?: boolean;
@@ -163,6 +164,7 @@ const PagedMemoList = (props: Props) => {
       {
         orderBy: props.orderBy || "create_time desc",
         filter: combineCELFilters(props.contextFilter, props.filter),
+        search: props.search,
         pageSize: props.pageSize || DEFAULT_LIST_MEMOS_PAGE_SIZE,
       },
       { enabled: props.enabled ?? true },

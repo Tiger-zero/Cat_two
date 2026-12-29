@@ -130,6 +130,15 @@ describe("<PagedMemoList>", () => {
     }
   });
 
+  it("shows the localized size limit for filters that expand beyond it", () => {
+    feed.error = new ConnectError("filter exceeds 8192 code points", Code.InvalidArgument);
+    renderList();
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("search.too-long");
+    expect(alert).not.toHaveTextContent("search.invalid-expression");
+    expect(alert).not.toHaveTextContent("filter exceeds");
+  });
+
   it.each([Code.PermissionDenied, Code.Unauthenticated])("shows access errors separately (%i)", (code) => {
     feed.error = new ConnectError("denied", code);
     renderList();

@@ -2,7 +2,6 @@ package api
 
 import (
 	"context"
-	"fmt"
 	"time"
 
 	"google.golang.org/grpc/codes"
@@ -69,44 +68,77 @@ func (s *APIService) GetUserStats(ctx context.Context, request *apipb.GetUserSta
 		return nil, status.Errorf(codes.Internal, "%v", err)
 	}
 
-	memoFind := &store.FindMemo{
-		CreatorID: &userID,
-		// Exclude comments by default.
-		ExcludeComments: true,
-		ExcludeContent:  true,
+	if len(request.TagRules) != 0 && request.View != apipb.GetUserStatsRequest_TAG_RULES {
+		return nil, status.Error(codes.InvalidArgument, "tag rules require the tag rules view")
+	}
+	owner := currentUser != nil && currentUser.ID == userID
+	if request.View != apipb.GetUserStatsRequest_VIEW_UNSPECIFIED {
+		if !owner {
+			return nil, status.Error(codes.PermissionDenied, "statistics view requires the owner")
+		}
+		if request.Filter != "" || request.ActivityByDay {
+			return nil, status.Error(codes.InvalidArgument, "use the default view for filters or activity_by_day")
+		}
 	}
 
-	if request.Filter != "" {
-		prepared, err := prepareMemoFilter(ctx, request.Filter)
+	stats := &apipb.UserStats{Name: BuildUserName(user.Username) + "/stats"}
+	switch request.View {
+	case apipb.GetUserStatsRequest_OVERVIEW:
+		stats.TagCounts = make(map[string]int32)
+		stats.DailyActivity = &apipb.UserStats_DailyActivity{CreatedCounts: make(map[string]int32)}
+		loc := store.ShanghaiLocation()
+		err := s.Store.VisitActiveMemoStats(ctx, userID, func(created int64, tags []string) {
+			stats.TotalMemoCount++
+			stats.DailyActivity.CreatedCounts[time.Unix(created, 0).In(loc).Format(time.DateOnly)]++
+			memopayload.CountTagBranches(stats.TagCounts, tags)
+		})
+		if err != nil {
+			return nil, status.Error(codes.Internal, "failed to read memo statistics")
+		}
+		return stats, nil
+	case apipb.GetUserStatsRequest_TAG_RULES:
+		stats.RuleCounts, err = s.countTagRules(ctx, userID, request.TagRules)
 		if err != nil {
 			return nil, err
 		}
-		memoFind.PreparedFilter = prepared
-	}
-
-	memoFind.Access = accessScope
-
-	createdTimestamps := []*timestamppb.Timestamp{}
-	updatedTimestamps := []*timestamppb.Timestamp{}
-	var dailyActivity *apipb.UserStats_DailyActivity
-	var calendarLocation *time.Location
-	if request.ActivityByDay {
-		calendarLocation, err = time.LoadLocation("Asia/Shanghai")
-		if err != nil {
-			return nil, status.Errorf(codes.Internal, "failed to load calendar time zone: %v", err)
+		return stats, nil
+	case apipb.GetUserStatsRequest_VIEW_UNSPECIFIED:
+		find := &store.FindMemo{CreatorID: &userID, Access: accessScope, ExcludeComments: true, ExcludeContent: true}
+		if request.Filter != "" {
+			find.PreparedFilter, err = prepareMemoFilter(ctx, request.Filter)
+			if err != nil {
+				return nil, err
+			}
 		}
-		dailyActivity = &apipb.UserStats_DailyActivity{
+		if err := s.fillMemoStats(ctx, stats, find, request.ActivityByDay); err != nil {
+			return nil, err
+		}
+	case apipb.GetUserStatsRequest_STORAGE:
+		// Only the attachment total below is needed.
+	default:
+		return nil, status.Error(codes.InvalidArgument, "unknown statistics view")
+	}
+	if owner {
+		size, err := s.Store.GetAttachmentStorageUsage(ctx, userID)
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "failed to get attachment storage usage: %v", err)
+		}
+		stats.AttachmentStorageBytes = &size
+	}
+	return stats, nil
+}
+
+// fillMemoStats preserves the complete legacy response, including optional CEL filters.
+func (s *APIService) fillMemoStats(ctx context.Context, stats *apipb.UserStats, memoFind *store.FindMemo, byDay bool) error {
+	stats.TagCounts = make(map[string]int32)
+	stats.MemoTypeStats = &apipb.UserStats_MemoTypeStats{}
+	loc := store.ShanghaiLocation()
+	if byDay {
+		stats.DailyActivity = &apipb.UserStats_DailyActivity{
 			CreatedCounts: make(map[string]int32),
 			UpdatedCounts: make(map[string]int32),
 		}
 	}
-	tagCount := make(map[string]int32)
-	linkCount := int32(0)
-	codeCount := int32(0)
-	todoCount := int32(0)
-	undoCount := int32(0)
-	pinnedMemos := []string{}
-	totalMemoCount := int32(0)
 
 	limit := 1000
 	offset := 0
@@ -116,72 +148,121 @@ func (s *APIService) GetUserStats(ctx context.Context, request *apipb.GetUserSta
 	for {
 		memos, err := s.Store.ListMemos(ctx, memoFind)
 		if err != nil {
-			return nil, status.Errorf(codes.Internal, "failed to list memos: %v", err)
+			return status.Errorf(codes.Internal, "failed to list memos: %v", err)
 		}
 		if len(memos) == 0 {
 			break
 		}
 
-		totalMemoCount += int32(len(memos))
+		stats.TotalMemoCount += int32(len(memos))
 
 		for _, memo := range memos {
 			createdAt, updatedAt := time.Unix(memo.CreatedTs, 0), time.Unix(memo.UpdatedTs, 0)
-			if dailyActivity != nil {
-				dailyActivity.CreatedCounts[createdAt.In(calendarLocation).Format(time.DateOnly)]++
-				dailyActivity.UpdatedCounts[updatedAt.In(calendarLocation).Format(time.DateOnly)]++
+			if stats.DailyActivity != nil {
+				stats.DailyActivity.CreatedCounts[createdAt.In(loc).Format(time.DateOnly)]++
+				stats.DailyActivity.UpdatedCounts[updatedAt.In(loc).Format(time.DateOnly)]++
 			} else {
-				createdTimestamps = append(createdTimestamps, timestamppb.New(createdAt))
-				updatedTimestamps = append(updatedTimestamps, timestamppb.New(updatedAt))
+				stats.MemoCreatedTimestamps = append(stats.MemoCreatedTimestamps, timestamppb.New(createdAt))
+				stats.MemoUpdatedTimestamps = append(stats.MemoUpdatedTimestamps, timestamppb.New(updatedAt))
 			}
 			// Count different memo types based on content.
 			if memo.Payload != nil {
-				memopayload.CountTagBranches(tagCount, memo.Payload.Tags)
+				memopayload.CountTagBranches(stats.TagCounts, memo.Payload.Tags)
 				if memo.Payload.Property != nil {
 					if memo.Payload.Property.HasLink {
-						linkCount++
+						stats.MemoTypeStats.LinkCount++
 					}
 					if memo.Payload.Property.HasCode {
-						codeCount++
+						stats.MemoTypeStats.CodeCount++
 					}
 					if memo.Payload.Property.HasTaskList {
-						todoCount++
+						stats.MemoTypeStats.TodoCount++
 					}
 					if memo.Payload.Property.HasIncompleteTasks {
-						undoCount++
+						stats.MemoTypeStats.UndoCount++
 					}
 				}
 			}
 			if memo.Pinned {
-				pinnedMemos = append(pinnedMemos, MemoNamePrefix+memo.UID)
+				stats.PinnedMemos = append(stats.PinnedMemos, MemoNamePrefix+memo.UID)
 			}
 		}
 
 		offset += limit
 	}
 
-	userStats := &apipb.UserStats{
-		Name:                  fmt.Sprintf("%s/stats", BuildUserName(user.Username)),
-		MemoCreatedTimestamps: createdTimestamps,
-		MemoUpdatedTimestamps: updatedTimestamps,
-		DailyActivity:         dailyActivity,
-		TagCounts:             tagCount,
-		PinnedMemos:           pinnedMemos,
-		TotalMemoCount:        totalMemoCount,
-		MemoTypeStats: &apipb.UserStats_MemoTypeStats{
-			LinkCount: linkCount,
-			CodeCount: codeCount,
-			TodoCount: todoCount,
-			UndoCount: undoCount,
-		},
-	}
+	return nil
+}
 
-	if currentUser != nil && currentUser.ID == userID {
-		size, err := s.Store.GetAttachmentStorageUsage(ctx, userID)
-		if err != nil {
-			return nil, status.Errorf(codes.Internal, "failed to get attachment storage usage: %v", err)
+// countTagRules indexes the resolved branches once. Prefixes sharing a length
+// need just one lookup per tag, even when they belong to different rules.
+func (s *APIService) countTagRules(ctx context.Context, owner int32, rules []*apipb.GetUserStatsRequest_TagRule) (map[string]int32, error) {
+	if len(rules) == 0 || len(rules) > 128 {
+		return nil, status.Error(codes.InvalidArgument, "expected 1 to 128 tag rules")
+	}
+	counts := make(map[string]int32, len(rules))
+	branches := make(map[string][]int)
+	prefixes := make(map[string][]int)
+	lengths := make(map[int]bool)
+	remaining := 8192
+	for i, rule := range rules {
+		_, duplicate := counts[rule.GetKey()]
+		if rule.GetKey() == "" || duplicate || (rule.Prefix != nil) == (len(rule.Paths) != 0) {
+			return nil, status.Error(codes.InvalidArgument, "each rule requires a unique key and either paths or a prefix")
 		}
-		userStats.AttachmentStorageBytes = &size
+		counts[rule.Key] = 0
+		if rule.Prefix != nil {
+			prefix := *rule.Prefix
+			lengths[len(prefix)] = true
+			prefixes[prefix] = append(prefixes[prefix], i)
+			continue
+		}
+		remaining -= len(rule.Paths)
+		if remaining < 0 {
+			return nil, status.Error(codes.InvalidArgument, "maximum 8192 tag paths per request")
+		}
+		for _, path := range rule.Paths {
+			if path == "" {
+				return nil, status.Error(codes.InvalidArgument, "tag path must not be empty")
+			}
+			ids := branches[path]
+			if len(ids) == 0 || ids[len(ids)-1] != i {
+				branches[path] = append(ids, i)
+			}
+		}
 	}
 
-	return userStats, nil
+	// A memo can match many paths of one rule. Keep only the last memo
+	// ordinal per rule rather than allocating a new set for every memo.
+	var ordinal int
+	seen := make([]int, len(rules))
+	totals := make([]int32, len(rules))
+	add := func(ids []int) {
+		for _, id := range ids {
+			if seen[id] != ordinal {
+				seen[id] = ordinal
+				totals[id]++
+			}
+		}
+	}
+	err := s.Store.VisitActiveMemoTags(ctx, owner, func(tags []string) {
+		ordinal++
+		if len(branches) > 0 {
+			memopayload.VisitTagBranches(tags, func(path string) { add(branches[path]) })
+		}
+		for length := range lengths {
+			for _, tag := range tags {
+				if len(tag) >= length {
+					add(prefixes[tag[:length]])
+				}
+			}
+		}
+	})
+	if err != nil {
+		return nil, status.Error(codes.Internal, "failed to read memo tags")
+	}
+	for i, rule := range rules {
+		counts[rule.Key] = totals[i]
+	}
+	return counts, nil
 }

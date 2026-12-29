@@ -309,9 +309,9 @@ func activeTopLevelMemos(creatorID int32) (string, []any) {
 	return owner + " AND " + topLevelMemoPredicate, args
 }
 
-func (d *DB) QueryActiveMemoTags(ctx context.Context, creatorID int32) (*sql.Rows, error) {
+func (d *DB) QueryActiveMemoStats(ctx context.Context, creatorID int32) (*sql.Rows, error) {
 	where, args := activeTopLevelMemos(creatorID)
-	return d.db.QueryContext(ctx, `SELECT memo.payload -> '$.tags' FROM memo WHERE `+where, args...)
+	return d.db.QueryContext(ctx, `SELECT memo.created_ts, memo.payload -> '$.tags' FROM memo WHERE `+where, args...)
 }
 
 // CountUserMemos counts all memos owned by the user, including comments and trashed notes.

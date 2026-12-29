@@ -4,6 +4,7 @@ import type { PropsWithChildren } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import UserStatsSection from "@/components/Settings/UserStatsSection";
 import { userKeys } from "@/hooks/useUserQueries";
+import { GetUserStatsRequest_View as View } from "@/types/proto/api/user_service_pb";
 
 const mocks = vi.hoisted(() => ({
   getUserStats: vi.fn(),
@@ -43,6 +44,7 @@ describe("account statistics", () => {
     const { client, wrapper } = setup();
     render(<UserStatsSection />, { wrapper });
     expect(screen.getByRole("heading", { name: "Statistics" })).toBeInTheDocument();
+    expect(mocks.getUserStats).toHaveBeenCalledExactlyOnceWith({ name: "users/alice", view: View.STORAGE });
     expect(screen.getByText("Attachment storage")).toBeInTheDocument();
     expect(screen.getByText("…")).toBeInTheDocument();
     await act(async () => resolve({ attachmentStorageBytes: 0n }));

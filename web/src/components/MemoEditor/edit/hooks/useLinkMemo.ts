@@ -44,17 +44,10 @@ export const useLinkMemo = ({ isOpen, currentMemoName, existingRelations, onAddR
 
       setIsFetching(true);
       try {
-        const conditions: string[] = [];
-        const creatorFilter = buildMemoCreatorFilter(user?.name ?? "");
-        if (creatorFilter) {
-          conditions.push(creatorFilter);
-        }
-        if (searchText) {
-          conditions.push(`content.contains(${JSON.stringify(searchText)})`);
-        }
         const { memos } = await memoServiceClient.listMemos({
           pageSize: DEFAULT_LIST_MEMOS_PAGE_SIZE,
-          filter: conditions.join(" && "),
+          filter: buildMemoCreatorFilter(user?.name ?? ""),
+          search: searchText ? { keywords: [searchText] } : undefined,
         });
         setFetchedMemos(memos);
       } catch (error) {

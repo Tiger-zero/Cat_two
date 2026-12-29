@@ -10,6 +10,7 @@ import { useFilteredMemoStats } from "@/hooks/useFilteredMemoStats";
 import { useMemoFilters } from "@/hooks/useMemoFilters";
 import { useMemoSorting } from "@/hooks/useMemoSorting";
 import { useTagCounts, useUserStats } from "@/hooks/useUserQueries";
+import { GetUserStatsRequest_View as View } from "@/types/proto/api/user_service_pb";
 
 const clients = vi.hoisted(() => ({
   getUserStats: vi.fn(),
@@ -68,7 +69,7 @@ describe("User statistics filter queries", () => {
     expect(result.current.sidebar.statistics.activityStats).toEqual({ "2026-05-01": 1, "2026-05-02": 2 });
     expect(result.current.sidebar.summary).toEqual({ memoCount: 3, tagCount: 2, recordedDays: 2 });
     expect(result.current.guide.open).toBe(false);
-    expect(clients.getUserStats).toHaveBeenCalledExactlyOnceWith({ name: "users/test", activityByDay: true });
+    expect(clients.getUserStats).toHaveBeenCalledExactlyOnceWith({ name: "users/test", view: View.OVERVIEW });
     expect(clients.listUserStats).not.toHaveBeenCalled();
   });
 
@@ -96,20 +97,18 @@ describe("User statistics filter queries", () => {
       },
     );
     await waitFor(() => expect(result.current.sidebar.statistics.activityStats).toEqual(createdCounts));
-    const start = Date.parse("2026-05-01T16:00:00Z") / 1000;
-    const end = Date.parse("2026-05-02T16:00:00Z") / 1000;
-    const filter = `(created_ts >= timestamp(${start}) && created_ts < timestamp(${end}))`;
-    expect(result.current.filter).toBe(filter);
+    const filter = { search: { startDate: "2026-05-02", endDate: "2026-05-02" } };
+    expect(result.current.filter).toMatchObject(filter);
     expect(result.current.orderBy).toBe("create_time desc");
 
     viewState.timeBasis = "update_time";
     viewState.orderByTimeAsc = true;
     rerender();
     expect(result.current.orderBy).toBe("update_time asc");
-    expect(result.current.filter).toBe(filter);
+    expect(result.current.filter).toMatchObject(filter);
     expect(result.current.sidebar.statistics.activityStats).toEqual(createdCounts);
     expect(result.current.sidebar.summary?.recordedDays).toBe(2);
-    expect(clients.getUserStats).toHaveBeenCalledExactlyOnceWith({ name: "users/test", activityByDay: true });
+    expect(clients.getUserStats).toHaveBeenCalledExactlyOnceWith({ name: "users/test", view: View.OVERVIEW });
   });
 
   it("opens the eligible guide for an empty account", async () => {
@@ -134,11 +133,20 @@ describe("User statistics filter queries", () => {
     expect(clients.getUserStats).not.toHaveBeenCalled();
   });
 
-  it("sends the tags settings filter with per-user statistics", async () => {
-    const filter = '"work" in tags';
-    const { result } = renderHook(() => useUserStats("users/test", { filter }), { wrapper: createWrapper() });
+  it("keeps overview and storage independent for the same account", async () => {
+    clients.getUserStats.mockImplementation(async ({ view }) =>
+      view === View.STORAGE ? { attachmentStorageBytes: 42n } : { totalMemoCount: 3 },
+    );
+    const { result } = renderHook(
+      () => ({
+        overview: useUserStats("users/test"),
+        storage: useUserStats("users/test", { view: View.STORAGE }),
+      }),
+      { wrapper: createWrapper() },
+    );
 
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(clients.getUserStats).toHaveBeenCalledWith({ name: "users/test", filter });
+    await waitFor(() => expect(result.current.storage.data?.attachmentStorageBytes).toBe(42n));
+    expect(result.current.overview.data?.totalMemoCount).toBe(3);
+    expect(clients.getUserStats).toHaveBeenCalledTimes(2);
   });
 });

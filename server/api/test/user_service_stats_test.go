@@ -7,6 +7,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	apipb "github.com/usememos/memos/proto/gen/api"
 	storepb "github.com/usememos/memos/proto/gen/store"
@@ -163,6 +165,23 @@ func TestGetUserStats_TagCountPreservesExactIdentity(t *testing.T) {
 		decomposedTag:        1,
 	}
 	require.Equal(t, want, response.TagCounts)
+
+	rules, err := ts.Service.GetUserStats(userCtx, &apipb.GetUserStatsRequest{
+		Name: "users/" + user.Username, View: apipb.GetUserStatsRequest_TAG_RULES,
+		TagRules: []*apipb.GetUserStatsRequest_TagRule{
+			{Key: "overlap", Paths: []string{"book", "book/fiction", "Work", "Work"}},
+			{Key: "ancestor", Paths: []string{"book/history", "book/biography"}},
+			{Key: "literal", Paths: []string{"boo", "work.*"}},
+			{Key: "prefix", Prefix: new("book/fi")},
+			{Key: "any", Prefix: new("")},
+		},
+	})
+	require.NoError(t, err)
+	require.Equal(t, map[string]int32{"overlap": 2, "ancestor": 1, "literal": 0, "prefix": 1, "any": 2}, rules.RuleCounts)
+	require.Empty(t, rules.TagCounts)
+	require.Nil(t, rules.DailyActivity)
+	require.Nil(t, rules.MemoTypeStats)
+	require.Nil(t, rules.AttachmentStorageBytes)
 }
 
 func TestGetUserStats_MemoUpdatedTimestamps(t *testing.T) {
@@ -257,6 +276,20 @@ func TestGetUserStats_DailyActivity(t *testing.T) {
 	require.Equal(t, map[string]int32{"2026-05-04": 3}, stats.DailyActivity.UpdatedCounts)
 	require.Empty(t, stats.MemoCreatedTimestamps)
 	require.Empty(t, stats.MemoUpdatedTimestamps)
+
+	_, err = ts.Store.CreateMemo(ctx, &store.Memo{UID: "untagged", CreatorID: user.ID, Visibility: store.Private, CreatedTs: midnight.Unix()})
+	require.NoError(t, err)
+	overview, err := ts.Service.GetUserStats(userCtx, &apipb.GetUserStatsRequest{Name: request.Name, View: apipb.GetUserStatsRequest_OVERVIEW})
+	require.NoError(t, err)
+	require.Equal(t, stats.Name, overview.Name)
+	require.EqualValues(t, 4, overview.TotalMemoCount)
+	require.Equal(t, stats.TagCounts, overview.TagCounts)
+	require.NotNil(t, overview.DailyActivity)
+	require.Equal(t, map[string]int32{"2026-05-01": 1, "2026-05-02": 3}, overview.DailyActivity.CreatedCounts)
+	require.Empty(t, overview.DailyActivity.UpdatedCounts)
+	require.Empty(t, overview.MemoCreatedTimestamps)
+	require.Nil(t, overview.MemoTypeStats)
+	require.Nil(t, overview.AttachmentStorageBytes)
 }
 
 func TestGetUserStats_PinnedMemoUsesCanonicalResourceName(t *testing.T) {
@@ -375,7 +408,17 @@ func TestGetUserStats_AttachmentStorage(t *testing.T) {
 	require.NotNil(t, stats.AttachmentStorageBytes)
 	require.Equal(t, attachment.Size, *stats.AttachmentStorageBytes)
 
+	storage, err := ts.Service.GetUserStats(ownerCtx, &apipb.GetUserStatsRequest{Name: request.Name, View: apipb.GetUserStatsRequest_STORAGE})
+	require.NoError(t, err)
+	require.Equal(t, attachment.Size, *storage.AttachmentStorageBytes)
+	require.Nil(t, storage.MemoTypeStats)
+
 	for _, viewerCtx := range []context.Context{ctx, ts.CreateUserContext(ctx, other.ID)} {
+		for _, view := range []apipb.GetUserStatsRequest_View{apipb.GetUserStatsRequest_STORAGE, apipb.GetUserStatsRequest_OVERVIEW, apipb.GetUserStatsRequest_TAG_RULES} {
+			private, err := ts.Service.GetUserStats(viewerCtx, &apipb.GetUserStatsRequest{Name: request.Name, View: view})
+			require.Error(t, err)
+			require.Nil(t, private)
+		}
 		stats, err = ts.Service.GetUserStats(viewerCtx, request)
 		require.NoError(t, err)
 		require.Nil(t, stats.AttachmentStorageBytes, "private storage totals must not appear in public user stats")
@@ -387,4 +430,31 @@ func TestGetUserStats_AttachmentStorage(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, stats.AttachmentStorageBytes)
 	require.Zero(t, *stats.AttachmentStorageBytes)
+}
+
+func TestGetUserStats_InvalidViews(t *testing.T) {
+	ts := NewTestService(t)
+	defer ts.Cleanup()
+	user, err := ts.CreateHostUser(t.Context(), "stats-invalid")
+	require.NoError(t, err)
+	ctx := ts.CreateUserContext(t.Context(), user.ID)
+	const rules = apipb.GetUserStatsRequest_TAG_RULES
+	type rule = apipb.GetUserStatsRequest_TagRule
+	valid := &rule{Key: "one", Paths: []string{"book"}}
+	for i, req := range []*apipb.GetUserStatsRequest{
+		{View: 99},
+		{View: apipb.GetUserStatsRequest_OVERVIEW, Filter: "pinned"},
+		{View: apipb.GetUserStatsRequest_STORAGE, ActivityByDay: true},
+		{TagRules: []*rule{valid}},
+		{View: rules, TagRules: []*rule{valid, valid}},
+		{View: rules, TagRules: []*rule{{Key: "one"}}},
+		{View: rules, TagRules: []*rule{{Key: "one", Paths: []string{""}}}},
+		{View: rules, TagRules: []*rule{{Key: "one", Paths: []string{"a"}, Prefix: new("a")}}},
+		{View: rules, TagRules: make([]*rule, 129)},
+		{View: rules, TagRules: []*rule{{Key: "one", Paths: make([]string, 8193)}}},
+	} {
+		req.Name = "users/" + user.Username
+		_, err := ts.Service.GetUserStats(ctx, req)
+		require.Equal(t, codes.InvalidArgument, status.Code(err), "case %d", i)
+	}
 }

@@ -17,13 +17,12 @@ import { useCallback, useSyncExternalStore } from "react";
 import { memoServiceClient, reviewServiceClient } from "@/connect";
 import { attachmentKeys } from "@/hooks/useAttachmentQueries";
 import { userKeys } from "@/hooks/useUserQueries";
-import { isFilterTooLong } from "@/lib/cel-filter";
+import { FILTER_TOO_LONG, isFilterTooLong } from "@/lib/cel-filter";
 import { DEFAULT_LIST_MEMOS_PAGE_SIZE } from "@/lib/constants";
 import { shouldRetry } from "@/lib/query-client";
 import { trashQueryKey } from "@/lib/trash";
 import type { ListMemosRequest, ListMemosResponse, Memo, Reaction } from "@/types/proto/api/memo_service_pb";
 import { ListMemoCommentsRequestSchema, ListMemosRequestSchema, MemoSchema } from "@/types/proto/api/memo_service_pb";
-import { translate } from "@/utils/i18n";
 
 // Query keys factory for consistent cache management
 export const memoKeys = {
@@ -275,7 +274,7 @@ export function useInfiniteMemos(request: Partial<ListMemosRequest> = {}, option
     queryKey: memoKeys.list(request),
     queryFn: async ({ pageParam, signal }) => {
       // History, calendar and sidebar changes can bypass the search form.
-      if (isFilterTooLong(request.filter)) throw new ConnectError(translate("search.too-long"), Code.InvalidArgument);
+      if (isFilterTooLong(request.filter, request.search)) throw new ConnectError(FILTER_TOO_LONG, Code.InvalidArgument);
       const response = await memoServiceClient.listMemos(
         create(ListMemosRequestSchema, {
           ...request,

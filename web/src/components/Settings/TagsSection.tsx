@@ -6,11 +6,11 @@ import { useEffect, useId, useMemo, useState } from "react";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import { useAuth } from "@/contexts/AuthContext";
 import { useEditTags } from "@/hooks/useEditTags";
-import { useTagCounts, useUpdateUserSetting, useUserStats } from "@/hooks/useUserQueries";
+import { useTagCounts, useTagRuleCounts, useUpdateUserSetting } from "@/hooks/useUserQueries";
 import { colorToHex } from "@/lib/color";
 import { getErrorMessage } from "@/lib/error";
 import { buildUserSettingName } from "@/lib/resource-names";
-import { getTagRuleUsage, isValidTagPattern } from "@/lib/tag";
+import { isValidTagPattern } from "@/lib/tag";
 import { showErrorToast, toast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import {
@@ -48,21 +48,6 @@ const toLocalTagMeta = (meta: {
   blur: meta.blurContent,
 });
 
-const TagRuleCount = ({ rule, tagCounts, userName }: { rule: string; tagCounts?: Record<string, number>; userName?: string }) => {
-  const t = useTranslate();
-  const usage = useMemo(() => tagCounts && getTagRuleUsage(rule, tagCounts), [rule, tagCounts]);
-  const filter = usage?.filter;
-  const { data } = useUserStats(userName, { filter, enabled: !!filter });
-  const count = filter ? data?.totalMemoCount : usage?.count;
-  if (count === undefined) return null;
-  return (
-    <>
-      <span className="text-mu-line">/</span>
-      <span>{t("setting.tags.used-count", { count })}</span>
-    </>
-  );
-};
-
 const TagsSection = () => {
   const t = useTranslate();
   const configuredRulesId = useId();
@@ -96,6 +81,8 @@ const TagsSection = () => {
 
   // Only show rows for tags that have metadata configured.
   const configuredRules = useMemo(() => Object.keys(localTags).sort(), [localTags]);
+
+  const counts = useTagRuleCounts(currentUser?.name, configuredRules, tagCounts);
 
   const originalMetaMap = useMemo(
     () => Object.fromEntries(Object.entries(originalSetting.tags).map(([name, meta]) => [name, toLocalTagMeta(meta)])),
@@ -289,7 +276,12 @@ const TagsSection = () => {
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-2 pl-6 mu-caption text-mu-text-secondary">
                     <span>{t("setting.tags.matching-rule")}</span>
-                    <TagRuleCount rule={name} tagCounts={tagCounts} userName={currentUser?.name} />
+                    {counts[name] !== undefined && (
+                      <>
+                        <span className="text-mu-line">/</span>
+                        <span>{t("setting.tags.used-count", { count: counts[name] })}</span>
+                      </>
+                    )}
                   </div>
                 </div>
 

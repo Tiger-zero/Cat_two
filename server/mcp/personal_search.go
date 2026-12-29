@@ -3,17 +3,14 @@ package mcp
 import (
 	"context"
 	"encoding/base64"
-	"strconv"
 	"strings"
-	"time"
 
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/pkg/errors"
 	"google.golang.org/protobuf/proto"
 
-	"github.com/usememos/memos/filter"
 	apipb "github.com/usememos/memos/proto/gen/api"
-	"github.com/usememos/memos/store"
+	"github.com/usememos/memos/server/api"
 )
 
 const (
@@ -78,76 +75,25 @@ func (input memoSearchInput) listArguments() (map[string]any, error) {
 		return nil, errors.New("orderBy must be create_time asc, create_time desc, update_time asc, or update_time desc")
 	}
 
-	filters, err := memoSearchDateFilters(input.StartDate, input.EndDate)
+	search := &apipb.MemoSearch{
+		StartDate: input.StartDate, EndDate: input.EndDate, CreationChannel: input.CreationChannel,
+		HasTags: input.HasTags, HasIncompleteTasks: input.HasIncompleteTasks,
+		HasAttachments: input.HasAttachments, Pinned: input.Pinned,
+	}
+	if input.Query != "" {
+		search.Keywords = []string{input.Query}
+	}
+	if input.Tag != "" {
+		search.AllTags = []string{strings.TrimPrefix(strings.TrimSpace(input.Tag), "#")}
+	}
+	expression, err := api.MemoSearchFilter(search)
 	if err != nil {
 		return nil, err
 	}
-	if input.Query != "" {
-		filters = append(filters, "content.contains("+strconv.Quote(input.Query)+")")
-	}
-	if input.Tag != "" {
-		tag := strings.TrimPrefix(strings.TrimSpace(input.Tag), "#")
-		if tag == "" {
-			return nil, errors.New("tag must contain a tag path")
-		}
-		filters = append(filters, filter.TagBranchExpression(tag))
-	}
-	if input.HasTags != nil {
-		if *input.HasTags {
-			filters = append(filters, "size(tags) > 0")
-		} else {
-			filters = append(filters, "size(tags) == 0")
-		}
-	}
-	if input.HasIncompleteTasks != nil {
-		filters = append(filters, "has_incomplete_tasks == "+strconv.FormatBool(*input.HasIncompleteTasks))
-	}
-	if input.HasAttachments != nil {
-		filters = append(filters, "has_attachments == "+strconv.FormatBool(*input.HasAttachments))
-	}
-	if input.Pinned != nil {
-		filters = append(filters, "pinned == "+strconv.FormatBool(*input.Pinned))
-	}
-	if input.CreationChannel != "" {
-		if !store.IsMemoCreationChannel(input.CreationChannel) {
-			return nil, errors.New("creationChannel must be web, telegram, browser_extension, wechat, or unknown")
-		}
-		filters = append(filters, "creation_channel == "+strconv.Quote(input.CreationChannel))
-	}
-	if len(filters) > 0 {
-		arguments["filter"] = strings.Join(filters, " && ")
+	if expression != "" {
+		arguments["filter"] = expression
 	}
 	return arguments, nil
-}
-
-func memoSearchDateFilters(startDate, endDate string) ([]string, error) {
-	if startDate == "" && endDate == "" {
-		return nil, nil
-	}
-	shanghai, err := time.LoadLocation("Asia/Shanghai")
-	if err != nil {
-		return nil, errors.Wrap(err, "load memo search timezone")
-	}
-	var filters []string
-	var start time.Time
-	if startDate != "" {
-		start, err = time.ParseInLocation(time.DateOnly, startDate, shanghai)
-		if err != nil {
-			return nil, errors.New("startDate must be a valid YYYY-MM-DD date")
-		}
-		filters = append(filters, "created_ts >= timestamp("+strconv.FormatInt(start.Unix(), 10)+")")
-	}
-	if endDate != "" {
-		end, err := time.ParseInLocation(time.DateOnly, endDate, shanghai)
-		if err != nil {
-			return nil, errors.New("endDate must be a valid YYYY-MM-DD date")
-		}
-		if startDate != "" && end.Before(start) {
-			return nil, errors.New("endDate must be on or after startDate")
-		}
-		filters = append(filters, "created_ts < timestamp("+strconv.FormatInt(end.AddDate(0, 0, 1).Unix(), 10)+")")
-	}
-	return filters, nil
 }
 
 func validateMemoSearchPageToken(value string) error {

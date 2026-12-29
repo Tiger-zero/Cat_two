@@ -1,76 +1,46 @@
+import { create } from "@bufbuild/protobuf";
 import { useMemo } from "react";
 import { getMemoDateRange, isDateFilter, type MemoFilter, useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { combineCELFilters } from "@/lib/cel-filter";
-import { buildMemoCreatorFilter } from "@/lib/resource-names";
+import { type ListMemosRequest, MemoSearchSchema } from "@/types/proto/api/memo_service_pb";
 
-const tagBranch = (path: string) => `${JSON.stringify(path)} in tags || tags.exists(t, t.startsWith(${JSON.stringify(path + "/")}))`;
+type MemoConditions = Partial<Pick<ListMemosRequest, "filter" | "search">>;
 
-export interface UseMemoFiltersOptions {
-  creatorName?: string;
-  includePinned?: boolean;
-}
-
-interface BuildMemoFilterOptions {
-  creatorName?: string;
-  filters: MemoFilter[];
-  includePinned: boolean;
-}
-
-export const buildMemoFilter = ({ creatorName, filters, includePinned }: BuildMemoFilterOptions): string | undefined => {
-  const conditions: string[] = [];
-  const groups: Record<"includeAny" | "excludeAny", string[]> = { includeAny: [], excludeAny: [] };
-
-  if (creatorName) {
-    const creatorFilter = buildMemoCreatorFilter(creatorName);
-    if (creatorFilter) {
-      conditions.push(creatorFilter);
+// Keep advanced expressions intact. Literal values never become CEL in the browser.
+export const buildMemoFilter = (filters: MemoFilter[]): MemoConditions => {
+  const expressions: string[] = [];
+  const search = create(MemoSearchSchema);
+  let structured = false;
+  for (const item of filters) {
+    const { factor, value } = item;
+    if (factor === "celSearch") {
+      expressions.push(value);
+      continue;
     }
+    if (factor === "contentSearch") search.keywords.push(value);
+    else if (factor === "tagSearch") search.allTags.push(value);
+    else if (factor === "includeAny" || factor === "excludeAny") search[factor].push(value);
+    else if (factor === "untagged") search.hasTags = false;
+    else if (factor === "source" && (value === "web" || value === "unknown")) {
+      if (search.creationChannel && search.creationChannel !== value) return { filter: "(false)" };
+      search.creationChannel = value;
+    } else if (factor === "pinned") search.pinned = true;
+    else if (factor === "property.hasLink") search.hasLink = true;
+    else if (factor === "property.hasTaskList") search.hasTaskList = true;
+    else if (factor === "property.hasCode") search.hasCode = true;
+    else if (factor === "property.hasAttachments") search.hasAttachments = true;
+    else if (factor === "property.hasImage") search.hasImage = true;
+    else if (isDateFilter(item)) {
+      const range = getMemoDateRange(item);
+      if (!range) return { filter: "(false)" };
+      Object.assign(search, range);
+    } else continue;
+    structured = true;
   }
-
-  for (const filter of filters) {
-    if (filter.factor === "contentSearch") {
-      conditions.push(`content.contains(${JSON.stringify(filter.value)})`);
-    } else if (filter.factor === "celSearch") {
-      conditions.push(filter.value);
-    } else if (filter.factor === "tagSearch") {
-      conditions.push(tagBranch(filter.value));
-    } else if (filter.factor === "includeAny" || filter.factor === "excludeAny") {
-      groups[filter.factor].push(tagBranch(filter.value));
-    } else if (filter.factor === "untagged") {
-      conditions.push("size(tags) == 0");
-    } else if (filter.factor === "source" && (filter.value === "web" || filter.value === "unknown")) {
-      conditions.push(`creation_channel == ${JSON.stringify(filter.value)}`);
-    } else if (filter.factor === "pinned") {
-      if (includePinned) {
-        conditions.push(`pinned`);
-      }
-    } else if (filter.factor === "property.hasLink") {
-      conditions.push(`has_link`);
-    } else if (filter.factor === "property.hasTaskList") {
-      conditions.push(`has_task_list`);
-    } else if (filter.factor === "property.hasCode") {
-      conditions.push(`has_code`);
-    } else if (filter.factor === "property.hasAttachments") {
-      conditions.push(`has_attachments`);
-    } else if (filter.factor === "property.hasImage") {
-      conditions.push(`has_image`);
-    } else if (isDateFilter(filter)) {
-      const range = getMemoDateRange(filter);
-      if (!range) return "(false)";
-      conditions.push(`created_ts >= timestamp(${range.startTimestamp}) && created_ts < timestamp(${range.endTimestamp})`);
-    }
-  }
-
-  // Legacy tagSearch terms stay independent. Negate the entire exclusion group.
-  if (groups.includeAny.length) conditions.push(groups.includeAny.join(" || "));
-  if (groups.excludeAny.length) conditions.push(`!(${groups.excludeAny.join(" || ")})`);
-  return combineCELFilters(...conditions);
+  return { filter: combineCELFilters(...expressions), search: structured ? search : undefined };
 };
 
-export const useMemoFilters = (options: UseMemoFiltersOptions = {}): string | undefined => {
-  const { creatorName, includePinned = false } = options;
-
+export const useMemoFilters = () => {
   const { filters } = useMemoFilterContext();
-
-  return useMemo(() => buildMemoFilter({ creatorName, filters, includePinned }), [creatorName, filters, includePinned]);
+  return useMemo(() => buildMemoFilter(filters), [filters]);
 };

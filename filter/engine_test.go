@@ -675,7 +675,7 @@ func TestCompileRejectsOversizedExpression(t *testing.T) {
 
 	var builder strings.Builder
 	builder.WriteString(`content.contains("a")`)
-	for builder.Len() < maxFilterExpressionSize+64 {
+	for builder.Len() < MaxExpressionSize+64 {
 		builder.WriteString(` || content.contains("a")`)
 	}
 	_, err = engine.Compile(context.Background(), builder.String())

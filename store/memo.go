@@ -283,23 +283,31 @@ func (s *Store) ListMemos(ctx context.Context, find *FindMemo) ([]*Memo, error) 
 
 // VisitActiveMemoTags visits the tags of each active top-level memo owned by the active account.
 func (s *Store) VisitActiveMemoTags(ctx context.Context, creatorID int32, visit func([]string)) error {
-	rows, err := s.driver.QueryActiveMemoTags(ctx, creatorID)
+	return s.VisitActiveMemoStats(ctx, creatorID, func(_ int64, tags []string) {
+		if len(tags) > 0 {
+			visit(tags)
+		}
+	})
+}
+
+// VisitActiveMemoStats streams creation time and tags, including untagged notes, without reading Markdown.
+func (s *Store) VisitActiveMemoStats(ctx context.Context, creatorID int32, visit func(int64, []string)) error {
+	rows, err := s.driver.QueryActiveMemoStats(ctx, creatorID)
 	if err != nil {
 		return err
 	}
 	defer rows.Close()
 	for rows.Next() {
+		var created int64
 		var encoded []byte
-		if err := rows.Scan(&encoded); err != nil {
+		if err := rows.Scan(&created, &encoded); err != nil {
 			return err
 		}
 		tags, err := DecodeMemoTags(encoded)
 		if err != nil {
 			return err
 		}
-		if len(tags) > 0 {
-			visit(tags)
-		}
+		visit(created, tags)
 	}
 	return rows.Err()
 }

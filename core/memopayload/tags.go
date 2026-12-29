@@ -27,6 +27,11 @@ func LeafTagPaths(tags []string) []string {
 // CountTagBranches counts one memo once per tag path and ancestor. Expanding
 // the paths also handles older payloads that contain only the literal tags.
 func CountTagBranches(counts map[string]int32, tags []string) {
+	VisitTagBranches(tags, func(path string) { counts[path]++ })
+}
+
+// VisitTagBranches visits each tag and its ancestors once per memo.
+func VisitTagBranches(tags []string, visit func(string)) {
 	seen := make(map[string]struct{}, len(tags))
 	for _, path := range tags {
 		for path != "" {
@@ -34,7 +39,7 @@ func CountTagBranches(counts map[string]int32, tags []string) {
 				break
 			}
 			seen[path] = struct{}{}
-			counts[path]++
+			visit(path)
 			separator := strings.LastIndexByte(path, '/')
 			if separator < 0 {
 				break

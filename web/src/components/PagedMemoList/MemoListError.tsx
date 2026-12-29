@@ -1,6 +1,7 @@
-import { Code } from "@connectrpc/connect";
+import { Code, ConnectError } from "@connectrpc/connect";
 import { Button } from "@usememos/ui";
 import { useState } from "react";
+import { FILTER_TOO_LONG } from "@/lib/cel-filter";
 import { getErrorMessage, hasConnectCode } from "@/lib/error";
 import { useTranslate } from "@/utils/i18n";
 
@@ -14,12 +15,16 @@ interface Props {
 
 const MESSAGE_KEYS = {
   invalid: "search.invalid-expression",
+  tooLong: "search.too-long",
   denied: "search.access-error",
   load: "search.load-error",
 } as const;
 
 const classify = (error: unknown): keyof typeof MESSAGE_KEYS => {
-  if (hasConnectCode(error, Code.InvalidArgument)) return "invalid";
+  if (hasConnectCode(error, Code.InvalidArgument)) {
+    if (error instanceof ConnectError && error.rawMessage === FILTER_TOO_LONG) return "tooLong";
+    return "invalid";
+  }
   if (hasConnectCode(error, Code.PermissionDenied, Code.Unauthenticated)) return "denied";
   return "load";
 };

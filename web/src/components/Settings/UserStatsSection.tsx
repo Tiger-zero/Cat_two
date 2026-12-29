@@ -1,5 +1,6 @@
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useUserStats } from "@/hooks/useUserQueries";
+import { GetUserStatsRequest_View } from "@/types/proto/api/user_service_pb";
 import { formatFileSize } from "@/utils/format";
 import { useTranslate } from "@/utils/i18n";
 import SettingGroup from "./SettingGroup";
@@ -8,7 +9,7 @@ import { SettingList, StatRow } from "./SettingList";
 const UserStatsSection = () => {
   const t = useTranslate();
   const user = useCurrentUser();
-  const { data, isError } = useUserStats(user?.name);
+  const { data, isError } = useUserStats(user?.name, { view: GetUserStatsRequest_View.STORAGE });
 
   if (!user) return null;
 

@@ -47,6 +47,7 @@ func TestBuildToolFromOperationIncludesSchemasAndMetadata(t *testing.T) {
 	inputBytes, err := json.Marshal(tool.InputSchema)
 	require.NoError(t, err)
 	require.Contains(t, string(inputBytes), `"pageSize"`)
+	require.NotContains(t, string(inputBytes), `"search.`)
 	require.Contains(t, string(inputBytes), `"additionalProperties":false`)
 
 	outputBytes, err := json.Marshal(tool.OutputSchema)

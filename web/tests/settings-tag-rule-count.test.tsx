@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import TagsSection from "@/components/Settings/TagsSection";
+import { GetUserStatsRequest_View as View } from "@/types/proto/api/user_service_pb";
 
 const { authenticatedFetch, getUserStats, toast } = vi.hoisted(() => ({
   authenticatedFetch: vi.fn(),
@@ -14,34 +15,46 @@ vi.mock("@/utils/i18n", () => ({
   useTranslate: () => (key: string, options?: { count: number }) =>
     options ? `${options.count} ${options.count === 1 ? "memo" : "memos"}` : key,
 }));
-const settings = { tags: Object.fromEntries(["a/.*", "a+", ".+"].map((rule) => [rule, { blurContent: false }])) };
+const settings = { tags: Object.fromEntries(["a/.*", "a+", ".+", "aaa", "missing"].map((rule) => [rule, { blurContent: false }])) };
 vi.mock("@/contexts/AuthContext", () => ({
   useAuth: () => ({ currentUser: { name: "users/test" }, userTagsSetting: settings }),
 }));
 
-it("shows distinct totals from filtered stats and omits oversized rules without a request", async () => {
-  const totals = new Map([
-    ['tags.exists(t, t.startsWith("a/"))', 1],
-    ['tag in ["a","a+","aaa"]', 3],
-  ]);
-  getUserStats.mockImplementation(async ({ name, filter }) => {
-    expect(name).toBe("users/test");
-    if (filter === undefined) return { tagCounts: { a: 1, "a/x": 1, "a/y": 1, "a+": 1, aaa: 2, ["z".repeat(8192)]: 1 } };
-    expect(totals.has(filter)).toBe(true);
-    return { totalMemoCount: totals.get(filter) };
-  });
+it("batches distinct union counts, shares the overview and refreshes both on memo changes", async () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  let union = 3;
+  getUserStats.mockImplementation(async ({ view }) =>
+    view === View.OVERVIEW
+      ? { tagCounts: { a: 1, "a/x": 1, "a/y": 1, "a+": 1, aaa: 2 } }
+      : { ruleCounts: { "a/.*": 1, "a+": union, ".+": 4 } },
+  );
 
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider client={queryClient}>
       <TagsSection />
     </QueryClientProvider>,
   );
 
   const row = (name: string) => within(screen.getByText(name, { selector: "span" }).closest("li")!);
   expect(await row("a/.*").findByText("1 memo")).toBeVisible();
-  expect(await row("a+").findByText("3 memos")).toBeVisible();
-  expect(row(".+").queryByText(/memos?$/)).toBeNull();
-  expect(getUserStats).toHaveBeenCalledTimes(3);
+  expect(row("a+").getByText("3 memos")).toBeVisible();
+  expect(row(".+").getByText("4 memos")).toBeVisible();
+  expect(row("aaa").getByText("2 memos")).toBeVisible();
+  expect(row("missing").getByText("0 memos")).toBeVisible();
+  expect(getUserStats).toHaveBeenCalledTimes(2);
+  expect(getUserStats).toHaveBeenNthCalledWith(2, {
+    name: "users/test",
+    view: View.TAG_RULES,
+    tagRules: [
+      { key: ".+", paths: ["a", "a+", "aaa"] },
+      { key: "a+", paths: ["a", "a+", "aaa"] },
+      { key: "a/.*", prefix: "a/" },
+    ],
+  });
+  union = 2;
+  await act(() => queryClient.invalidateQueries({ queryKey: ["users", "stats"] }));
+  expect(await row("a+").findByText("2 memos")).toBeVisible();
+  expect(getUserStats).toHaveBeenCalledTimes(4);
 });
 
 it("asks for confirmation before normalizing and refreshes note and tag queries", async () => {

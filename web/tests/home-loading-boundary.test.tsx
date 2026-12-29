@@ -11,7 +11,6 @@ const state = vi.hoisted(() => ({
   editorProps: undefined as Record<string, unknown> | undefined,
   listProps: undefined as Record<string, unknown> | undefined,
   memoViewProps: undefined as Record<string, unknown> | undefined,
-  filterOptions: undefined as Record<string, unknown> | undefined,
   exportMemos: vi.fn(),
 }));
 
@@ -81,10 +80,7 @@ vi.mock("@/contexts/NewMemoContext", () => ({
 }));
 
 vi.mock("@/hooks", () => ({
-  useMemoFilters: (options: Record<string, unknown>) => {
-    state.filterOptions = options;
-    return "";
-  },
+  useMemoFilters: () => ({ search: { keywords: ["plan"] } }),
   useMemoSorting: () => ({ listSort: undefined, orderBy: "create_time desc" }),
 }));
 
@@ -101,7 +97,6 @@ describe("<Home>", () => {
     state.editorProps = undefined;
     state.listProps = undefined;
     state.memoViewProps = undefined;
-    state.filterOptions = undefined;
     state.exportMemos.mockClear();
   });
   it("renders the editor and memo cards synchronously without blank placeholders", () => {
@@ -114,7 +109,7 @@ describe("<Home>", () => {
     expect(state.editorProps).toMatchObject({ expandOnFocus: true });
     expect(state.editorProps?.autoFocus).toBeUndefined();
     expect(state.editorProps?.suggestions).toEqual([{ id: "tag:work" }]);
-    expect(state.filterOptions).not.toHaveProperty("creatorName");
+    expect(state.listProps?.search).toEqual({ keywords: ["plan"] });
     expect(state.memoViewProps).toMatchObject({ showPinned: true });
   });
 
