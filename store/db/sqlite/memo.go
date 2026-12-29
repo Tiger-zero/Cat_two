@@ -80,6 +80,8 @@ func validateSQLiteMemoCreate(ctx context.Context, tx dbExecutor, create *store.
 	return err
 }
 
+const memoPreviewSQL = "substr(memo.content, 1, 1024)"
+
 const topLevelMemoPredicate = `NOT EXISTS (
 	SELECT 1 FROM memo_relation AS comment_relation
 	WHERE comment_relation.memo_id = memo.id AND comment_relation.type = 'COMMENT'
@@ -89,19 +91,19 @@ func (d *DB) ListMemos(ctx context.Context, find *store.FindMemo) ([]*store.Memo
 	return listMemos(ctx, d.db, find)
 }
 
-func listMemos(ctx context.Context, q dbExecutor, find *store.FindMemo) ([]*store.Memo, error) {
+func memoListClause(ctx context.Context, find *store.FindMemo) (string, []any, error) {
 	where, args := []string{"1 = 1"}, []any{}
 
 	if err := filter.AppendProgramCondition(find.PreparedFilter, &where, &args); err != nil {
-		return nil, err
+		return "", nil, err
 	}
 	if len(find.Filters) > 0 {
 		engine, err := filter.DefaultEngine()
 		if err != nil {
-			return nil, err
+			return "", nil, err
 		}
 		if err := filter.AppendConditions(ctx, engine, find.Filters, &where, &args); err != nil {
-			return nil, err
+			return "", nil, err
 		}
 	}
 	if v := find.ID; v != nil {
@@ -180,17 +182,28 @@ func listMemos(ctx context.Context, q dbExecutor, find *store.FindMemo) ([]*stor
 	}
 	orderBy := []string{}
 	if find.OrderByPinned {
-		orderBy = append(orderBy, "`pinned` DESC")
+		orderBy = append(orderBy, "memo.`pinned` DESC")
 	}
 	if find.Trash == store.MemoTrashOnly {
 		orderBy = append(orderBy, "memo.deleted_ts "+order)
 	} else if find.OrderByUpdatedTs {
-		orderBy = append(orderBy, "`updated_ts` "+order)
+		orderBy = append(orderBy, "memo.`updated_ts` "+order)
 	} else {
-		orderBy = append(orderBy, "`created_ts` "+order)
+		orderBy = append(orderBy, "memo.`created_ts` "+order)
 	}
 	// Add id as final tie-breaker
-	orderBy = append(orderBy, "`id` DESC")
+	orderBy = append(orderBy, "memo.`id` DESC")
+	return " FROM `memo` " +
+		"LEFT JOIN `user` AS `memo_creator` ON `memo`.`creator_id` = `memo_creator`.`id` " +
+		"WHERE " + strings.Join(where, " AND ") + " " +
+		"ORDER BY " + strings.Join(orderBy, ", "), args, nil
+}
+
+func listMemos(ctx context.Context, q dbExecutor, find *store.FindMemo) ([]*store.Memo, error) {
+	clause, args, err := memoListClause(ctx, find)
+	if err != nil {
+		return nil, err
+	}
 	fields := []string{
 		"`memo`.`id` AS `id`",
 		"`memo`.`uid` AS `uid`",
@@ -217,7 +230,7 @@ func listMemos(ctx context.Context, q dbExecutor, find *store.FindMemo) ([]*stor
 		fields = append(fields, "length(CAST(`memo`.`content` AS BLOB))")
 	}
 	if find.IncludeContentPreview {
-		fields = append(fields, "substr(memo.content, 1, 1024)")
+		fields = append(fields, memoPreviewSQL)
 	}
 	checkContentBudget := !find.ExcludeContent && find.MaxTotalContentBytes > 0 && find.Limit == nil
 	if !find.ExcludeContent {
@@ -233,10 +246,7 @@ func listMemos(ctx context.Context, q dbExecutor, find *store.FindMemo) ([]*stor
 		fields = append(fields, "CASE WHEN "+readLegacyBody+" THEN `memo`.`content` ELSE '' END", "`memo`.`body_digest`")
 	}
 
-	query := "SELECT " + strings.Join(fields, ", ") + " FROM `memo` " +
-		"LEFT JOIN `user` AS `memo_creator` ON `memo`.`creator_id` = `memo_creator`.`id` " +
-		"WHERE " + strings.Join(where, " AND ") + " " +
-		"ORDER BY " + strings.Join(orderBy, ", ")
+	query := "SELECT " + strings.Join(fields, ", ") + clause
 	if find.Limit != nil {
 		query = fmt.Sprintf("%s LIMIT %d", query, *find.Limit)
 		if find.Offset != nil {

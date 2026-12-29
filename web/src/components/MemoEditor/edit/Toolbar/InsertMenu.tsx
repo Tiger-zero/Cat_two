@@ -160,6 +160,7 @@ const InsertMenu = (props: InsertMenuProps) => {
         onSearchChange={linkMemo.setSearchText}
         filteredMemos={linkMemo.filteredMemos}
         isFetching={linkMemo.isFetching}
+        hasError={linkMemo.hasError}
         onSelectMemo={linkMemo.addMemoRelation}
         isAlreadyLinked={linkMemo.isAlreadyLinked}
       />

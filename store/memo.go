@@ -266,6 +266,11 @@ func validateMemoCreate(create *Memo) error {
 	return nil
 }
 
+// ListMemoSummaries returns only readable reference candidates, without hydrating Markdown.
+func (s *Store) ListMemoSummaries(ctx context.Context, find *FindMemo) ([]*Memo, error) {
+	return s.driver.ListMemoSummaries(ctx, find)
+}
+
 func (s *Store) ListMemos(ctx context.Context, find *FindMemo) ([]*Memo, error) {
 	if !find.ExcludeContent && s.memoBodiesEnabled() {
 		s.memoBodyFiles.RLock()

@@ -6,6 +6,7 @@ import (
 
 	"github.com/pkg/errors"
 
+	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/store"
 )
 
@@ -16,10 +17,19 @@ var (
 	ErrPrivacy = store.ErrReviewPrivacy
 )
 
+// DailyStore coordinates candidate selection and commits progress for one day.
+type DailyStore interface {
+	ApplyReview(ctx context.Context, req *store.ReviewMutation) (*store.ReviewDay, error)
+	GetReviewSettings(ctx context.Context, owner int32, now time.Time) (*store.ReviewSettings, error)
+	OpenReview(ctx context.Context, req store.ReviewMutation, selectCandidates func() ([]string, error)) (*store.ReviewDay, error)
+	ListReviewMemos(ctx context.Context, owner int32) (map[int32]store.ReviewMemo, error)
+	ReviewInputs(ctx context.Context, owner int32, today time.Time) (*storepb.TagsUserSetting, map[string]time.Time, error)
+}
+
 // Daily opens today's batch or reads/advances an item in an existing batch.
 // Rank outside the write lock, retrying only on a settings conflict. The committing
 // transaction checks the shortlist again or returns the concurrent winner.
-func Daily(ctx context.Context, db *store.Store, owner int32, now time.Time, day, uid string, state int32) (*store.ReviewDay, error) {
+func Daily(ctx context.Context, db DailyStore, owner int32, now time.Time, day, uid string, state int32) (*store.ReviewDay, error) {
 	today := store.ReviewMidnight(now)
 	// A blocked writer must not commit a previous day's progress after midnight.
 	ctx, cancel := context.WithTimeoutCause(ctx, today.AddDate(0, 0, 1).Sub(now), ErrExpired)

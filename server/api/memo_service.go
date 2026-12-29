@@ -11,6 +11,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/emptypb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/usememos/memos/core/access"
 	"github.com/usememos/memos/core/memopayload"
@@ -81,11 +82,23 @@ func (s *APIService) createTopLevelMemo(ctx context.Context, request *apipb.Crea
 }
 
 func (s *APIService) ListMemos(ctx context.Context, request *apipb.ListMemosRequest) (*apipb.ListMemosResponse, error) {
+	switch request.View {
+	case apipb.ListMemosRequest_VIEW_UNSPECIFIED, apipb.ListMemosRequest_FULL:
+	case apipb.ListMemosRequest_SUMMARY:
+		if _, err := browserUserID(ctx); err != nil {
+			return nil, err
+		}
+	default:
+		return nil, status.Error(codes.InvalidArgument, "unknown memo view")
+	}
 	return s.listMemoPage(ctx, request, 0)
 }
 
 // ListMCPMemos applies a Markdown byte budget to each MCP response page.
 func (s *APIService) ListMCPMemos(ctx context.Context, request *apipb.ListMemosRequest) (*apipb.ListMemosResponse, error) {
+	if request.View != apipb.ListMemosRequest_VIEW_UNSPECIFIED && request.View != apipb.ListMemosRequest_FULL {
+		return nil, status.Error(codes.InvalidArgument, "MCP requires the full memo view")
+	}
 	return s.listMemoPage(ctx, request, 4<<20)
 }
 
@@ -139,8 +152,12 @@ func (s *APIService) listMemoPage(ctx context.Context, request *apipb.ListMemosR
 	limitPlusOne := limit + 1
 	memoFind.Limit = &limitPlusOne
 	memoFind.Offset = &offset
-	page, err := s.listMemoContentPage(ctx, memoFind, limit, contentBudget)
+	summary := request.View == apipb.ListMemosRequest_SUMMARY
+	page, err := s.listMemoContentPage(ctx, memoFind, limit, contentBudget, summary)
 	if err != nil {
+		if errors.Is(err, store.ErrReviewPrivacy) {
+			return nil, status.Error(codes.FailedPrecondition, "check privacy settings")
+		}
 		if errors.Is(err, store.ErrMemoContentBudgetExceeded) || errors.Is(err, store.ErrMemoPageChanged) {
 			return nil, status.Error(codes.Aborted, "memo content changed while reading the page; retry the request")
 		}
@@ -148,7 +165,7 @@ func (s *APIService) listMemoPage(ctx context.Context, request *apipb.ListMemosR
 	}
 
 	memos := page.Memos
-	memoMessages := []*apipb.Memo{}
+	memoMessages := make([]*apipb.Memo, 0, len(memos))
 	nextPageToken := ""
 	if page.HasMore {
 		nextPageToken, err = getPageToken(limit, offset+page.Consumed)
@@ -164,12 +181,17 @@ func (s *APIService) listMemoPage(ctx context.Context, request *apipb.ListMemosR
 		return nil, status.Error(codes.ResourceExhausted, message)
 	}
 
-	if len(memos) == 0 {
-		response := &apipb.ListMemosResponse{
-			Memos:         memoMessages,
-			NextPageToken: nextPageToken,
+	if summary || len(memos) == 0 {
+		for _, m := range memos {
+			snippet, err := s.getMemoContentSnippet(m.ContentPreview)
+			if err != nil {
+				return nil, status.Error(codes.Internal, "failed to build memo summary")
+			}
+			memoMessages = append(memoMessages, &apipb.Memo{
+				Name: buildMemoName(m.UID), CreateTime: timestamppb.New(time.Unix(m.CreatedTs, 0)), Snippet: snippet,
+			})
 		}
-		return response, nil
+		return &apipb.ListMemosResponse{Memos: memoMessages, NextPageToken: nextPageToken}, nil
 	}
 
 	reactionMap := make(map[int32][]*store.Reaction)
@@ -243,11 +265,15 @@ func (s *APIService) listMemoPage(ctx context.Context, request *apipb.ListMemosR
 	return response, nil
 }
 
-func (s *APIService) listMemoContentPage(ctx context.Context, find *store.FindMemo, limit, budget int) (store.MemoContentPage, error) {
+func (s *APIService) listMemoContentPage(ctx context.Context, find *store.FindMemo, limit, budget int, summary bool) (store.MemoContentPage, error) {
 	if budget > 0 {
 		return s.Store.ListMemoContentPage(ctx, find, limit, budget)
 	}
-	memos, err := s.Store.ListMemos(ctx, find)
+	list := s.Store.ListMemos
+	if summary {
+		list = s.Store.ListMemoSummaries
+	}
+	memos, err := list(ctx, find)
 	if err != nil {
 		return store.MemoContentPage{}, err
 	}

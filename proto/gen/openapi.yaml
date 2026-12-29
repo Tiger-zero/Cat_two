@@ -636,6 +636,16 @@ paths:
                   in: query
                   schema:
                     type: boolean
+                - name: view
+                  in: query
+                  description: Optional. Browser reference search can request a limited projection.
+                  schema:
+                    enum:
+                        - VIEW_UNSPECIFIED
+                        - FULL
+                        - SUMMARY
+                    type: string
+                    format: enum
             responses:
                 "200":
                     description: OK

@@ -1,6 +1,7 @@
 package review
 
 import (
+	"context"
 	"strings"
 	"testing"
 	"time"
@@ -11,6 +12,22 @@ import (
 	storepb "github.com/usememos/memos/proto/gen/store"
 	"github.com/usememos/memos/store"
 )
+
+type failedPreviewReader struct{}
+
+func (failedPreviewReader) RelatedMemoPreviews(_ context.Context, _ int32, _ string, selection store.RelatedSelection) ([]*store.Memo, error) {
+	selection.Pick(1, map[int32]store.ReviewMemo{
+		1: {UID: "anchor", Tags: []string{"shared"}},
+		2: {UID: "other", Tags: []string{"shared"}},
+	}, nil)
+	return nil, ErrUnavailable
+}
+
+func TestRelatedDiscardsRankingOnPreviewFailure(t *testing.T) {
+	got, err := Related(t.Context(), failedPreviewReader{}, 1, "anchor", false)
+	require.ErrorIs(t, err, ErrUnavailable)
+	require.Nil(t, got)
+}
 
 func TestRelatedRanking(t *testing.T) {
 	db, owner, _ := dailyFixture(t)

@@ -42,6 +42,8 @@ Cat_two 是单账户自托管笔记。以桌面浏览器里的记录、检索和
 
 ## 笔记列表与编辑器
 
+- [链接备忘录](../../../web/src/components/MemoEditor/edit/hooks/useLinkMemo.ts) 在打开并取得用户设置后查询，输入停顿 300 毫秒再请求。换词、切换账号、变更标签隐私或关闭时撤下旧候选并取消请求。摘要只存在于弹窗，按纯文字展示，空摘要显示资源名。当前笔记隐藏，已引用项禁用，键盘可选。加载失败和无匹配分开提示。
+
 - 已保存笔记的「⋯ → 批注」打开聚焦编辑器。批注卡片上的蓝色箭头用于回看原笔记及同标签的记录，原卡片上的批注条数用于只看直接批注。宽屏并排显示原笔记和记录，窄屏纵向排列。敏感笔记在卡片和批注回看中先显示揭示按钮，按下后再加载正文和附件。评论预览、引用选择器和引用列表用资源名标识敏感笔记。 [批注入口](../../../web/src/components/MemoActionMenu/AnnotationEditorDialog.tsx) · [回看笔记](../../../web/src/components/AnnotationReviewDialog.tsx)
 - 首页复用 `PagedMemoList` 的 `renderStickyHeader`，桌面的顶部留白放在吸顶区域内，列表菜单、搜索入口和新笔记输入框从首次滚动到列表末尾都停在初始位置。「全部笔记」标题沿用 17px 和字重 700。常规单列中，编辑器、筛选和卡片之间保持 16px 的间距。调整单列、双列、三列或自动列时，复用现有可用宽度计算，保留加载、翻页、紧凑模式和列宽不足时的回退。 [首页](../../../web/src/pages/Home.tsx) · [列表菜单](../../../web/src/components/MemoFeedMenu.tsx) · [分页列表](../../../web/src/components/PagedMemoList/PagedMemoList.tsx)
 - 浅色和深色的笔记阅读区默认标签用 `#5783F7` 字色与主题标签底色。编辑器使用主题的编辑色，自定义标签沿用用户配置。 [阅读区字色](../../../web/src/components/MemoEditor/view/memo-content.css) · [标签配色](../../../web/src/lib/markdownStyles.ts)

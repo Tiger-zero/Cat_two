@@ -103,8 +103,18 @@ func addSharedLeaves(ctx context.Context, tx dbExecutor, owner int32, never []st
 	if err != nil {
 		return err
 	}
-	defer rows.Close()
 	var found int
+	return visitReadable(ctx, tx, owner, never, rows, memos, func(id int32, m store.ReviewMemo) bool {
+		memos[id] = m
+		found++
+		return found < store.RelatedMemoLimit
+	})
+}
+
+// visitReadable consumes ordered candidate IDs in batches. Annotation sources
+// help authorize each root, but do not become extra results.
+func visitReadable(ctx context.Context, tx dbExecutor, owner int32, never []string, rows *sql.Rows, skip map[int32]store.ReviewMemo, visit func(int32, store.ReviewMemo) bool) error {
+	defer rows.Close()
 	ids := make([]int32, 0, 64)
 	for {
 		ids = ids[:0]
@@ -113,7 +123,7 @@ func addSharedLeaves(ctx context.Context, tx dbExecutor, owner int32, never []st
 			if err := rows.Scan(&id); err != nil {
 				return err
 			}
-			if _, exists := memos[id]; !exists {
+			if _, exists := skip[id]; !exists {
 				ids = append(ids, id)
 			}
 		}
@@ -129,12 +139,8 @@ func addSharedLeaves(ctx context.Context, tx dbExecutor, owner int32, never []st
 			return err
 		}
 		for _, id := range ids {
-			if m, ok := batch[id]; ok {
-				memos[id] = m
-				found++
-				if found == store.RelatedMemoLimit {
-					return rows.Err()
-				}
+			if m, ok := batch[id]; ok && !visit(id, m) {
+				return rows.Err()
 			}
 		}
 	}

@@ -40,49 +40,47 @@ func TestDailyExpiresWhileWaitingForConnection(t *testing.T) {
 	require.Zero(t, count)
 }
 
-type reviewScanDriver struct {
-	store.Driver
-	scans   atomic.Int32
+type reviewScanStore struct {
+	DailyStore
+	count   atomic.Int32
 	started chan struct{}
 }
 
-func (d *reviewScanDriver) ListReviewMemos(ctx context.Context, owner int32) (map[int32]store.ReviewMemo, error) {
-	if d.scans.Add(1) == 1 && d.started != nil {
+func (d *reviewScanStore) ListReviewMemos(ctx context.Context, owner int32) (map[int32]store.ReviewMemo, error) {
+	if d.count.Add(1) == 1 && d.started != nil {
 		close(d.started)
 		<-ctx.Done()
 		return nil, context.Cause(ctx)
 	}
-	return d.Driver.ListReviewMemos(ctx, owner)
+	return d.DailyStore.ListReviewMemos(ctx, owner)
 }
 
 func TestDailyWaitingOpener(t *testing.T) {
 	db, owner, now := dailyFixture(t)
-	driver := &reviewScanDriver{Driver: db.GetDriver(), started: make(chan struct{})}
-	instance := store.New(driver, nil)
-	defer instance.Close()
+	scans := &reviewScanStore{DailyStore: db, started: make(chan struct{})}
 	ctx, cancel := context.WithCancel(t.Context())
 	done := make(chan error, 1)
 	go func() {
-		_, err := Daily(ctx, instance, owner, now, "", "", 0)
+		_, err := Daily(ctx, scans, owner, now, "", "", 0)
 		done <- err
 	}()
 	defer cancel()
-	<-driver.started
+	<-scans.started
 
 	// A second opener keeps its own deadline even when the first is blocked.
-	_, err := Daily(t.Context(), instance, owner, now.Add(time.Minute-50*time.Millisecond), "", "", 0)
+	_, err := Daily(t.Context(), scans, owner, now.Add(time.Minute-50*time.Millisecond), "", "", 0)
 	require.ErrorIs(t, err, ErrExpired)
-	require.EqualValues(t, 1, driver.scans.Load())
+	require.EqualValues(t, 1, scans.count.Load())
 
 	// A new version need not wait for an obsolete scan, even for an empty batch.
 	ctx, stop := context.WithTimeout(t.Context(), 3*time.Second)
 	defer stop()
-	_, err = instance.SaveReviewSettings(ctx, owner, now, 1, store.ReviewRule{Count: 4}, nil)
+	_, err = db.SaveReviewSettings(ctx, owner, now, 1, store.ReviewRule{Count: 4}, nil)
 	require.NoError(t, err)
-	day, err := Daily(ctx, instance, owner, now, "", "", 0)
+	day, err := Daily(ctx, scans, owner, now, "", "", 0)
 	require.NoError(t, err)
 	require.Empty(t, day.Items)
-	require.EqualValues(t, 2, driver.scans.Load())
+	require.EqualValues(t, 2, scans.count.Load())
 	cancel()
 	require.ErrorIs(t, <-done, context.Canceled)
 }
@@ -94,14 +92,12 @@ func TestConcurrentDailyReview(t *testing.T) {
 		_, err := db.CreateMemo(ctx, &store.Memo{UID: fmt.Sprintf("note-%d", i), CreatorID: owner, CreatedTs: now.Unix() - 86400, Visibility: store.Private})
 		require.NoError(t, err)
 	}
-	driver := &reviewScanDriver{Driver: db.GetDriver()}
-	db = store.New(driver, nil)
-	defer db.Close()
+	scans := &reviewScanStore{DailyStore: db}
 	var group sync.WaitGroup
 	var responses [6]*store.ReviewDay
 	for i := range responses {
 		group.Go(func() {
-			day, err := Daily(ctx, db, owner, now, "", "", 0)
+			day, err := Daily(ctx, scans, owner, now, "", "", 0)
 			if err != nil {
 				t.Error(err)
 			}
@@ -109,7 +105,7 @@ func TestConcurrentDailyReview(t *testing.T) {
 		})
 	}
 	group.Wait()
-	require.EqualValues(t, 1, driver.scans.Load())
+	require.EqualValues(t, 1, scans.count.Load())
 	day := responses[0]
 	require.NotNil(t, day)
 	require.Equal(t, "2026-12-27", day.Day)

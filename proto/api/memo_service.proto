@@ -361,6 +361,18 @@ message ListMemosRequest {
 
   // Optional. Intersect these conditions with the existing CEL filter.
   MemoSearch search = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Browser reference search can request a limited projection.
+  View view = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  enum View {
+    // Preserve the full response for existing clients.
+    VIEW_UNSPECIFIED = 0;
+    FULL = 1;
+    // Return only name, create_time and snippet. Omit blurred notes and
+    // annotations whose sources cannot be shown.
+    SUMMARY = 2;
+  }
 }
 
 // Response message for MemoService.ListMemos.

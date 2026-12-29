@@ -34,7 +34,7 @@ type RelatedMemo struct {
 }
 
 // Related selects up to five readable notes without modifying relations or daily progress.
-func Related(ctx context.Context, db *store.Store, owner int32, sourceUID string, hideShared bool) ([]RelatedMemo, error) {
+func Related(ctx context.Context, db store.RelatedMemoReader, owner int32, sourceUID string, hideShared bool) ([]RelatedMemo, error) {
 	var result []RelatedMemo
 	query := store.RelatedSelection{}
 	if !hideShared {

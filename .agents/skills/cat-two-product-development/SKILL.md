@@ -16,6 +16,7 @@ Cat_two 的唯一数据库是 SQLite。仓库开发流程、验证和镜像交�
 - 通过个人 MCP 新建笔记时，服务端在 Markdown 正文中添加 `#MCP连接`。正文已包含解析后路径完全匹配的标签时沿用原文。自动添加只在笔记新建时执行。 [令牌创建笔记](references/external-api.md#令牌创建笔记)
 - 更新使用读取时的 `revision` 作为 `expectedRevision`。`updateMask` 明确选中的字段，更新 `content` 时提交完整 Markdown。版本冲突时保留草稿和待上传附件，重新取回服务端内容后核对。局部修改继续尊重其他字段已有状态。 [更新协议](../../../proto/api/memo_service.proto) · [MCP 示例](references/external-api.md#mcp-查找与共同创作)
 - 网页草稿首次成功保存时，由服务端记录笔记的 `createTime`。已有笔记在网页编辑器内的创建时间为只读，更新时间可调整。日期筛选、按日统计与 MCP 日期使用 `Asia/Shanghai`。日历和按日筛选只看笔记创建日期，切换到按更新时间排序仅改变列表顺序。首页再次点同一日期可取消日期筛选。标签路径用 `/` 分层，选父标签时纳入子路径。笔记列表使用稳定分页参数，支持关键词、CEL、日期范围、媒体、来源和标签分组。旧链接中多个标签仍须全部命中。网页和 MCP 的结构化条件共用 Go 的 [MemoSearchFilter](../../../server/api/memo_service_filter.go)，高级 CEL 独立编译后取交集。 [网页组合筛选](references/external-api.md#网页组合筛选) [日期工具](../../../web/src/lib/calendar-utils.ts) · [统计和标签接口](references/external-api.md#统计和标签) · [CEL](../../../filter/README.md)
+- 编辑器手动选择引用时用 [网页摘要查询](references/external-api.md#引用候选)。先核对作者、模糊标签与批注来源链，再分页。手动查找不受「永不回顾」和回顾日期限制。
 
 ## 找相关
 

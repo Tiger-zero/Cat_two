@@ -28,6 +28,12 @@ AI 客户端和自动化通过 `/mcp` 查找、整理和写回笔记。Telegram 
 - 创建范围含首尾两天，按上海起日零点到末日的次日零点前计算。首尾相同的范围和单日统一按 `displayTime` 处理，日历再次点击可取消。排序不影响范围。无效日期或范围显示「日期无效」且不返回笔记。
 - 保存链接时先用 `encodeURIComponent` 编码各值，拼成逗号分隔的 `factor:value` 后交给 `URLSearchParams`。例如标签 `a,b` 最终为 `/?filter=includeAny%3Aa%252Cb`。网页先检查输入长度，服务端按原始 CEL（含作者）与结构化条件展开后的总长度校验，上限为 8,192 个 Unicode 码点。
 
+## 引用候选
+
+[MemoService.ListMemos](../../../../proto/api/memo_service.proto) 省略 `view` 或使用 `FULL` 时沿用完整笔记响应。网页会话使用 `SUMMARY` 搜索引用目标，沿用相同的作者权限、`filter`、`search`、排序和分页参数。切换查询条件或视图时从第一页开始。MCP 工具不接受 `view`，保留原有的完整笔记和每页 4 MiB 正文预算。
+
+[SQLite 查询](../../../../store/db/sqlite/memo_summary.go) 在同一只读事务内核验候选及每级批注来源，排除模糊标签、不可读来源和循环关系。按可见结果分页。无法解析隐私规则时停止返回候选。关键词可匹配整篇搜索副本，生成摘要只读取入选笔记的前 1024 个字符。每项只含 `name`、`createTime` 和可空的纯文本 `snippet`，不读取 Markdown 文件、附件、反应或关联卡片。
+
 ## 找相关
 
 仅网页会话可调用 [MemoService.ListRelatedMemos](../../../../server/api/memo_related.go)。传入 `parent`（如 `memos/draft`）和可选的 `hideSharedTags`，每项包含资源名、创建时间、纯文字摘要、最强匹配原因及共同叶标签。返回最多 5 项，过滤后可为空。来源不存在或不可读时统一返回 `NotFound`，隐私规则无法核实时返回 `FailedPrecondition`。客户端重新核验时先清空结果。查询不创建引用、回顾清单或阅读记录，MCP 工具保持不变。

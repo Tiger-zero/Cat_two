@@ -166,6 +166,15 @@ func TestMemoBodiesWriteThroughMutationAndReadVerifiedFiles(t *testing.T) {
 	require.NoError(t, err, "previews read only the bounded search copy")
 	require.Empty(t, preview.Content)
 	require.Equal(t, string([]rune(next)[:1024]), preview.ContentPreview)
+	summaries, err := st.ListMemoSummaries(ctx, &store.FindMemo{
+		Access: &store.MemoAccessScope{UserID: &owner.ID}, ExcludeComments: true,
+		Filters: []string{`content.contains("检索词")`}, Limit: new(2),
+	})
+	require.NoError(t, err, "reference search must not open the missing Markdown file")
+	require.Len(t, summaries, 1)
+	require.Equal(t, memo.UID, summaries[0].UID)
+	require.Empty(t, summaries[0].Content)
+	require.Equal(t, preview.ContentPreview, summaries[0].ContentPreview)
 
 	var issues, repaired []int32
 	report := func(id int32, err error, fixed bool) {
