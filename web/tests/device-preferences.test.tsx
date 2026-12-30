@@ -7,26 +7,23 @@ describe("device preferences", () => {
 
   it("enables the device features by default", () => {
     const { result } = renderHook(() => useDevicePreferences());
-    expect(result.current).toEqual({ linkPreview: true, doubleClickEdit: true, memoHistory: true, relatedMemos: true });
+    expect(result.current).toEqual({ fontSize: 16, linkPreview: true, doubleClickEdit: true, memoHistory: true, relatedMemos: true });
   });
 
-  it("reads saved values and ignores malformed ones", () => {
-    localStorage.setItem(DEVICE_PREFERENCES_KEY, JSON.stringify({ linkPreview: false, doubleClickEdit: "yes" }));
+  it.each([undefined, "18", 12, 16.5, 21])("preserves other preferences when the saved font size is %s", (fontSize) => {
+    localStorage.setItem(DEVICE_PREFERENCES_KEY, JSON.stringify({ fontSize, linkPreview: false, doubleClickEdit: "yes" }));
     const { result } = renderHook(() => useDevicePreferences());
-    expect(result.current).toEqual({ linkPreview: false, doubleClickEdit: true, memoHistory: true, relatedMemos: true });
+    expect(result.current).toEqual({ fontSize: 16, linkPreview: false, doubleClickEdit: true, memoHistory: true, relatedMemos: true });
   });
 
   it("persists updates and shares them with every reader", () => {
     const first = renderHook(() => useDevicePreferences());
     const second = renderHook(() => useDevicePreferences());
+    act(() => updateDevicePreferences({ fontSize: 18 }));
     act(() => updateDevicePreferences({ doubleClickEdit: false }));
-    expect(first.result.current).toEqual({ linkPreview: true, doubleClickEdit: false, memoHistory: true, relatedMemos: true });
-    expect(second.result.current).toEqual({ linkPreview: true, doubleClickEdit: false, memoHistory: true, relatedMemos: true });
-    expect(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "null")).toEqual({
-      linkPreview: true,
-      doubleClickEdit: false,
-      memoHistory: true,
-      relatedMemos: true,
-    });
+    const expected = { fontSize: 18, linkPreview: true, doubleClickEdit: false, memoHistory: true, relatedMemos: true };
+    expect(first.result.current).toEqual(expected);
+    expect(second.result.current).toEqual(expected);
+    expect(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "null")).toEqual(expected);
   });
 });

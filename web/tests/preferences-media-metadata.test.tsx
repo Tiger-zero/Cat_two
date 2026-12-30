@@ -79,6 +79,7 @@ describe("PreferencesSection", () => {
     fireEvent.click(screen.getByRole("switch", { name: "setting.preference.memo-history" }));
     fireEvent.click(screen.getByRole("switch", { name: "setting.preference.related-memos" }));
     expect(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "null")).toEqual({
+      fontSize: 16,
       linkPreview: false,
       doubleClickEdit: false,
       memoHistory: false,

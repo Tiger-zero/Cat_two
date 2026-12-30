@@ -692,6 +692,9 @@
     },
     "editor": {
       "label": "编辑器",
+      "font-size": "字体大小",
+      "font-size-description": "在此浏览器中，侧栏、编辑器和笔记正文都使用这个字号。",
+      "default-font-size": "{{size}} px（默认）",
       "markdown-mode-description": "以 Markdown 文本而非格式化文本撰写和编辑备忘录。"
     },
     "storage": {

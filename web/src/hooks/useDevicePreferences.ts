@@ -1,11 +1,15 @@
 import { useSyncExternalStore } from "react";
 
+export const MEMO_FONT_SIZES = [14, 15, 16, 17, 18, 19, 20] as const;
+export const DEFAULT_MEMO_FONT_SIZE = 16;
+
 /**
  * Presentation choices kept in this browser only. Nothing here reaches the server, so they
  * differ from account settings (locale, theme, default visibility) that follow the user across
  * devices, and from the Timeline view options, which only shape the feed.
  */
 export interface DevicePreferences {
+  fontSize: (typeof MEMO_FONT_SIZES)[number];
   /** Render bare links as preview cards wherever a memo is shown. */
   linkPreview: boolean;
   /** Double-clicking an editable memo opens it in the editor. */
@@ -16,7 +20,13 @@ export interface DevicePreferences {
 
 export const DEVICE_PREFERENCES_KEY = "memos-device-preferences";
 
-const DEFAULT_DEVICE_PREFERENCES: DevicePreferences = { linkPreview: true, doubleClickEdit: true, memoHistory: true, relatedMemos: true };
+const DEFAULT_DEVICE_PREFERENCES: DevicePreferences = {
+  fontSize: DEFAULT_MEMO_FONT_SIZE,
+  linkPreview: true,
+  doubleClickEdit: true,
+  memoHistory: true,
+  relatedMemos: true,
+};
 
 const readBoolean = (value: unknown, fallback: boolean) => (typeof value === "boolean" ? value : fallback);
 
@@ -25,6 +35,7 @@ const parse = (raw: string | null): DevicePreferences => {
   try {
     const data = JSON.parse(raw) as Partial<DevicePreferences>;
     return {
+      fontSize: MEMO_FONT_SIZES.find((size) => size === data.fontSize) ?? DEFAULT_MEMO_FONT_SIZE,
       linkPreview: readBoolean(data.linkPreview, DEFAULT_DEVICE_PREFERENCES.linkPreview),
       relatedMemos: readBoolean(data.relatedMemos, DEFAULT_DEVICE_PREFERENCES.relatedMemos),
       memoHistory: readBoolean(data.memoHistory, DEFAULT_DEVICE_PREFERENCES.memoHistory),

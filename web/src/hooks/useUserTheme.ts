@@ -1,5 +1,6 @@
-import { useEffect } from "react";
+import { useEffect, useLayoutEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useUpdateUserGeneralSetting } from "@/hooks/useUserQueries";
 import { handleError } from "@/lib/error";
 import { showErrorToast } from "@/lib/toast";
@@ -54,6 +55,15 @@ export function useChangeTheme() {
 
 export const useUserTheme = () => {
   const { currentUser, userGeneralSetting } = useAuth();
+  const { fontSize } = useDevicePreferences();
+
+  useLayoutEffect(() => {
+    const { style } = document.documentElement;
+    style.setProperty("--memos-note-font-size", `${fontSize}px`);
+    return () => {
+      style.removeProperty("--memos-note-font-size");
+    };
+  }, [fontSize]);
 
   useEffect(() => {
     if (pending && pending.account !== currentUser?.name) pending = undefined;

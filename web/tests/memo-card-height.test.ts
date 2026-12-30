@@ -37,6 +37,13 @@ describe("estimateMemoCardHeight", () => {
     expect(estimate("笔记".repeat(100))).toBe(estimate("笔记".repeat(10_000)));
   });
 
+  it("adjusts wrapping and line height when the reader chooses larger text", () => {
+    const memo = buildMemo({ content: "记".repeat(40) });
+    const regular = estimateMemoCardHeight(memo, { columnWidth: 268 });
+    const large = estimateMemoCardHeight(memo, { columnWidth: 268, fontSize: 20 });
+    expect(large - regular).toBe(5 * 31 - 4 * 27);
+  });
+
   it("accounts for visual attachments before images have loaded", () => {
     const plain = buildMemo();
     const withImage = buildMemo({

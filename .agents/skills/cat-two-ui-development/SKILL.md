@@ -56,6 +56,7 @@ Cat_two 是单账户自托管笔记。以桌面浏览器里的记录、检索和
 
 ## 设置和反馈
 
+- 「设置 → 编辑器 → 外观」的字号保存在当前浏览器，默认 16px。侧栏导航和标签、编辑器、笔记正文及设置中的预览共用 `--memos-note-font-size`。正文行高比字号多 11px，专注模式在所选字号上加 2px。侧栏保留紧凑行高，月份、统计与时间保留各自的字级。 [编辑器设置](../../../web/src/components/Settings/EditorSection.tsx) · [本机偏好](../../../web/src/hooks/useDevicePreferences.ts)
 - 「偏好设置 → 外观」用可键盘操作的四张主题卡片，和侧栏、账户菜单共用按账户排队的保存与失败回退逻辑。保留跟随系统选项。个人首页壁纸默认未设置。首次上传后显示双预览和不透明度滑块，初始值为 45%。拖动时只刷新预览，一次调节结束时提交一次。0% 隐藏但保留图片，恢复默认会删除个人壁纸。主页和吸顶编辑器背板共用同一视口坐标，笔记卡片与输入框保留各主题的实色底。浅色设置弹窗的分组边框和分隔线使用中性浅灰色。 [壁纸预览](../../../web/src/components/Settings/HomeWallpaperSetting.tsx) · [主题令牌](../../../web/src/themes/default.css)
 - 管理员可在壁纸分组控制普通登录页和管理员登录页的 Bing 壁纸。默认开启，浏览器从本实例读取图片并显示 Bing 提供的署名。已打开的登录页按服务端轮换时间换图。首次初始化页沿用主题画布。 [登录页](../../../web/src/components/AuthPageLayout.tsx) · [开关](../../../web/src/components/Settings/LoginWallpaperSetting.tsx) · [刷新与回退](../../../web/src/hooks/useLoginWallpaper.ts)
 - 账户菜单从全局页面骨架打开设置弹窗，最大尺寸为 1056 × 736px，两栏独立滚动。窗口宽度低于 700px 时先显示目录，选择栏目进入详情，返回时恢复目录焦点。带有效栏目参数的链接直达内容。通过 `settingSections.ts` 注册栏目和权限范围，管理员配置归入管理员分区。点关闭按钮或按 Esc 时保留笔记区域的浏览位置、筛选与草稿。从菜单打开时，关闭后返还焦点。旧版 `/setting#分区` 链接沿用相应兼容入口。 [设置弹窗](../../../web/src/components/Settings/SettingsDialog.tsx) · [栏目注册](../../../web/src/components/Settings/settingSections.ts)

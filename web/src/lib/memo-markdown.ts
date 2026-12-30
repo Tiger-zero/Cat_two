@@ -285,7 +285,11 @@ export const MEMO_EDITOR_THEME: Theme = (() => {
 /** The composer's look in focus mode: the same theme, set larger for writing at length. */
 export const MEMO_FOCUS_EDITOR_THEME: Theme = {
   ...MEMO_EDITOR_THEME,
-  tokens: { ...MEMO_EDITOR_THEME.tokens, fontSize: 17, lineHeight: 28 },
+  tokens: {
+    ...MEMO_EDITOR_THEME.tokens,
+    fontSize: "calc(var(--memos-note-font-size) + 2px)",
+    lineHeight: "calc(var(--memos-note-line-height) + 2px)",
+  },
 };
 
 /** The editor's UI strings in the user's language. */

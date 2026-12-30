@@ -104,7 +104,7 @@
     --memos-tag-text: var(--mu-text);
     --memos-note-font: "Barlow", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", Helvetica, Arial, sans-serif;
     --memos-note-font-size: 16px;
-    --memos-note-line-height: 27px;
+    --memos-note-line-height: calc(var(--memos-note-font-size) + 11px);
   }
 
   .memos-theme-changing,
@@ -150,6 +150,12 @@
 }
 
 @layer components {
+  /* Match note text while keeping the sidebar's compact navigation rows. */
+  .memos-sidebar :is(.mu-body, .mu-label-sm) {
+    @apply memo-text;
+    line-height: 1.3;
+  }
+
   /* Mermaid diagrams drawn by Pele take the theme's colors; a new scheme recolors them live. */
   .pele {
     --pele-bg: var(--mu-surface);

@@ -7,6 +7,7 @@ import { isSearchFilter, useMemoFilterContext } from "@/contexts/MemoFilterConte
 import { useNewMemo } from "@/contexts/NewMemoContext";
 import { useView } from "@/contexts/ViewContext";
 import { useDelayedFlag } from "@/hooks/useDelayedFlag";
+import { useDevicePreferences } from "@/hooks/useDevicePreferences";
 import { useInfiniteMemos } from "@/hooks/useMemoQueries";
 import { hoistMemoToFront } from "@/hooks/useMemoSorting";
 import { combineCELFilters } from "@/lib/cel-filter";
@@ -133,6 +134,11 @@ const PagedMemoList = (props: Props) => {
   const { filters, removeFilter } = useMemoFilterContext();
   const { setQuickFindOpen } = useAppSidebar();
   const { maxColumns, compactMode, fullWidth } = useView();
+  const { fontSize } = useDevicePreferences();
+  const estimateHeight = useCallback(
+    (memo: Memo, { columnWidth }: { columnWidth: number }) => estimateMemoCardHeight(memo, { columnWidth, fontSize }),
+    [fontSize],
+  );
   // maxColumns is a ceiling: 1 = single reading column, 0 = as many as fit. The single
   // column renders in normal document flow; anything wider becomes the packed grid.
   const multiColumn = maxColumns !== 1;
@@ -299,7 +305,7 @@ const PagedMemoList = (props: Props) => {
                 items={displayMemoList}
                 getKey={getMemoKey}
                 renderItem={(memo) => props.renderer(memo, { compact: effectiveCompact })}
-                estimateHeight={estimateMemoCardHeight}
+                estimateHeight={estimateHeight}
                 leading={gridLeading}
                 priorityKey={priorityKey}
                 maxColumns={maxColumns}

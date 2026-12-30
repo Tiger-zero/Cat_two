@@ -866,6 +866,9 @@
     },
     "editor": {
       "label": "Editor",
+      "font-size": "Font size",
+      "font-size-description": "The sidebar, editor, and notes use this size in this browser.",
+      "default-font-size": "{{size}} px (default)",
       "markdown-mode-description": "Write and edit memos as Markdown text instead of formatted text."
     },
     "storage": {

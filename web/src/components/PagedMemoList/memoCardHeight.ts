@@ -1,5 +1,6 @@
 import { CLAMP_PREVIEW_HEIGHT_PX, CLAMP_TRIGGER_HEIGHT_PX } from "@/components/ClampedSection";
 import { getAnnotationSource } from "@/components/MemoMetadata/Relation/relationHelpers";
+import { DEFAULT_MEMO_FONT_SIZE } from "@/hooks/useDevicePreferences";
 import type { Attachment } from "@/types/proto/api/attachment_service_pb";
 import type { Memo } from "@/types/proto/api/memo_service_pb";
 import { MemoRelation_Type } from "@/types/proto/api/memo_service_pb";
@@ -9,6 +10,7 @@ import { buildAttachmentVisualItems } from "@/utils/media-item";
 
 interface EstimateMemoCardHeightOptions {
   columnWidth: number;
+  fontSize?: number;
 }
 
 // Desktop card padding and border, plus the timestamp link’s transparent focus border.
@@ -21,8 +23,6 @@ const SHOW_MORE_BUTTON_HEIGHT = 28;
 
 // Desktop inline padding plus the top-right controls and their gap beside the text.
 const CONTENT_HORIZONTAL_PADDING = 108;
-const CONTENT_HALF_WIDTH = 8;
-const CONTENT_LINE_HEIGHT = 27;
 const WIDE_CHARACTER = /[\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff01-\uff60]/;
 
 const MARKDOWN_IMAGE_HEIGHT = 220;
@@ -43,14 +43,15 @@ const COMMENT_PREVIEW_ROW_HEIGHT = 44;
 const COMMENT_PREVIEW_VERTICAL_PADDING = 20;
 const MAX_VISIBLE_COMMENT_PREVIEWS = 3;
 
-const estimateWrappedTextHeight = (content: string, columnWidth: number): number => {
+const estimateWrappedTextHeight = (content: string, columnWidth: number, fontSize: number): number => {
+  const lineHeight = fontSize + 11; // Same leading as --memos-note-line-height.
   const textWidth = Math.max(1, columnWidth - CONTENT_HORIZONTAL_PADDING);
   // Count CJK characters as two cells. Stop once the compact preview will fold,
   // so resizing a column never needs to scan an entire long document for line breaks.
-  const cellsPerLine = Math.max(2, Math.floor(textWidth / CONTENT_HALF_WIDTH));
+  const cellsPerLine = Math.max(2, Math.floor(textWidth / (fontSize / 2)));
   let lineCount = 1;
   let used = 0;
-  for (let i = 0; i < content.length && lineCount * CONTENT_LINE_HEIGHT <= CLAMP_TRIGGER_HEIGHT_PX; i++) {
+  for (let i = 0; i < content.length && lineCount * lineHeight <= CLAMP_TRIGGER_HEIGHT_PX; i++) {
     if (content[i] === "\n") {
       lineCount++;
       used = 0;
@@ -63,7 +64,7 @@ const estimateWrappedTextHeight = (content: string, columnWidth: number): number
     }
     used += cells;
   }
-  return lineCount * CONTENT_LINE_HEIGHT;
+  return lineCount * lineHeight;
 };
 
 const countMarkdownImages = (content: string): number => {
@@ -118,10 +119,13 @@ const estimateCommentPreviewHeight = (memo: Memo): number => {
   return COMMENT_PREVIEW_VERTICAL_PADDING + COMMENT_PREVIEW_HEADER_HEIGHT + visibleCommentCount * COMMENT_PREVIEW_ROW_HEIGHT;
 };
 
-const estimateCompactBodyHeight = (memo: Memo, columnWidth: number): number => {
+const estimateCompactBodyHeight = (
+  memo: Memo,
+  { columnWidth, fontSize = DEFAULT_MEMO_FONT_SIZE }: EstimateMemoCardHeightOptions,
+): number => {
   const content = memo.content ?? "";
   const collapsed = CLAMP_PREVIEW_HEIGHT_PX + SHOW_MORE_BUTTON_HEIGHT;
-  const textHeight = estimateWrappedTextHeight(content, columnWidth);
+  const textHeight = estimateWrappedTextHeight(content, columnWidth, fontSize);
   if (textHeight > CLAMP_TRIGGER_HEIGHT_PX) return collapsed;
   const contentHeight = textHeight + countMarkdownImages(content) * MARKDOWN_IMAGE_HEIGHT;
   if (contentHeight > CLAMP_TRIGGER_HEIGHT_PX) return collapsed;
@@ -131,8 +135,8 @@ const estimateCompactBodyHeight = (memo: Memo, columnWidth: number): number => {
   return bodyHeight > CLAMP_TRIGGER_HEIGHT_PX ? collapsed : bodyHeight;
 };
 
-export const estimateMemoCardHeight = (memo: Memo, { columnWidth }: EstimateMemoCardHeightOptions): number => {
-  const compactBodyHeight = estimateCompactBodyHeight(memo, columnWidth);
+export const estimateMemoCardHeight = (memo: Memo, options: EstimateMemoCardHeightOptions): number => {
+  const compactBodyHeight = estimateCompactBodyHeight(memo, options);
   const reactionHeight = (memo.reactions ?? []).length > 0 ? CARD_SECTION_GAP + REACTION_ROW_HEIGHT : 0;
 
   const footerHeight = memo.createTime ? CARD_FOOTER_GAP + CARD_TIMESTAMP_HEIGHT : 0;

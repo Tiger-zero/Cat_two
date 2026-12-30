@@ -146,6 +146,18 @@ test("sets up the instance, writes notes with attachments, and manages MCP witho
     expect(await readFile(await download.path())).toEqual(attachment);
   });
 
+  await test.step("Keep sidebar, composer, and note text aligned after changing the font size", async () => {
+    const sidebar = page.getByRole("button", { name: "今日回顾", exact: true });
+    const text = [sidebar, editor, card.locator(".memo-content-root")];
+    for (const node of text) await expect(node).toHaveCSS("font-size", "16px");
+
+    await page.goto("/?settings=editor");
+    await page.getByRole("combobox", { name: "字体大小" }).click();
+    await page.getByRole("option", { name: "20 px" }).click();
+    await page.goto("/");
+    for (const node of text) await expect(node).toHaveCSS("font-size", "20px");
+  });
+
   await test.step("Export the note and re-import the archive with the default skip policy", async () => {
     await page.goto("/?settings=memo-export");
     const pendingDownload = page.waitForEvent("download");

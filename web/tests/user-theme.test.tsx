@@ -1,5 +1,7 @@
-import { act, renderHook } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import EditorSection from "@/components/Settings/EditorSection";
+import { DEVICE_PREFERENCES_KEY } from "@/hooks/useDevicePreferences";
 import { useChangeTheme, useUserTheme } from "@/hooks/useUserTheme";
 import { loadTheme } from "@/utils/theme";
 
@@ -13,12 +15,35 @@ const account = vi.hoisted(() => ({
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => account }));
 vi.mock("@/hooks/useUserQueries", () => ({ useUpdateUserGeneralSetting: () => ({ mutateAsync: account.save }) }));
 
+vi.mock("@/hooks/useSourceMode", () => ({ useSourceMode: () => ["rich", vi.fn()] }));
+
 describe("theme preferences", () => {
   afterEach(() => {
     account.currentUser = undefined;
     account.userGeneralSetting = undefined;
     vi.unstubAllGlobals();
     localStorage.clear();
+  });
+
+  it("applies the editor appearance choice immediately and restores the default when storage is cleared in another tab", async () => {
+    const size = () => document.documentElement.style.getPropertyValue("--memos-note-font-size");
+    renderHook(() => useUserTheme());
+    render(<EditorSection />);
+    const appearance = screen.getByRole("list", { name: "Appearance" });
+    const picker = within(appearance).getByRole("combobox", { name: "Font size" });
+    expect(picker).toHaveTextContent("16 px (default)");
+    expect(size()).toBe("16px");
+
+    fireEvent.click(picker);
+    const large = await screen.findByRole("option", { name: "20 px" });
+    fireEvent.pointerDown(large, { pointerType: "mouse" });
+    fireEvent.click(large);
+    expect(size()).toBe("20px");
+    expect(JSON.parse(localStorage.getItem(DEVICE_PREFERENCES_KEY) ?? "null").fontSize).toBe(20);
+
+    localStorage.clear();
+    fireEvent(window, new StorageEvent("storage"));
+    expect(size()).toBe("16px");
   });
 
   it("uses the newest choice during an account refresh and follows the system while saving", async () => {
