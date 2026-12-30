@@ -69,4 +69,4 @@ Cat_two 是单账户自托管笔记。以桌面浏览器里的记录、检索和
 1. 从真实页面入口操作，用桌面窗口和当前改动有关的宽度验收。首先检查浅色和深色、简中和英语。修改共享主题时补验纸张主题及系统主题切换。迭代时用 `cd web && pnpm dev`，本地后端按仓库命令启动。
 2. 布局改动覆盖左栏和右侧独立滚动、带大量标签时的回收站位置、隐藏计数的显现及键盘焦点。打开显示设置后滚动双列笔记，检查弹层锚点。打开、关闭设置时检查原筛选、草稿、滚动和焦点恢复。 [侧栏测试](../../../web/tests/sidebar-row-state.test.tsx) · [页面骨架测试](../../../web/tests/root-layout.test.tsx) · [分页测试](../../../web/tests/paged-memo-list.test.tsx)
 3. 编辑改动覆盖输入框展开与收起、富文本和源码切换、中文输入、格式与附件。检查保存后列表和详情、重复点击或失败重试、冲突和刷新恢复。涉及日期时，选历史日期并新建笔记，清除筛选后核对卡片显示首次成功保存的时间。切换为按更新时间排序或修改正文后，再核对同一卡片的创建时间。 [编辑器测试入口](../../../web/src/components/MemoEditor/README.md#testing) · [上海日期测试](../../../web/tests/shanghai-calendar-time.test.ts)
-4. 按修改范围在 `web/` 运行 `pnpm lint`、`pnpm test`（迭代时可指定相关测试文件）与 `pnpm build`。验收记录保留实际测试的页面、主题、窗口和结果，部署交付按项目 Skill 验证。 [仓库命令](../../../AGENTS.md#commands) · [项目开发](../cat-two-development/SKILL.md)
+4. 按修改范围在 `web/` 运行 `pnpm lint`、`pnpm test`（迭代时可指定相关测试文件）与 `pnpm build`。`pnpm lint` 按 `tsconfig.json` 检查源码和依赖声明，再运行 Biome。验收记录保留实际测试的页面、主题、窗口和结果，部署交付按项目 Skill 验证。 [仓库命令](../../../AGENTS.md#commands) · [项目开发](../cat-two-development/SKILL.md)
