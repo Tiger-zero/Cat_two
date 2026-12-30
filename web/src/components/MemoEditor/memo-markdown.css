@@ -1,3 +1,8 @@
+.mbe-root .mbe-block:is(h1, h2, h3) {
+  font-size: calc(var(--mbe-font-size) + 1px);
+  font-weight: 700;
+}
+
 .mbe-root .mbe-list-item[data-list-type="task"] {
   /* Keep the checkbox centered on the first line even when the text wraps. */
   & > .mbe-marker {

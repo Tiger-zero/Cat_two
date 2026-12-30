@@ -40,7 +40,7 @@ const RelationRow = ({ memo, resolvedMemo, parentPage, icon = LinkIcon, variant 
       <MetadataRowIconSlot icon={icon} />
       <span className={METADATA_ROW_TEXT_CLASSES}>
         {referenceSnippet(memo, resolvedMemo, userTagsSetting) || (
-          <span className="italic text-mu-text-secondary/60">{t("common.no-content")}</span>
+          <span className="italic text-mu-text-secondary/60 light:text-mu-text-secondary">{t("common.no-content")}</span>
         )}
       </span>
       {trailing}

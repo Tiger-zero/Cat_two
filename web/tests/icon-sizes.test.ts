@@ -32,8 +32,8 @@ describe("icon sizes", () => {
   });
 
   it("leaves Lucide's stroke to the package instead of setting it by hand", () => {
-    // Drawn artwork (illustrations and avatar fallback) sets its own strokes.
-    const allowed = ["components/Placeholder/InkIllustration.tsx", "components/UserAvatar.tsx"];
+    // Drawn artwork (illustrations, theme previews and avatar fallback) sets its own strokes.
+    const allowed = ["components/Placeholder/InkIllustration.tsx", "components/Settings/HomePreview.tsx", "components/UserAvatar.tsx"];
     const offenders = files.filter(({ path, text }) => /\bstrokeWidth=/.test(text) && !allowed.includes(path)).map(({ path }) => path);
     expect(offenders).toEqual([]);
   });

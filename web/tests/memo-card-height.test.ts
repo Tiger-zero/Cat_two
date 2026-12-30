@@ -29,6 +29,14 @@ const buildMemo = (overrides: MessageInitShape<typeof MemoSchema> = {}) =>
   });
 
 describe("estimateMemoCardHeight", () => {
+  it("wraps Chinese characters at full width and accounts for the 27px line height", () => {
+    // After padding and actions, 160px fit ten Chinese characters or twenty average Latin letters.
+    const estimate = (content: string) => estimateMemoCardHeight(buildMemo({ content }), { columnWidth: 268 });
+    expect(estimate("记".repeat(40)) - estimate("a".repeat(40))).toBe(2 * 27);
+    expect(estimate("记".repeat(40))).toBe(estimate("笔记\n笔记\n笔记\n笔记"));
+    expect(estimate("笔记".repeat(100))).toBe(estimate("笔记".repeat(10_000)));
+  });
+
   it("accounts for visual attachments before images have loaded", () => {
     const plain = buildMemo();
     const withImage = buildMemo({

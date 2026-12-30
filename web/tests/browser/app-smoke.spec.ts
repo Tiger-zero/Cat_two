@@ -62,6 +62,31 @@ test("sets up the instance, writes notes with attachments, and manages MCP witho
     await expect(card).toBeVisible();
   });
 
+  await test.step("Keep the single column and composer aligned as the sidebar resizes or collapses", async () => {
+    const initial = page.viewportSize()!;
+    const composer = page.locator("[data-expand-on-focus]");
+    const title = page.getByRole("heading", { name: "全部笔记", exact: true }).locator(".mu-heading");
+    await expect(title).toHaveCSS("font-size", "20px");
+    await expect(title).toHaveCSS("font-weight", "650");
+    await expect(card.locator("footer time")).toHaveCSS("font-size", "14px");
+    await expect(card).toHaveCSS("border-radius", "16px");
+    try {
+      for (const [width, noteWidth] of [
+        [1440, 676],
+        [1024, 536],
+        [800, 376],
+        [390, 358],
+      ] as const) {
+        await page.setViewportSize({ width, height: 900 });
+        await expect(card).toHaveCSS("width", `${noteWidth}px`);
+        await expect(composer).toHaveCSS("width", `${noteWidth}px`);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+    } finally {
+      await page.setViewportSize(initial);
+    }
+  });
+
   await test.step("Edit the saved note", async () => {
     await card.getByRole("button", { name: "更多", exact: true }).click();
     await page.getByRole("menuitem", { name: "编辑", exact: true }).click();

@@ -11,18 +11,19 @@ interface EstimateMemoCardHeightOptions {
   columnWidth: number;
 }
 
-const CARD_VERTICAL_PADDING = 20;
+// Desktop card padding and border, plus the timestamp link’s transparent focus border.
+const CARD_VERTICAL_PADDING = 26;
 const CARD_ACTION_HEIGHT = 28;
-const CARD_TIMESTAMP_HEIGHT = 20;
+const CARD_TIMESTAMP_HEIGHT = 22;
 const CARD_FOOTER_GAP = 2;
 const CARD_SECTION_GAP = 10;
 const SHOW_MORE_BUTTON_HEIGHT = 28;
 
 // Desktop inline padding plus the top-right controls and their gap beside the text.
 const CONTENT_HORIZONTAL_PADDING = 108;
-const CONTENT_AVERAGE_CHAR_WIDTH = 7.5;
-const CONTENT_LINE_HEIGHT = 26;
-const CONTENT_MIN_CHARS_PER_LINE = 18;
+const CONTENT_HALF_WIDTH = 8;
+const CONTENT_LINE_HEIGHT = 27;
+const WIDE_CHARACTER = /[\u2e80-\ua4cf\uac00-\ud7a3\uf900-\ufaff\uff01-\uff60]/;
 
 const MARKDOWN_IMAGE_HEIGHT = 220;
 const SINGLE_IMAGE_HEIGHT = 260;
@@ -44,8 +45,24 @@ const MAX_VISIBLE_COMMENT_PREVIEWS = 3;
 
 const estimateWrappedTextHeight = (content: string, columnWidth: number): number => {
   const textWidth = Math.max(1, columnWidth - CONTENT_HORIZONTAL_PADDING);
-  const charsPerLine = Math.max(CONTENT_MIN_CHARS_PER_LINE, Math.floor(textWidth / CONTENT_AVERAGE_CHAR_WIDTH));
-  const lineCount = content.split("\n").reduce((total, line) => total + Math.max(1, Math.ceil(line.length / charsPerLine)), 0);
+  // Count CJK characters as two cells. Stop once the compact preview will fold,
+  // so resizing a column never needs to scan an entire long document for line breaks.
+  const cellsPerLine = Math.max(2, Math.floor(textWidth / CONTENT_HALF_WIDTH));
+  let lineCount = 1;
+  let used = 0;
+  for (let i = 0; i < content.length && lineCount * CONTENT_LINE_HEIGHT <= CLAMP_TRIGGER_HEIGHT_PX; i++) {
+    if (content[i] === "\n") {
+      lineCount++;
+      used = 0;
+      continue;
+    }
+    const cells = WIDE_CHARACTER.test(content.charAt(i)) ? 2 : 1;
+    if (used + cells > cellsPerLine) {
+      lineCount++;
+      used = 0;
+    }
+    used += cells;
+  }
   return lineCount * CONTENT_LINE_HEIGHT;
 };
 
@@ -101,12 +118,21 @@ const estimateCommentPreviewHeight = (memo: Memo): number => {
   return COMMENT_PREVIEW_VERTICAL_PADDING + COMMENT_PREVIEW_HEADER_HEIGHT + visibleCommentCount * COMMENT_PREVIEW_ROW_HEIGHT;
 };
 
-export const estimateMemoCardHeight = (memo: Memo, { columnWidth }: EstimateMemoCardHeightOptions): number => {
+const estimateCompactBodyHeight = (memo: Memo, columnWidth: number): number => {
   const content = memo.content ?? "";
-  const contentHeight = estimateWrappedTextHeight(content, columnWidth) + countMarkdownImages(content) * MARKDOWN_IMAGE_HEIGHT;
-  const attachmentHeight = estimateAttachmentSectionHeight(filterInlineManagedAttachments(content, memo.attachments ?? []), columnWidth);
-  const bodyHeight = contentHeight + attachmentHeight + (contentHeight > 0 && attachmentHeight > 0 ? CARD_SECTION_GAP : 0);
-  const compactBodyHeight = bodyHeight > CLAMP_TRIGGER_HEIGHT_PX ? CLAMP_PREVIEW_HEIGHT_PX + SHOW_MORE_BUTTON_HEIGHT : bodyHeight;
+  const collapsed = CLAMP_PREVIEW_HEIGHT_PX + SHOW_MORE_BUTTON_HEIGHT;
+  const textHeight = estimateWrappedTextHeight(content, columnWidth);
+  if (textHeight > CLAMP_TRIGGER_HEIGHT_PX) return collapsed;
+  const contentHeight = textHeight + countMarkdownImages(content) * MARKDOWN_IMAGE_HEIGHT;
+  if (contentHeight > CLAMP_TRIGGER_HEIGHT_PX) return collapsed;
+  if (!memo.attachments?.length) return contentHeight;
+  const attachmentHeight = estimateAttachmentSectionHeight(filterInlineManagedAttachments(content, memo.attachments), columnWidth);
+  const bodyHeight = contentHeight + attachmentHeight + (attachmentHeight > 0 ? CARD_SECTION_GAP : 0);
+  return bodyHeight > CLAMP_TRIGGER_HEIGHT_PX ? collapsed : bodyHeight;
+};
+
+export const estimateMemoCardHeight = (memo: Memo, { columnWidth }: EstimateMemoCardHeightOptions): number => {
+  const compactBodyHeight = estimateCompactBodyHeight(memo, columnWidth);
   const reactionHeight = (memo.reactions ?? []).length > 0 ? CARD_SECTION_GAP + REACTION_ROW_HEIGHT : 0;
 
   const footerHeight = memo.createTime ? CARD_FOOTER_GAP + CARD_TIMESTAMP_HEIGHT : 0;

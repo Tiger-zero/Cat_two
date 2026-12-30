@@ -142,7 +142,7 @@ export const KeepHeader = () => {
             <span key={String(tag)} className={cn(SIDEBAR_ROW_CLASSES, sidebarRowStateClasses("idle"))}>
               <SidebarRowIconSlot icon={HashIcon} />
               <span className="min-w-0 flex-1 truncate">{tag}</span>
-              <span className="mu-caption text-mu-text-secondary/60 tabular-nums">{count}</span>
+              <span className="mu-caption text-mu-text-secondary/60 light:text-mu-text-secondary tabular-nums">{count}</span>
             </span>
           ))}
         </SidebarSection>

@@ -28,7 +28,7 @@ describe("type roles", () => {
       "components/AnnotationReviewDialog.tsx",
       "components/AppSidebar/QuickFindDialog.tsx",
       "components/MemoActionMenu/MemoShareImagePreview.tsx",
-      "components/Settings/SettingsDialog.tsx",
+      "components/Settings/SettingsContent.tsx",
       "components/WelcomeGuide/WelcomeGuideDialog.tsx",
     ]);
   });

@@ -94,7 +94,7 @@ describe("Editor", () => {
     const { container, rerender } = render(<Editor {...baseProps} value="#work and #life" />);
     const tag = (name: string) => container.querySelector<HTMLElement>(`.mbe-tag[data-tag="${name}"]`);
     const defaultTagBackground = "rich:bg-[var(--memos-tag-bg,var(--mu-well))]";
-    expect(tag("life")).toHaveClass("rich:rounded-mu-sm", defaultTagBackground);
+    expect(tag("life")).toHaveClass("rich:rounded-[5px]", defaultTagBackground);
     expect(tag("work")).not.toHaveAttribute("style");
 
     queries.tagsSetting = create(UserSetting_TagsSettingSchema, {

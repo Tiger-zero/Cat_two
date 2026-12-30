@@ -93,7 +93,7 @@ const InstanceSection = () => {
       </SettingGroup>
 
       {admin && (
-        <SettingGroup title={t("setting.instance.access-title")} showSeparator>
+        <SettingGroup title={t("setting.instance.access-title")}>
           <SettingList>
             <SettingListItem label={t("common.password")} description={t("setting.instance.access-description")}>
               <Button variant="neutral" onClick={passwordDialog.open}>

@@ -97,7 +97,7 @@ export default function AnnotationEditorDialog({ memo, hideSourcePreview, trigge
         sheet={false}
         closeLabel={t("common.close")}
         finalFocus={triggerRef}
-        className="w-2xl max-w-[calc(100vw-2rem)] light:bg-mu-canvas"
+        className="w-2xl max-w-[calc(100vw-2rem)]"
         onKeyDownCapture={(event) => {
           if ((event.nativeEvent.isComposing || event.keyCode === 229) && event.key === "Enter") event.stopPropagation();
         }}
@@ -169,7 +169,7 @@ export default function AnnotationEditorDialog({ memo, hideSourcePreview, trigge
             draft={{ annotationOf: memo.name }}
             frameless
             autoFocus
-            className="rounded-mu-lg border border-mu-line bg-mu-surface p-3 light:bg-mu-canvas focus-within:border-mu-accent sm:p-4 [&_.memo-editor-root]:min-h-32"
+            className="rounded-mu-lg border border-mu-line bg-mu-surface p-3 focus-within:border-mu-accent light:focus-within:border-mu-focus sm:p-4 [&_.memo-editor-root]:min-h-32"
             placeholder={t("memo.annotation.placeholder")}
             onCancel={onClose}
             onConfirm={review ? undefined : onClose}

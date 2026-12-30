@@ -1,29 +1,71 @@
 import { useEffect } from "react";
 import { useAuth } from "@/contexts/AuthContext";
-import { getThemeWithFallback, loadTheme, setupSystemThemeListener } from "@/utils/theme";
+import { useUpdateUserGeneralSetting } from "@/hooks/useUserQueries";
+import { handleError } from "@/lib/error";
+import { showErrorToast } from "@/lib/toast";
+import { getAppliedTheme, getInitialTheme, getThemeWithFallback, loadTheme, resolveTheme, setupSystemThemeListener } from "@/utils/theme";
 
-/**
- * Hook that reactively applies user theme preference.
- * Priority: User setting → localStorage → system preference
- */
-export const useUserTheme = () => {
-  const { userGeneralSetting } = useAuth();
+// The palette is global. Keep a single sequence across the sidebar, menu and settings, even if a picker unmounts during a save.
+let pending: { account: string; confirmed: string; revision: number } | undefined;
 
-  // Apply theme when user setting changes or user logs in
-  useEffect(() => {
-    if (!userGeneralSetting) {
-      return;
-    }
-    const theme = getThemeWithFallback(userGeneralSetting.theme);
+export function useChangeTheme() {
+  const { currentUser, refetchSettings, isUserSettingsInitialized } = useAuth();
+  const account = currentUser?.name;
+  const { mutateAsync, isPending } = useUpdateUserGeneralSetting(account, "theme");
+
+  const ready = !account || isUserSettingsInitialized;
+  const changeTheme = async (theme: string) => {
+    if (!ready) return;
+    const stored = getInitialTheme();
+    const applied = getAppliedTheme();
+    // Storage is shared between tabs, but each tab applies the palette to its own document.
+    if (stored === theme && applied === resolveTheme(theme)) return;
+    const previous = applied === resolveTheme(stored) ? stored : applied;
     loadTheme(theme);
-  }, [userGeneralSetting?.theme]);
+    if (!account) return;
 
-  // Read the latest preference on each change, including local-only guest choices.
+    const sequence = pending?.account === account ? pending : { account, confirmed: previous, revision: 0 };
+    pending = sequence;
+    const revision = ++sequence.revision;
+    const isLatest = () => pending === sequence && sequence.revision === revision;
+    try {
+      // React Query serializes these writes per account. Only the last choice should refresh or restore the UI.
+      await mutateAsync({ generalSetting: { theme }, updateMask: ["theme"] });
+      sequence.confirmed = theme;
+    } catch (error) {
+      if (!isLatest()) return;
+      const current = getInitialTheme();
+      if (current === theme) loadTheme(sequence.confirmed);
+      else if (getAppliedTheme() !== resolveTheme(current)) loadTheme(current);
+      handleError(error, showErrorToast);
+    }
+    if (!isLatest()) return;
+    try {
+      await refetchSettings();
+    } catch (error) {
+      handleError(error, showErrorToast);
+    } finally {
+      if (isLatest()) pending = undefined;
+    }
+  };
+
+  return { changeTheme, isPending, ready };
+}
+
+export const useUserTheme = () => {
+  const { currentUser, userGeneralSetting } = useAuth();
+
+  useEffect(() => {
+    if (pending && pending.account !== currentUser?.name) pending = undefined;
+    if (!userGeneralSetting || pending) return;
+    const theme = getThemeWithFallback(userGeneralSetting.theme);
+    if (theme !== getInitialTheme() || getAppliedTheme() !== resolveTheme(theme)) loadTheme(theme);
+  }, [currentUser?.name, userGeneralSetting?.theme]);
+
+  // The stored choice can be ahead of a signed-in refresh or only exist in this browser.
   useEffect(() => {
     return setupSystemThemeListener(() => {
-      if (getThemeWithFallback(userGeneralSetting?.theme) === "system") {
-        loadTheme("system");
-      }
+      if (getInitialTheme() === "system") loadTheme("system");
     });
-  }, [userGeneralSetting?.theme]);
+  }, []);
 };

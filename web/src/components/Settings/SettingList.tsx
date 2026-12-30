@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 
 /** The id of the enclosing SettingGroup's title, so a SettingList inside it is named by that title. */
 export const SettingGroupTitleContext = createContext<string | undefined>(undefined);
-const SETTING_PANEL_CLASSES = "memos-panel bg-mu-canvas/45 shadow-none dark:bg-mu-surface";
+const SETTING_PANEL_CLASSES = "memos-panel settings-panel shadow-none";
 
 interface SettingListProps {
   children: ReactNode;
@@ -36,7 +36,7 @@ interface SettingListItemProps {
 /** A labeled settings control; wide controls stack when the row has little room. */
 export const SettingListItem = ({ label, description, children, orientation = "horizontal", invalid }: SettingListItemProps) => {
   return (
-    <List.Item className="@container">
+    <List.Item className="@container content-center">
       <Field.Root
         orientation={orientation}
         invalid={invalid}
@@ -61,7 +61,7 @@ export const StatValue = ({ value }: { value: string }) => (
 
 /** A read-only figure: its name at the start, the value at the end. No control, so no Field. */
 export const StatRow = ({ label, value }: { label: string; value: string }) => (
-  <List.Item className="flex items-baseline justify-between gap-4">
+  <List.Item className="flex items-center justify-between gap-4">
     <span className="min-w-0 mu-body text-mu-text">{label}</span>
     <StatValue value={value} />
   </List.Item>
@@ -80,9 +80,9 @@ interface SettingPanelProps {
 export const SettingPanel = ({ children, header, footer }: SettingPanelProps) => {
   return (
     <div className={SETTING_PANEL_CLASSES}>
-      {header && <div className="border-b border-mu-line px-4 py-2">{header}</div>}
-      <div className="px-4 py-3">{children}</div>
-      {footer && <div className="border-t border-mu-line px-4 py-2">{footer}</div>}
+      {header && <div className="border-b border-mu-line py-3">{header}</div>}
+      <div className="py-3.5">{children}</div>
+      {footer && <div className="border-t border-mu-line py-3">{footer}</div>}
     </div>
   );
 };

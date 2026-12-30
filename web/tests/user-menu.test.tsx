@@ -7,6 +7,7 @@ import { loadLocale } from "@/utils/i18n";
 import { loadTheme } from "@/utils/theme";
 
 const mocks = vi.hoisted(() => ({
+  isUserSettingsInitialized: true,
   onOpenSettings: vi.fn(),
   logout: vi.fn(),
   updateGeneralSetting: vi.fn(),
@@ -17,14 +18,20 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/contexts/AuthContext", () => ({
-  useAuth: () => ({ userGeneralSetting: undefined, refetchSettings: mocks.refetchSettings, logout: mocks.logout }),
+  useAuth: () => ({
+    currentUser: mocks.currentUser,
+    isUserSettingsInitialized: mocks.isUserSettingsInitialized,
+    userGeneralSetting: undefined,
+    refetchSettings: mocks.refetchSettings,
+    logout: mocks.logout,
+  }),
 }));
 vi.mock("@/hooks/useLiveMemoRefresh", () => ({ useSSEConnectionStatus: () => "connected" }));
 vi.mock("@/hooks/useCurrentUser", () => ({
   default: () => mocks.currentUser,
 }));
 vi.mock("@/hooks/useUserQueries", () => ({
-  useUpdateUserGeneralSetting: () => ({ mutate: mocks.updateGeneralSetting }),
+  useUpdateUserGeneralSetting: () => ({ mutate: mocks.updateGeneralSetting, mutateAsync: mocks.updateGeneralSetting }),
 }));
 vi.mock("@/utils/i18n", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/utils/i18n")>()),
@@ -51,6 +58,7 @@ const renderMenu = (path = "/") =>
 
 describe("User menu panel", () => {
   beforeEach(() => {
+    mocks.isUserSettingsInitialized = true;
     mocks.currentUser = { name: "users/steven", username: "steven", displayName: "Steven" };
     localStorage.clear();
     localStorage.setItem("memos-locale", "en");
@@ -80,6 +88,12 @@ describe("User menu panel", () => {
     } finally {
       Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
     }
+  });
+
+  it("waits for the account preference before offering a theme change", () => {
+    mocks.isUserSettingsInitialized = false;
+    renderMenu();
+    expect(screen.getByRole("button", { name: /setting.preference.theme/ })).toBeDisabled();
   });
 
   it("puts the Settings action before the account", () => {
@@ -172,10 +186,10 @@ describe("User menu panel", () => {
     fireEvent.click(screen.getByRole("button", { name: row }));
     fireEvent.click(await screen.findByRole("menuitemradio", { name: choice }));
     expect(load).toHaveBeenCalledWith(value);
-    expect(mocks.updateGeneralSetting).toHaveBeenCalledWith(
-      { generalSetting: { [field]: value }, updateMask: [field] },
-      expect.objectContaining({ onSuccess: expect.any(Function) }),
-    );
+    expect(mocks.updateGeneralSetting).toHaveBeenCalledOnce();
+    expect(mocks.updateGeneralSetting.mock.calls[0][0]).toEqual({ generalSetting: { [field]: value }, updateMask: [field] });
+    if (field === "theme") await waitFor(() => expect(mocks.refetchSettings).toHaveBeenCalledOnce());
+    else expect(mocks.updateGeneralSetting.mock.calls[0][1].onSuccess).toBeTypeOf("function");
     expect(screen.getByRole("button", { name: label })).toBeInTheDocument();
   });
 

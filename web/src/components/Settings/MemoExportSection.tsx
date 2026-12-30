@@ -108,7 +108,7 @@ const MemoExportSection = () => {
         </SettingList>
       </SettingGroup>
 
-      <SettingGroup showSeparator title={t("setting.memo-export.import-title")} description={t("setting.memo-export.import-description")}>
+      <SettingGroup title={t("setting.memo-export.import-title")} description={t("setting.memo-export.import-description")}>
         <input
           ref={fileInputRef}
           type="file"

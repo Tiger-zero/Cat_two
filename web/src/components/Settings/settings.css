@@ -1,0 +1,241 @@
+/* Keep navigation and content aligned even when one pane is scrolled. */
+.settings-dialog {
+  --settings-background: var(--mu-surface);
+  --settings-heading-height: 76px;
+  --settings-group-gap: 26px;
+  --settings-row-padding: 20px;
+  --settings-gutter: 42px;
+  --settings-rail: 212px;
+  --mu-radius-sm: 7px;
+  --mu-radius-md: 8px;
+  --mu-radius-lg: 12px;
+  width: min(1056px, 100vw - 32px);
+  height: min(736px, 100dvh - 48px);
+  border-radius: 16px;
+  border-color: var(--mu-line);
+  background: var(--settings-background);
+  color: var(--mu-text);
+}
+
+@media (forced-colors: none) {
+  [data-theme="light"] .settings-dialog {
+    --settings-background: var(--mu-canvas);
+    --mu-line: #e4e6e5;
+    --mu-edge: #d9dedb;
+    --mu-control-edge: #7f897f;
+    --mu-text: #202422;
+    --mu-text-secondary: #686e6b;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .settings-dialog {
+    transition-duration: 170ms;
+  }
+
+  .settings-dialog[data-ending-style] {
+    transition-duration: 140ms;
+  }
+
+  .settings-navigation button {
+    transition-duration: 80ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settings-navigation button {
+    transition: none;
+  }
+}
+
+.settings-dialog :is(.settings-close, .settings-back) {
+  position: absolute;
+  z-index: 2;
+  top: calc((var(--settings-heading-height) - var(--mu-row-height)) / 2);
+}
+
+.settings-dialog .settings-close {
+  inset-inline-end: clamp(12px, 2vw, 22px);
+}
+
+.settings-dialog .settings-back {
+  inset-inline-start: 12px;
+}
+
+.settings-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+}
+
+.settings-panes[data-wide] {
+  grid-template-columns: var(--settings-rail) minmax(0, 1fr);
+}
+
+.settings-navigation,
+.settings-content {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-block-start: var(--settings-heading-height);
+  padding-bottom: 24px;
+}
+
+.settings-navigation {
+  --settings-background: var(--mu-canvas);
+  --sidebar-list-gap: 3px;
+  background: var(--settings-background);
+  padding-inline: 14px;
+}
+
+.settings-panes[data-wide] .settings-navigation {
+  border-inline-end: 1px solid var(--mu-line);
+}
+
+.settings-dialog .settings-title {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: var(--settings-heading-height);
+  align-content: center;
+  line-height: 28px;
+  font-weight: 600;
+  background-color: var(--settings-background);
+}
+
+.settings-navigation .settings-title {
+  padding-inline-start: 13px;
+  font-size: 17px;
+}
+
+.settings-navigation h2 {
+  padding-inline-start: 14px;
+  font-weight: 400;
+}
+
+.settings-navigation button {
+  --mu-row-height: 36px;
+  padding-inline: 10px;
+  gap: 10px;
+}
+
+.settings-navigation button:not([data-checked]):not(:hover) {
+  color: var(--mu-text);
+}
+
+.settings-navigation button[data-checked] {
+  position: relative;
+  font-weight: 600;
+}
+
+.settings-navigation button[data-checked]::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  height: 16px;
+  width: 3px;
+  border-radius: var(--mu-radius-full);
+  background: currentColor;
+}
+
+.settings-content {
+  padding-inline: var(--settings-gutter);
+  overflow-wrap: anywhere;
+}
+
+.settings-content .settings-title {
+  padding-inline-end: 44px;
+  font-size: 20px;
+}
+
+.settings-panes:not([data-wide]) .settings-content .settings-title {
+  padding-inline-start: 40px;
+}
+
+.settings-groups {
+  padding-top: 3px;
+  gap: var(--settings-group-gap);
+}
+
+.settings-dialog .settings-group-title {
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 22px;
+}
+
+.settings-dialog :is(.mu-list, .settings-panel) {
+  padding-inline: var(--settings-row-padding);
+  border-radius: 12px;
+}
+
+.settings-dialog .mu-list {
+  --list-pad-block: 14px;
+  --list-pad-inline: 0px;
+}
+
+.settings-dialog .mu-list-item {
+  min-height: 68px;
+}
+
+.settings-dialog :is(.mu-list-item .mu-label, .mu-field-label) {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.settings-dialog :is(.mu-caption, .mu-field-description, .mu-field-error) {
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.settings-dialog .mu-field-horizontal > .mu-field-description {
+  margin-top: 2px;
+}
+
+@media (height < 800px) {
+  .settings-dialog {
+    --settings-heading-height: 68px;
+    --settings-group-gap: 22px;
+  }
+}
+
+@media (width < 1200px) {
+  .settings-dialog {
+    --settings-gutter: clamp(24px, 5vw - 18px, 42px);
+  }
+}
+
+@media (width <= 1000px) {
+  .settings-dialog {
+    --settings-rail: 182px;
+  }
+
+  .settings-navigation {
+    padding-inline: 10px;
+  }
+
+  .settings-navigation button {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+}
+
+@media (width <= 820px) {
+  .settings-dialog {
+    --settings-rail: 162px;
+    --settings-gutter: 16px;
+    --settings-row-padding: 14px;
+  }
+
+  .settings-navigation button {
+    min-height: var(--mu-row-height);
+    height: auto;
+    padding-block: 6px;
+  }
+
+  .settings-navigation [data-sidebar-label] {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}

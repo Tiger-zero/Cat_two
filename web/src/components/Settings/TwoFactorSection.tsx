@@ -152,7 +152,7 @@ export default function TwoFactorSection() {
   };
 
   return (
-    <SettingGroup showSeparator title={t("two-factor.title")} description={t("two-factor.description")}>
+    <SettingGroup title={t("two-factor.title")} description={t("two-factor.description")}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="mu-caption text-mu-text-secondary" role="status">
           {data ? t(data.enabled ? "two-factor.enabled" : "two-factor.disabled") : unavailableStatus}

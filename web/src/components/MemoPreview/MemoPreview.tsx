@@ -100,7 +100,9 @@ const PreviewMeta = ({
 
   return (
     <div className="flex min-w-0 shrink-0 items-center gap-1.5 mu-caption text-mu-text-secondary">
-      {showMemoId && memoId && <span className="shrink-0 font-mono mu-caption text-mu-text-secondary/60">{memoId}</span>}
+      {showMemoId && memoId && (
+        <span className="shrink-0 font-mono mu-caption text-mu-text-secondary/60 light:text-mu-text-secondary">{memoId}</span>
+      )}
       {showCreator && creatorName && <span className="max-w-32 truncate">{creatorName}</span>}
     </div>
   );
@@ -158,7 +160,7 @@ const MemoPreview = ({
         {contentNode}
         {hasAttachments &&
           (truncate ? (
-            <div className="inline-flex shrink-0 items-center justify-center gap-0.5 text-mu-text-secondary/60">
+            <div className="inline-flex shrink-0 items-center justify-center gap-0.5 text-mu-text-secondary/60 light:text-mu-text-secondary">
               <FileIcon className="mu-icon-xs inline-block" />
               <span className="mu-caption tabular-nums">{countLogicalAttachmentItems(attachmentOnlyItems)}</span>
             </div>

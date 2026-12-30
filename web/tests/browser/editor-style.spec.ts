@@ -35,6 +35,9 @@ for (const id of ["reading-tasks", "editing-tasks"]) {
     const checkbox = row.getByRole("checkbox");
     const label = row.locator(".mbe-content");
     const childLabel = rows.nth(1).locator(".mbe-content");
+    await expect(page.locator(`#${id} h1`)).toHaveCSS("font-size", "17px");
+    await expect(label).toHaveCSS("font-size", "16px");
+    await expect(label).toHaveCSS("line-height", "27px");
     await expect(label.locator("strong")).toHaveText("Prepare");
 
     const { checkboxCenter, firstLineCenter, wrapped } = await row.evaluate((element) => {

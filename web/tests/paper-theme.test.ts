@@ -6,10 +6,14 @@ import { describe, expect, it } from "vitest";
 // Read from disk: Vitest replaces CSS imports, `?raw` included, with empty strings.
 const paper = readFileSync(resolve(import.meta.dirname, "../src/themes/paper.css"), "utf8");
 const defaults = readFileSync(resolve(import.meta.dirname, "../src/themes/default.css"), "utf8");
+const settings = readFileSync(resolve(import.meta.dirname, "../src/components/Settings/settings.css"), "utf8");
 
-const themeColors = (stylesheet: string, theme: string) => {
-  const declarations = [...stylesheet.matchAll(/([^{}]+)\{([^{}]+)\}/g)]
-    .filter(([, selector]) => selector.includes(`[data-theme="${theme}"]`))
+const themeColors = (stylesheet: string, theme: string, scope = "") => {
+  // Match the requested scope only. A button's solid fill does not set page text colors.
+  const root = `[data-theme="${theme}"]`;
+  const selectors = new Set([root, root + scope]);
+  const declarations = [...stylesheet.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]+)\}/g)]
+    .filter(([, selector]) => selector.split(",").some((part) => selectors.has(part.trim())))
     .flatMap(([, , block]) =>
       [...block.matchAll(/(--(?:mu|memos)-[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name, value.trim()] as const),
     );
@@ -115,8 +119,8 @@ describe("Paper theme", () => {
   });
 });
 
-const colorForTheme = (theme: string) => {
-  const colors = themeColors(defaults + paper, theme);
+const colorForTheme = (theme: string, scope = "") => {
+  const colors = themeColors(defaults + paper + settings, theme, scope);
   return (name: string): string => {
     const value = colors.get(`--${name}`);
     if (!value) throw new Error(`${theme} does not set --${name}`);
@@ -136,6 +140,8 @@ describe.each(["light", "dark"])("%s theme", (theme) => {
     ["mu-on-primary", "mu-primary"],
     ["mu-on-primary", "mu-primary-hover"],
     ["mu-primary", "mu-selected"],
+    ["mu-primary", "mu-canvas"],
+    ["mu-text-secondary", "mu-hover"],
     ["mu-accent", "mu-surface"],
     ["memos-tag-text", "memos-tag-bg"],
     ["memos-tag-text", "memos-tag-hover"],
@@ -148,29 +154,56 @@ describe.each(["light", "dark"])("%s theme", (theme) => {
     expect(contrastRatio(cssColor("mu-control-edge"), cssColor(background))).toBeGreaterThanOrEqual(3);
   });
 
-  it("uses pure black or white text on the theme's canvas", () => {
-    const expectedText = theme === "light" ? "#000000" : "#ffffff";
-    expect(cssColor("mu-text")).toBe(expectedText);
-    expect(cssColor("mu-text-secondary")).toBe(expectedText);
-    expect(cssColor("mu-canvas")).toBe(theme === "light" ? "#fff" : "#121212");
+  it("keeps the sidebar on the canvas and separates light cards from the page", () => {
+    expect(cssColor("mu-text")).toBe(theme === "light" ? "#181818" : "#ffffff");
+    expect(cssColor("mu-text-secondary")).toBe(theme === "light" ? "#626862" : "#ffffff");
+    expect(cssColor("mu-canvas")).toBe(theme === "light" ? "#fafafa" : "#121212");
+    expect(cssColor("memos-sidebar")).toBe(cssColor("mu-canvas"));
+    expect(cssColor("mu-surface")).toBe(theme === "light" ? "#fff" : "#121212");
   });
 
-  it("uses the theme's sidebar and panel backgrounds", () => {
-    expect(cssColor("memos-sidebar")).toBe(theme === "light" ? "#eaf0e8" : "#121212");
-    expect(cssColor("mu-surface")).toBe(theme === "light" ? "#fefefa" : "#121212");
+  it("keeps the selected-row and composer colors theme specific", () => {
+    expect(cssColor("memos-sidebar-selected")).toBe(theme === "light" ? "#eaf4e8" : "#397354");
+    expect(cssColor("memos-on-sidebar-selected")).toBe(theme === "light" ? "#306b3d" : "#fff");
+    expect(cssColor("memos-composer-focus")).toBe(theme === "light" ? "#398346" : "#30cf79");
+  });
+});
+
+describe("Light settings", () => {
+  const color = colorForTheme("light", " .settings-dialog");
+
+  it("keeps the local ink and borders independent of the page", () => {
+    expect(color("mu-text")).toBe("#202422");
+    expect(color("mu-text-secondary")).toBe("#686e6b");
+    expect(color("mu-line")).toBe("#e4e6e5");
   });
 
-  it("keeps the requested selected-row and composer colors", () => {
-    expect(cssColor("memos-sidebar-selected")).toBe("#397354");
-    expect(cssColor("memos-composer-focus")).toBe("#30cf79");
+  it.each(["mu-canvas", "mu-surface"])("keeps descriptions and controls readable on %s", (background) => {
+    expect(contrastRatio(color("mu-text-secondary"), color(background))).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(color("mu-control-edge"), color(background))).toBeGreaterThanOrEqual(3);
+  });
+});
+
+describe("Light controls", () => {
+  const color = colorForTheme("light");
+
+  it("separates solid fills from small text and keeps white checkmarks readable", () => {
+    expect(color("memos-control-fill")).toBe("#398346");
+    expect(color("memos-tag-text")).toBe("#306b3d");
+    expect(color("memos-tag-bg")).toBe("#eaf4e8");
+    expect(contrastRatio(color("mu-on-primary"), color("memos-control-fill"))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it.each(["mu-canvas", "mu-surface", "mu-selected"])("keeps keyboard focus visible against %s", (background) => {
+    expect(contrastRatio(color("mu-focus"), color(background))).toBeGreaterThanOrEqual(3);
   });
 });
 
 describe.each(["light", "dark", "paper"])("%s activity calendar", (theme) => {
   const cssColor = colorForTheme(theme);
 
-  it("uses the same mint and gray for recorded and empty dates across themes", () => {
-    expect(cssColor("memos-activity-recorded")).toBe("#acdfc6");
+  it("uses the requested recorded and empty date fills", () => {
+    expect(cssColor("memos-activity-recorded")).toBe(theme === "light" ? "#acd6ab" : "#acdfc6");
     expect(cssColor("memos-activity-empty")).toBe("#ebedec");
   });
 

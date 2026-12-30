@@ -2,7 +2,7 @@ import React from "react";
 import { cn } from "@/lib/utils";
 
 interface SettingSectionProps {
-  title?: React.ReactNode;
+  title: string;
   description?: string;
   children: React.ReactNode;
   className?: string;
@@ -11,17 +11,17 @@ interface SettingSectionProps {
 
 const SettingSection: React.FC<SettingSectionProps> = ({ title, description, children, className, actions }) => {
   return (
-    <div className={cn("mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-6 pb-2 sm:gap-7", className)}>
-      {(title || description || actions) && (
-        <header className="flex min-w-0 flex-col gap-3 border-b border-mu-line/70 pb-4 sm:flex-row sm:items-start sm:justify-between sm:pb-5">
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            {title && <div className="mu-heading text-mu-text">{typeof title === "string" ? <h1>{title}</h1> : title}</div>}
-            {description && <p className="max-w-[65ch] mu-body text-mu-text-secondary">{description}</p>}
+    <div className={cn("mx-auto w-full min-w-0", className)}>
+      <h1 className="settings-title mu-heading text-mu-text">{title}</h1>
+      <div className="settings-groups flex min-w-0 flex-col">
+        {(description || actions) && (
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            {description && <p className="min-w-0 flex-[1_1_20rem] mu-caption text-mu-text-secondary">{description}</p>}
+            {actions && <div className="ms-auto flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
           </div>
-          {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
-        </header>
-      )}
-      <div className="flex min-w-0 flex-col gap-6">{children}</div>
+        )}
+        {children}
+      </div>
     </div>
   );
 };

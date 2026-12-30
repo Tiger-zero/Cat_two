@@ -194,7 +194,12 @@ const GlobalNavigation = ({ calendarActive, showDisplayOptions }: { calendarActi
           />
           {showDisplayOptions && <MemoDisplaySettingMenu anchor={calendarRef} />}
         </div>
-        <NavPill label={t("common.search")} icon={SearchIcon} onClick={() => setQuickFindOpen(true)} className="ms-auto bg-mu-well" />
+        <NavPill
+          label={t("common.search")}
+          icon={SearchIcon}
+          onClick={() => setQuickFindOpen(true)}
+          className="ms-auto bg-mu-well light:bg-mu-selected light:text-mu-text light:hover:bg-mu-hover"
+        />
       </nav>
     </Tooltip.Provider>
   );

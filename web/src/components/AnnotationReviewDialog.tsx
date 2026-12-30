@@ -30,7 +30,7 @@ function ReviewNote({ memo }: { memo: Memo }) {
   const hidden = !revealed && isMemoBlurred(memo, userTagsSetting);
 
   return (
-    <article className="memos-panel min-w-0 space-y-2 p-4 sm:p-5 light:bg-mu-canvas">
+    <article className="memos-panel min-w-0 space-y-2 p-4 sm:p-5">
       {created && (
         <time dateTime={created.toISOString()} className="mu-caption tabular-nums text-mu-text-secondary">
           {inAppTimeZone(created).format("YYYY-MM-DD HH:mm")}

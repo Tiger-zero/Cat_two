@@ -7,7 +7,11 @@ export default defineConfig({
   workers: 1,
   reporter: "list",
   outputDir: "../../node_modules/.cache/drawing-browser-results",
-  use: { baseURL: "http://localhost:3074", trace: "retain-on-failure" },
+  use: {
+    baseURL: "http://localhost:3074",
+    launchOptions: { executablePath: process.env.CAT_TWO_CHROMIUM_EXECUTABLE },
+    trace: "retain-on-failure",
+  },
   projects: [
     { name: "desktop", use: { browserName: "chromium", viewport: { width: 1280, height: 900 } } },
     { name: "phone", use: { browserName: "chromium", viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true } },

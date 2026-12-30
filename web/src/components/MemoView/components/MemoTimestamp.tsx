@@ -18,7 +18,7 @@ const MemoTimestamp = ({ isCurrentPage }: { isCurrentPage: boolean }) => {
   const time = <time dateTime={created.toISOString()}>{shanghaiTime.format("YYYY-MM-DD HH:mm")}</time>;
 
   return (
-    <footer className="flex w-full justify-end mu-caption tabular-nums text-mu-text/60">
+    <footer className="flex w-full justify-end mu-body tabular-nums text-mu-text/60 light:text-mu-text-secondary">
       <Tooltip.Root>
         <Tooltip.Trigger
           render={

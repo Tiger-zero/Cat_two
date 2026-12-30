@@ -183,7 +183,7 @@ const AudioAttachmentItem = ({ filename, sourceUrl, mimeType, size }: AudioAttac
 
           <div className="flex flex-col gap-1">
             <AudioProgressBar filename={filename} currentTime={currentTime} duration={duration} onSeek={handleSeek} />
-            <div className="flex items-center justify-between mu-caption tabular-nums text-mu-text-secondary/60">
+            <div className="flex items-center justify-between mu-caption tabular-nums text-mu-text-secondary/60 light:text-mu-text-secondary">
               <span>{formatAudioTime(currentTime)}</span>
               <span>{getDurationLabel(duration)}</span>
             </div>

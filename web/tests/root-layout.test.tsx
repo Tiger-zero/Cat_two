@@ -61,6 +61,7 @@ const RouteState = () => {
   const location = useLocation();
   return (
     <div>
+      <textarea aria-label="Draft" />
       <output data-testid="route">
         {location.pathname}
         {location.search}
@@ -154,7 +155,7 @@ describe("RootLayout shell", () => {
     expect(screen.getByTestId("route")).toHaveTextContent("/");
   });
 
-  it("opens and closes Settings while keeping the active feed and its filter", async () => {
+  it.each(["close", "Escape"])("closes Settings with %s and preserves feed position, draft and filter", async (method) => {
     render(
       <MemoryRouter initialEntries={["/?filter=tagSearch%3Awork"]}>
         <TimelineViewProvider>
@@ -169,14 +170,23 @@ describe("RootLayout shell", () => {
 
     const route = screen.getByTestId("route");
     const open = screen.getByRole("button", { name: "Open settings" });
+    const draft = screen.getByRole("textbox", { name: "Draft" });
+    fireEvent.change(draft, { target: { value: "草稿" } });
+    const feed = screen.getByRole("main");
+    feed.scrollTop = 180;
     fireEvent.click(open);
     const dialog = await screen.findByRole("dialog", { name: "common.settings" });
     expect(await within(dialog).findByText("Active settings section")).toBeVisible();
     expect(screen.getByTestId("route")).toBe(route);
     expect(route).toHaveTextContent("/?filter=tagSearch%3Awork");
-    fireEvent.click(within(dialog).getByRole("button", { name: "common.close" }));
+    const close = within(dialog).getByRole("button", { name: "common.close" });
+    if (method === "Escape") fireEvent.keyDown(close, { key: "Escape" });
+    else fireEvent.click(close);
     await waitFor(() => expect(dialog).not.toBeInTheDocument());
     expect(route).toBeInTheDocument();
+    expect(route).toHaveTextContent("/?filter=tagSearch%3Awork");
+    expect(screen.getByRole("main").scrollTop).toBe(180);
+    expect(screen.getByRole("textbox", { name: "Draft" })).toHaveValue("草稿");
     expect(open).toHaveFocus();
   });
 
@@ -201,7 +211,7 @@ describe("RootLayout shell", () => {
   });
 
   it.each([
-    { path: "/", preferences: {}, width: "max-w-[66.5rem]" },
+    { path: "/", preferences: {}, width: "lg:max-w-[73.5rem]" },
     { path: "/", preferences: { maxColumns: 3 }, width: "max-w-7xl" },
     { path: "/", preferences: { fullWidth: true }, width: undefined },
     { path: "/", preferences: { maxColumns: 0 }, width: undefined },
@@ -223,7 +233,8 @@ describe("RootLayout shell", () => {
     const shell = screen.getByRole("main").parentElement;
     expect(shell).toHaveClass("mx-auto");
     if (width) expect(shell).toHaveClass(width);
-    else expect(shell).not.toHaveClass(/max-w-[57]xl/);
+    else expect(shell).not.toHaveClass(/max-w-/);
+    expect(shell?.classList.contains("min-[75rem]:gap-11")).toBe(width === "lg:max-w-[73.5rem]");
     expect(screen.getByTestId("desktop-sidebar").parentElement).toHaveClass("sticky");
   });
 });

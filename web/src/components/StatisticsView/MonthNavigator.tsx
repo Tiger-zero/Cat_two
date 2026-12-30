@@ -18,7 +18,7 @@ export const MonthNavigator = ({ visibleMonth, today, days, onMonthChange }: Pro
   const { i18n } = useTranslation();
   const t = useTranslate();
   const buttons =
-    "mu-caption mu-focus min-w-0 cursor-pointer rounded-mu-md border border-transparent px-1 py-1 text-mu-text-secondary/70 hover:bg-mu-hover hover:text-mu-text hover:underline underline-offset-4";
+    "mu-caption mu-focus min-w-0 cursor-pointer rounded-mu-md border border-transparent px-1 py-1 text-mu-text-secondary/70 light:text-mu-text-secondary hover:bg-mu-hover hover:text-mu-text light:hover:text-mu-text hover:underline underline-offset-4";
   if (!visibleMonth) {
     const shortMonth = new Intl.DateTimeFormat(i18n.language, { month: "short", timeZone: APP_TIME_ZONE });
     return (

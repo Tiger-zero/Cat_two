@@ -11,7 +11,7 @@ vi.mock("@/hooks/useHomeWallpaper", async (importOriginal) => ({
   useHomeWallpaper: vi.fn(),
 }));
 
-const initial = { imageUrl: "/private/image", opacity: 45, error: null as Error | null };
+const initial = { imageUrl: "/private/image" as string | null, opacity: 45, error: null as Error | null };
 const actions = { refetch: vi.fn(), setImage: vi.fn(), reset: vi.fn(), setOpacity: vi.fn() };
 function useWallpaperFixture() {
   const [imageUrl, setUrl] = useState<string | null>(initial.imageUrl);
@@ -56,6 +56,7 @@ describe("Home wallpaper settings", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     initial.error = null;
+    initial.imageUrl = "/private/image";
     vi.mocked(useHomeWallpaper).mockImplementation(useWallpaperFixture);
   });
 
@@ -84,8 +85,8 @@ describe("Home wallpaper settings", () => {
     fireEvent.click(screen.getByRole("button", { name: "reset" }));
     const upload = await screen.findByRole("button", { name: "upload" });
     expect(actions.reset).toHaveBeenCalledOnce();
-    expect(screen.getByRole("slider")).toBeDisabled();
-    expect(previewImages()).toEqual([null, null]);
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+    expect(screen.queryByRole("figure")).not.toBeInTheDocument();
     const openPicker = vi.spyOn(input, "click");
     fireEvent.click(upload);
     expect(openPicker).toHaveBeenCalledOnce();
@@ -95,8 +96,31 @@ describe("Home wallpaper settings", () => {
     await screen.findByRole("button", { name: "replace" });
     expect(actions.setImage).toHaveBeenCalledExactlyOnceWith(file);
     expect(input.value).toBe("");
-    expect(screen.getByRole("slider")).toBeEnabled();
+    const slider = screen.getByRole("slider");
+    expect(slider).toHaveValue("45");
+    fireEvent.change(slider, { target: { value: "46" } });
+    await waitFor(() => expect(actions.setOpacity).toHaveBeenCalledExactlyOnceWith(46));
     for (const img of previewImages()) expect(img).toHaveAttribute("src", "/private/new");
+  });
+
+  it("shows only the upload action until the first image and commits the newly mounted slider", async () => {
+    initial.imageUrl = null;
+    const input = renderSetting();
+    expect(screen.getByText("formats")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "reset" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+    expect(screen.queryByRole("figure")).not.toBeInTheDocument();
+
+    fireEvent.change(input, { target: { files: [new File(["test"], "photo.webp", { type: "image/webp" })] } });
+    const slider = await screen.findByRole("slider");
+    expect(slider).toHaveValue("45");
+    fireEvent.input(slider, { target: { value: "46" } });
+    fireEvent.change(slider);
+    await waitFor(() => expect(actions.setOpacity).toHaveBeenCalledExactlyOnceWith(46));
+    fireEvent.click(screen.getByRole("button", { name: "reset" }));
+    await screen.findByRole("button", { name: "upload" });
+    fireEvent.change(slider, { target: { value: "80" } });
+    expect(actions.setOpacity).toHaveBeenCalledOnce();
   });
 
   it("reports invalid or oversized images and keeps the existing wallpaper on a failed replacement", async () => {

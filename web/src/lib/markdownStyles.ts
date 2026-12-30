@@ -1,14 +1,6 @@
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
-/**
- * Per-level heading classes for the editor's `theme.classes.heading`. Size, line
- * height and weight are the editor's own: it scales h1–h3 from its `fontSize` and
- * `lineHeight` tokens (1.5×, 1.25× and 1.125×, each with the body's leading) and
- * sets h4–h6 at the body size, in its own unlayered stylesheet, so a Tailwind size
- * here would never apply and a changed token would not reach it. Only what the
- * editor leaves to the app goes here. The composer and the memo view are the same
- * Markdown editor, so a heading looks the same while editing and after saving.
- */
+/** Heading sizes live in the shared editor and reader stylesheet (memo-markdown.css). */
 export const headingClasses: Readonly<Partial<Record<HeadingLevel, string>>> = {
   6: "text-mu-text-secondary",
 };
@@ -25,7 +17,7 @@ export const markdownStyles = {
   codeBlock: "rich:bg-mu-well!",
   // Keep the editor's white checkmark readable when Dark uses a pale accent.
   taskList:
-    "[--mbe-border:var(--mu-control-edge)] [--mbe-accent:light-dark(var(--mu-accent),color-mix(in_oklab,var(--mu-accent)_55%,var(--mu-surface)))]",
+    "[--mbe-border:var(--mu-control-edge)] [--mbe-accent:light-dark(var(--mu-accent),color-mix(in_oklab,var(--mu-accent)_55%,var(--mu-surface)))] light:[--mbe-accent:var(--memos-control-fill)]",
   link: "text-mu-accent underline decoration-mu-accent/50 underline-offset-2 transition-colors hover:decoration-mu-accent",
   image: "max-w-full my-2 rounded-mu-lg",
 } as const;
@@ -36,7 +28,7 @@ export const markdownStyles = {
  * `rich:` variant (index.css) leaves only the text and its color.
  */
 export const tagStyles = {
-  base: "rich:inline rich:rounded-mu-sm rich:border rich:border-transparent rich:px-1 rich:box-decoration-clone",
+  base: "rich:inline rich:rounded-[5px] rich:border rich:border-transparent rich:px-1 rich:box-decoration-clone",
   interactive: "mu-focus rich:focus-visible:border-mu-focus touch-manipulation",
   /** Default tag color; saved custom colors use the separate tint below. */
   defaultColor:

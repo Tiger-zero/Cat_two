@@ -129,10 +129,11 @@ export function useUpdateUserSetting() {
 }
 
 // Hook to update user general setting (convenience wrapper)
-export function useUpdateUserGeneralSetting(currentUserName?: string) {
+export function useUpdateUserGeneralSetting(currentUserName?: string, scope?: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    scope: scope ? { id: `general-setting:${currentUserName}:${scope}` } : undefined,
     mutationFn: async ({ generalSetting, updateMask }: { generalSetting: Partial<UserSetting_GeneralSetting>; updateMask: string[] }) => {
       if (!currentUserName) {
         throw new Error("No current user");

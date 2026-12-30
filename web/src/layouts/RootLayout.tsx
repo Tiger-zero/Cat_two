@@ -102,7 +102,7 @@ const RootLayoutContent = () => {
       className={cn(
         "mx-auto flex min-h-full w-full bg-mu-canvas md:gap-6 md:px-4 lg:gap-8 lg:px-6",
         limitShell && (maxColumns === 1 ? "max-w-[66.5rem]" : "max-w-7xl"),
-        limitShell && maxColumns === 1 && wideHomeSidebar && "lg:max-w-[69rem]",
+        limitShell && maxColumns === 1 && wideHomeSidebar && "lg:max-w-[73.5rem] min-[75rem]:gap-11",
       )}
       style={
         {

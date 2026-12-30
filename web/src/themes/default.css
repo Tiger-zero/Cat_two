@@ -19,49 +19,53 @@
       --memos-activity-selected: #327257;
     }
 
-    [data-theme="light"],
+    [data-theme="light"] {
+      --mu-canvas: #fafafa;
+      --mu-surface: #fff;
+      --mu-well: #eff2ef;
+      --mu-hover: #f0f3f0;
+      --mu-selected: #eaf4e8;
+      --mu-key: var(--mu-surface);
+      --mu-key-hover: var(--mu-hover);
+      --mu-edge: #d7dcd8;
+      --mu-control-edge: #7f897f;
+      --mu-line: #e4e8e5;
+      --memos-home-note-edge: #d6d6d6;
+      --mu-overlay: rgb(20 32 25 / 34%);
+      --mu-text: #181818;
+      --mu-text-secondary: #626862;
+      --mu-text-disabled: #59695e;
+      --mu-primary: #306b3d;
+      --mu-primary-hover: #285d34;
+      --mu-on-primary: #fff;
+      --mu-accent: #2b6090;
+      --mu-selection: rgb(57 131 70 / 19%);
+      --memos-control-fill: #398346;
+      --mu-focus: var(--memos-control-fill);
+      --mu-focus-edge: var(--mu-control-edge);
+      --memos-composer-focus: var(--mu-focus);
+      --memos-sidebar: var(--mu-canvas);
+      --memos-sidebar-selected: var(--mu-selected);
+      --memos-on-sidebar-selected: var(--mu-primary);
+      --memos-tag-bg: var(--mu-selected);
+      --memos-tag-hover: #dcecd9;
+      --memos-tag-text: var(--mu-primary);
+      --memos-activity-recorded: #acd6ab;
+      --memos-activity-recorded-edge: var(--mu-primary);
+      --memos-activity-selected: var(--mu-primary);
+      --memos-panel-shadow: none;
+    }
+
+    /* Keep the package's disabled, hover and focus treatments. Only solid controls
+       use the brighter green, as small labels on pale surfaces need darker ink. */
+    [data-theme="light"] :is(.mu-button-primary, .mu-switch, .mu-checkbox, .mu-radio) {
+      --mu-primary: var(--memos-control-fill);
+    }
+
     [data-theme="dark"] {
       --memos-sidebar-selected: #397354;
       --memos-on-sidebar-selected: #fff;
       --memos-composer-focus: #30cf79;
-    }
-
-    [data-theme="light"] {
-      --mu-canvas: #fff;
-      --mu-surface: #fefefa;
-      --mu-well: #e9eee6;
-      --mu-hover: #e5ece4;
-      --mu-selected: #d6e9dc;
-      --mu-key: #fefefa;
-      --mu-key-hover: #f1f5ee;
-      --mu-edge: #cbd7cb;
-      --mu-control-edge: #7f897f;
-      --mu-line: #dce5db;
-      --memos-home-note-edge: #d6d6d6;
-      --mu-overlay: rgb(20 32 25 / 34%);
-      --mu-text: #000000;
-      --mu-text-secondary: var(--mu-text);
-      --mu-text-disabled: #59695e;
-      --mu-primary: #1e6749;
-      --mu-primary-hover: #17563a;
-      --mu-on-primary: #fff;
-      --mu-accent: #2b6090;
-      --mu-selection: rgb(30 103 73 / 19%);
-      --mu-focus-edge: var(--mu-control-edge);
-      --memos-sidebar: #eaf0e8;
-      --memos-tag-bg: #e0efe4;
-      --memos-tag-hover: #d2e8d9;
-      --memos-tag-text: #2b5c45;
-      --memos-panel-shadow: 0 1px 2px rgb(24 45 32 / 3%), 0 6px 20px rgb(24 45 32 / 4%);
-    }
-
-    [data-theme="light"] .settings-dialog {
-      --mu-line: #e2e2e2;
-      --mu-edge: #d0d0d0;
-      --mu-control-edge: #858585;
-    }
-
-    [data-theme="dark"] {
       --memos-activity-selected: #a7dbbe;
       --mu-canvas: #121212;
       --mu-surface: var(--mu-canvas);

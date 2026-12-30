@@ -220,7 +220,7 @@ export default function NotificationSection() {
               }
             />
           </SettingGroup>
-          <SettingGroup title={t("setting.notification.wecom")} description={t("setting.notification.wecom-description")} showSeparator>
+          <SettingGroup title={t("setting.notification.wecom")} description={t("setting.notification.wecom-description")}>
             {callbackUrl && <CopyableSettingValue label={t("setting.notification.wecom-callback")} value={callbackUrl} />}
             <ChannelForm
               channel={t("setting.notification.wecom")}

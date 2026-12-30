@@ -5,9 +5,9 @@ export const MEMO_CARD_BASE_CLASSES =
 
 /**
  * A memo's timestamp as a control, in the card footer and the editor: one line of muted
- * 13px text with no box, darkening on hover like every quiet label.
+ * body text with no box, darkening on hover like every quiet label.
  */
 export const MEMO_TIME_CONTROL_CLASSES = cn(
-  "shrink-0 whitespace-nowrap rounded-mu-sm text-start mu-caption tabular-nums text-mu-text-secondary transition-colors select-none hover:text-mu-text",
+  "shrink-0 whitespace-nowrap rounded-mu-sm text-start mu-body tabular-nums text-mu-text-secondary transition-colors select-none hover:text-mu-text",
   "border border-transparent mu-focus focus-visible:border-mu-focus",
 );

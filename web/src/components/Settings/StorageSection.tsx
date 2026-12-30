@@ -36,7 +36,6 @@ export default function StorageSection() {
       )}
       <SettingGroup
         title={t("setting.storage.usage")}
-        showSeparator={Boolean(data)}
         actions={
           <>
             {lastUpdated && (

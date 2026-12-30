@@ -15,7 +15,7 @@ const UserStatsSection = () => {
 
   const storage = data?.attachmentStorageBytes;
   return (
-    <SettingGroup showSeparator title={t("common.statistics")}>
+    <SettingGroup title={t("common.statistics")}>
       {isError ? (
         <p className="mu-body text-mu-text-secondary" role="status">
           {t("setting.account.storage-usage-error")}

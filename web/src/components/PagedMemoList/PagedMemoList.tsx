@@ -274,7 +274,7 @@ const PagedMemoList = (props: Props) => {
       <div
         className={cn(
           "flex flex-col justify-start w-full mx-auto",
-          useGrid || fullWidth ? "max-w-none" : "max-w-2xl",
+          useGrid || fullWidth ? "max-w-none" : "max-w-[42.25rem]",
           !useGrid && "md:[--memos-list-gap:1rem]",
         )}
       >

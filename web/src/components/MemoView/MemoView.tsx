@@ -183,7 +183,7 @@ const MemoView = forwardRef<MemoViewHandle, MemoViewProps>((props, ref) => {
 
   const article = (
     <article
-      className={cn(MEMO_CARD_BASE_CLASSES, "group/memo mu-focus", !isEditing && "gap-0.5 py-2 md:py-2.5", className)}
+      className={cn(MEMO_CARD_BASE_CLASSES, "group/memo mu-focus", !isEditing && "gap-0.5 py-2 md:py-3", className)}
       ref={cardRef}
       onDoubleClick={canDoubleClickEdit ? handleDoubleClick : undefined}
       tabIndex={readonly ? -1 : 0}

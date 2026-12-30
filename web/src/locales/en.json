@@ -646,6 +646,7 @@
     "text": "Text"
   },
   "setting": {
+    "back-to-list": "Back to settings",
     "notification": {
       "network-paused": "Telegram capture is paused. Repair the proxy in Network settings.",
       "unreadable": "This channel is paused. Re-enter its connection settings and save to restore it.",
@@ -822,7 +823,6 @@
       "label": "My Account"
     },
     "preference": {
-      "appearance-description": "Choose how the app looks and which language it uses for your account.",
       "appearance-title": "Appearance",
       "wallpaper": {
         "settings": "Wallpapers",
@@ -848,15 +848,15 @@
       "double-click-edit": "Double-click to edit",
       "double-click-edit-description": "Open your own memos in the editor by double-clicking them.",
       "label": "Preferences",
-      "language-description": "Updates the interface language immediately and saves it to your account.",
+      "language": "Interface language",
+      "language-description": "Synced with your account",
       "link-preview-description": "Show a preview card under bare links wherever memos are displayed.",
       "login-wallpaper": "Bing sign-in wallpaper",
-      "login-wallpaper-description": "Rotate the sign-in background every eight hours. Turn this off to use the theme background.",
+      "login-wallpaper-description": "Changes every 8 hours. Turn off to use the theme background.",
       "save-media-metadata": "Save media metadata",
-      "save-media-metadata-description": "For future uploads, save available camera, capture time, location, image dimensions, and basic video details. Anyone who can view the attachment can receive this metadata. Existing attachments are unchanged.",
-      "theme-description": "Applies the selected theme immediately on this device.",
+      "save-media-metadata-description": "Save capture time, location, camera model, image size and video details for new uploads. Anyone who can view the attachment may see these details. Existing attachments are unchanged.",
+      "theme-description": "Applies immediately on this device",
       "theme": "Theme",
-      "uploads-privacy-description": "Control privacy-sensitive information submitted with uploaded media.",
       "uploads-privacy-title": "Uploads & privacy",
       "theme-system": "Sync with system",
       "theme-system-short": "System",

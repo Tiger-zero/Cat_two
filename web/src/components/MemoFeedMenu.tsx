@@ -72,15 +72,13 @@ function MemoFeedMenu({ canExport, selectedCount, exporting, onBeginSelection, o
 
   return (
     <div className="memo-list-gap flex w-full flex-col gap-2">
-      <div className="flex min-w-0 items-center justify-between gap-3 border-b border-mu-line/75 pb-2.5">
+      <div className="flex min-w-0 items-center justify-between gap-3 md:pb-1.5 md:pt-0.5">
         <h1 className="min-w-0">
           <Menu.Root>
             <Menu.Trigger
               render={
-                <Button variant="ghost" iconEnd={<ChevronDownIcon />} className="max-w-full px-2">
-                  <span className="mu-heading" style={{ fontSize: 17, fontWeight: 700 }}>
-                    {t("memo-feed.title")}
-                  </span>
+                <Button variant="ghost" iconEnd={<ChevronDownIcon />} className="max-w-full px-1 text-mu-text">
+                  <span className="mu-heading font-[650]">{t("memo-feed.title")}</span>
                 </Button>
               }
             />
@@ -144,7 +142,7 @@ function MemoFeedMenu({ canExport, selectedCount, exporting, onBeginSelection, o
           variant="neutral"
           icon={<SearchIcon />}
           aria-label={t("memo-feed.search")}
-          className="rounded-mu-lg dark:[--mu-key:var(--mu-canvas)]"
+          className="rounded-mu-xl [--mu-row-font-size:16px] [--mu-row-height:38px] sm:min-w-[116px] light:border-home-note-edge dark:[--mu-key:var(--mu-canvas)]"
           onClick={() => setQuickFindOpen(true)}
         >
           <span className="hidden sm:inline">{t("memo-feed.search")}</span>

@@ -10,13 +10,14 @@ import useCurrentUser from "@/hooks/useCurrentUser";
 import { useSSEConnectionStatus } from "@/hooks/useLiveMemoRefresh";
 import { useThemePreference } from "@/hooks/useResolvedTheme";
 import { useUpdateUserGeneralSetting } from "@/hooks/useUserQueries";
+import { useChangeTheme } from "@/hooks/useUserTheme";
 import { locales } from "@/i18n";
 import { handleError } from "@/lib/error";
 import { showErrorToast } from "@/lib/toast";
 import { cn } from "@/lib/utils";
 import { buildAuthRoute } from "@/utils/auth-redirect";
 import { getLocaleDisplayName, getLocaleWithFallback, loadLocale, useTranslate } from "@/utils/i18n";
-import { loadTheme, THEME_OPTIONS } from "@/utils/theme";
+import { THEME_OPTIONS } from "@/utils/theme";
 
 interface PreferenceSubmenuProps {
   icon: LucideIcon;
@@ -24,14 +25,15 @@ interface PreferenceSubmenuProps {
   value: string;
   options: Array<{ value: string; label: string }>;
   onChange: (value: string) => void;
+  disabled?: boolean;
   /** Long lists scroll; typing jumps to a match. */
   className?: string;
 }
 
 /** A row that opens its choices beside the panel, like a submenu, and applies one on select. */
-const PreferenceSubmenu = ({ icon: Icon, label, value, options, onChange, className }: PreferenceSubmenuProps) => (
+const PreferenceSubmenu = ({ icon: Icon, label, value, options, onChange, disabled, className }: PreferenceSubmenuProps) => (
   <Menu.Root modal={false}>
-    <Menu.Trigger openOnHover className={SCOPE_PANEL_ROW_CLASSES}>
+    <Menu.Trigger disabled={disabled} openOnHover className={SCOPE_PANEL_ROW_CLASSES}>
       <ScopePanelRowIcon icon={Icon} />
       <span className="shrink-0">{label}</span>
       <span className="min-w-0 flex-1 truncate text-end text-mu-text-secondary">
@@ -72,12 +74,7 @@ const UserPreferenceMenu = () => {
   const currentTheme = useThemePreference();
   const currentLocale = locale ?? getLocaleWithFallback(userGeneralSetting?.locale);
 
-  const handleThemeChange = (value: string) => {
-    loadTheme(value);
-    if (currentUser) {
-      updateUserGeneralSetting({ generalSetting: { theme: value }, updateMask: ["theme"] }, { onSuccess: () => refetchSettings() });
-    }
-  };
+  const { changeTheme, ready } = useChangeTheme();
 
   const handleLocaleChange = (value: string) => {
     setLocale(loadLocale(value));
@@ -93,7 +90,8 @@ const UserPreferenceMenu = () => {
         label={t("setting.preference.theme")}
         value={currentTheme}
         options={THEME_OPTIONS.map((option) => ({ value: option.value, label: t(option.labelKey) }))}
-        onChange={handleThemeChange}
+        onChange={changeTheme}
+        disabled={!ready}
       />
       <PreferenceSubmenu
         icon={GlobeIcon}

@@ -30,13 +30,22 @@
   }
 }
 
+[data-expand-on-focus] .memo-editor-root {
+  & > .mbe-paragraph.mbe-empty:only-child::before,
+  & > .mbe-source.mbe-empty:only-child > .mbe-source-text::before {
+    font-size: 17px;
+    color: var(--mu-text-secondary);
+    opacity: 1;
+  }
+}
+
 @variant md {
   [data-expand-on-focus] {
     & .memo-editor-scroller {
       max-height: min(6rem, 22dvh);
     }
     & .memo-editor-root {
-      min-height: 2.25rem;
+      min-height: 2.5rem;
     }
     & .memo-editor-metadata {
       max-height: min(12rem, 22dvh);

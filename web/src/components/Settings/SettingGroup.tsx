@@ -7,27 +7,26 @@ interface SettingGroupProps {
   description?: string;
   children: React.ReactNode;
   className?: string;
-  showSeparator?: boolean;
   actions?: React.ReactNode;
 }
 
-const SettingGroup: React.FC<SettingGroupProps> = ({ title, description, children, className, showSeparator = false, actions }) => {
+const SettingGroup: React.FC<SettingGroupProps> = ({ title, description, children, className, actions }) => {
   const titleId = useId();
   return (
-    <div className={cn("flex min-w-0 flex-col gap-3", showSeparator && "border-t border-mu-line/75 pt-6", className)}>
+    <div className={cn("flex min-w-0 flex-col gap-2.5", className)}>
       {(title || description || actions) && (
-        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
           {(title || description) && (
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex min-w-0 flex-[1_1_auto] flex-col gap-1">
               {title && (
-                <h2 id={titleId} className="mu-label text-mu-text">
+                <h2 id={titleId} className="settings-group-title mu-label text-mu-text">
                   {title}
                 </h2>
               )}
               {description && <p className="max-w-[65ch] mu-caption text-mu-text-secondary">{description}</p>}
             </div>
           )}
-          {actions && <div className="flex shrink-0 flex-wrap items-center gap-2 sm:ms-auto">{actions}</div>}
+          {actions && <div className="ms-auto flex max-w-full flex-wrap items-center gap-2">{actions}</div>}
         </div>
       )}
       <SettingGroupTitleContext.Provider value={title ? titleId : undefined}>
